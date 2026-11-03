@@ -1,0 +1,398 @@
+import { useCallback, useRef, useState } from "react";
+import { Clapperboard, ImagePlus, Loader2, Play, Trash2, UploadCloud } from "lucide-react";
+import { PHOTO_FILTERS } from "@trailog/shared";
+import type { PublicUser } from "@trailog/shared";
+import { LivePhotoView } from "@/components/LivePhotoView";
+import { Watermark } from "@/components/Watermark";
+import { isHeicFile, isLivePhotoVideo } from "@/lib/heic";
+import { cn, filterClass } from "@/lib/utils";
+
+export interface EditorItem {
+  id: string;
+  file: File;
+  preview: string;
+  kind: "image" | "video";
+  filter: string;
+  /** HEIC 转换前的原始文件，上传时单独留存 */
+  originalFile?: File;
+  /** 前端从 HEIC 中解析出的 EXIF */
+  exif?: Record<string, unknown>;
+  /** 实况照片的动态片段 */
+  isLive?: boolean;
+  liveVideo?: File;
+  livePreview?: string;
+  /** HEIC 元数据像是在说“我是实况照片的静帧”，但还没拿到 MOV */
+  liveCandidate?: boolean;
+  width?: number;
+  height?: number;
+  durationSec?: number;
+}
+
+interface PhotoEditorProps {
+  items: EditorItem[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  onAddFiles: (files: File[]) => void;
+  /** 给已经选中的 HEIC 静帧补上同名的实况 MOV */
+  onAttachLive?: (id: string, file: File) => void;
+  onFilter: (id: string, filter: string) => void;
+  onRemove: (id: string) => void;
+  user: PublicUser | null;
+  city: string;
+  date: string;
+  uploading?: boolean;
+  progress?: number;
+  /** 正在本地转换 HEIC / 配对实况照片 */
+  processing?: boolean;
+}
+
+export function PhotoEditor({
+  items,
+  selectedId,
+  onSelect,
+  onAddFiles,
+  onAttachLive,
+  onFilter,
+  onRemove,
+  user,
+  city,
+  date,
+  uploading,
+  progress = 0,
+  processing = false,
+}: PhotoEditorProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const liveInputRef = useRef<HTMLInputElement>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const selected = items.find((i) => i.id === selectedId) ?? items[0] ?? null;
+  const activeFilter = PHOTO_FILTERS.find((f) => f.id === (selected?.filter || "original"));
+  const maxReached = items.length >= 9;
+  // HEIC 静帧还没有实况片段时，给一个补选 MOV 的入口。
+  const canAttachLive =
+    Boolean(onAttachLive) &&
+    selected?.kind === "image" &&
+    !selected.isLive &&
+    isHeicFile(selected.originalFile ?? selected.file);
+  // 元数据命中 ContentIdentifier 时，说明它大概率是实况照片的静帧，提示要更醒目。
+  const missingLive = canAttachLive && Boolean(selected?.liveCandidate);
+
+  const handleFiles = useCallback(
+    (fileList: FileList | null) => {
+      if (!fileList) return;
+      const files = Array.from(fileList).filter(
+        (f) =>
+          f.type.startsWith("image/") ||
+          f.type.startsWith("video/") ||
+          isHeicFile(f) ||
+          isLivePhotoVideo(f),
+      );
+      if (files.length) onAddFiles(files);
+    },
+    [onAddFiles],
+  );
+
+  return (
+    <div className="space-y-4">
+      {items.length === 0 ? (
+        <button
+          type="button"
+          disabled={processing}
+          onClick={() => inputRef.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            handleFiles(e.dataTransfer.files);
+          }}
+          className={cn(
+            "surface flex aspect-[4/3] w-full flex-col items-center justify-center gap-2.5 border-dashed text-stone transition hover:border-coral/60 hover:text-coral disabled:cursor-wait disabled:hover:border-line disabled:hover:text-stone",
+            dragOver && "border-coral bg-coral-soft/40 text-coral",
+          )}
+        >
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-coral-soft text-coral">
+            {processing ? <Loader2 size={22} className="animate-spin" /> : <UploadCloud size={22} />}
+          </span>
+          <span className="text-sm font-medium text-ink">
+            {processing ? "正在处理 HEIC 照片…" : "把照片拖到这里"}
+          </span>
+          <span className="text-xs">支持 JPG / PNG / WebP / HEIC / MP4 / MOV，一次最多 9 个</span>
+          <span className="mt-1 max-w-xs text-center text-[11px] text-stone/80">
+            同名 HEIC / JPG + MOV 会自动识别为实况照片 · 原图 EXIF 会一并保存
+          </span>
+        </button>
+      ) : (
+        <>
+          <div className="surface relative overflow-hidden">
+            <div className="relative flex min-h-[280px] items-center justify-center bg-mist sm:min-h-[420px]">
+              {missingLive && (
+                <span className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-amber-500/90 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur">
+                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                  LIVE · 待补 MOV
+                </span>
+              )}
+              {selected &&
+                (selected.kind === "video" ? (
+                  <video
+                    src={selected.preview}
+                    controls
+                    playsInline
+                    className="max-h-[560px] w-full object-contain"
+                  />
+                ) : (
+                  <>
+                    {selected.livePreview ? (
+                      <LivePhotoView
+                        videoSrc={selected.livePreview}
+                        className="w-full"
+                        videoClassName={filterClass(selected.filter)}
+                        fit="contain"
+                      >
+                        <img
+                          src={selected.preview}
+                          alt="选中的照片"
+                          className={cn(
+                            "max-h-[560px] w-full object-contain",
+                            filterClass(selected.filter),
+                          )}
+                        />
+                      </LivePhotoView>
+                    ) : (
+                      <img
+                        src={selected.preview}
+                        alt="选中的照片"
+                        className={cn(
+                          "max-h-[560px] w-full object-contain",
+                          filterClass(selected.filter),
+                        )}
+                      />
+                    )}
+                    {activeFilter?.overlay && (
+                      <span
+                        className="pointer-events-none absolute inset-0"
+                        style={{ background: activeFilter.overlay, opacity: activeFilter.overlayAlpha ?? 0.08 }}
+                      />
+                    )}
+                    {user && (
+                      <Watermark
+                        template={user.watermarkTemplate}
+                        enabled={user.watermarkEnabled}
+                        username={user.username}
+                        displayName={user.displayName}
+                        city={city}
+                        date={date}
+                        exif={{}}
+                      />
+                    )}
+                  </>
+                ))}
+
+              {selected && (
+                <div className="absolute right-3 top-3 flex items-center gap-2">
+                  <span className="rounded-full bg-black/45 px-2.5 py-1 text-[10px] text-white backdrop-blur">
+                    {selected.kind === "video"
+                      ? "视频"
+                      : `${selected.isLive ? "实况 · " : ""}${activeFilter?.name || "原图"}`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onRemove(selected.id)}
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition hover:bg-red-600"
+                    aria-label="移除"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              )}
+
+              {(uploading || processing) && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 text-white backdrop-blur-sm">
+                  <Loader2 size={26} className="animate-spin" />
+                  <span className="text-sm">
+                    {processing ? "正在处理 HEIC 照片…" : `正在上传 ${progress}%`}
+                  </span>
+                  {!processing && (
+                    <div className="h-1 w-40 overflow-hidden rounded-full bg-white/20">
+                      <div className="h-full rounded-full bg-coral transition-all" style={{ width: `${progress}%` }} />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-line/80 px-4 py-3">
+              <span className="text-[11px] text-stone">
+                {selected?.kind === "video"
+                  ? "视频不套用照片滤镜"
+                  : selected?.isLive
+                    ? "实况照片会保留静帧、动态片段与原图"
+                    : canAttachLive
+                      ? "这是一张 HEIC 静帧；补选同名的 .MOV 才能播放实况"
+                      : "滤镜仅在发布时烘焙进图片，原图与 EXIF 单独留存"}
+              </span>
+              <div className="flex shrink-0 items-center gap-2">
+                {canAttachLive && (
+                  <button
+                    type="button"
+                    onClick={() => liveInputRef.current?.click()}
+                    className="btn-ghost btn-sm"
+                  >
+                    <Clapperboard size={14} />
+                    补充实况 MOV
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={maxReached}
+                  onClick={() => inputRef.current?.click()}
+                  className="btn-ghost btn-sm shrink-0"
+                >
+                  <ImagePlus size={14} />
+                  添加
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {missingLive && (
+            <div className="rounded-lg border border-amber-400/50 bg-amber-50 px-4 py-3 text-[11px] leading-relaxed text-amber-900">
+              <p className="font-medium">检测到实况照片的静帧</p>
+              <p className="mt-1 text-amber-900/80">
+                Apple 把实况的动态和声音放在同名的 .MOV 文件里。只选 HEIC 时这里不会有 LIVE
+                角标，也无法播放。请补选配套的 MOV；如果是通过“照片”App 导出，请选择“导出未修改的原片”。
+              </p>
+              <button
+                type="button"
+                onClick={() => liveInputRef.current?.click()}
+                className="btn-ghost btn-sm mt-2 border-amber-300/60 text-amber-900 hover:bg-amber-100"
+              >
+                <Clapperboard size={14} />
+                选择配套 .MOV
+              </button>
+            </div>
+          )}
+
+          {selected?.kind === "image" && (
+            <div className="surface p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="label mb-0">滤镜</span>
+                <span className="text-[11px] text-stone">仿 Instagram 交互 · {PHOTO_FILTERS.length} 款</span>
+              </div>
+              <div className="hide-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
+                {PHOTO_FILTERS.map((filter) => (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    onClick={() => selected && onFilter(selected.id, filter.id)}
+                    className="group flex w-[68px] shrink-0 flex-col items-center gap-1.5"
+                  >
+                    <span
+                      className={cn(
+                        "relative block h-[68px] w-[68px] overflow-hidden rounded-xl border-2 transition",
+                        selected.filter === filter.id
+                          ? "border-coral shadow-[0_0_0_3px_rgba(208,47,102,0.20)]"
+                          : "border-transparent group-hover:border-ink/20",
+                      )}
+                    >
+                      <img
+                        src={selected.preview}
+                        alt={filter.name}
+                        className={cn("h-full w-full object-cover", filterClass(filter.id))}
+                      />
+                      {filter.overlay && (
+                        <span
+                          className="absolute inset-0"
+                          style={{ background: filter.overlay, opacity: filter.overlayAlpha ?? 0.08 }}
+                        />
+                      )}
+                    </span>
+                    <span
+                      className={cn(
+                        "text-[11px]",
+                        selected.filter === filter.id ? "font-medium text-coral" : "text-stone",
+                      )}
+                    >
+                      {filter.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {items.length > 1 && (
+            <div className="hide-scrollbar flex gap-2.5 overflow-x-auto pb-1">
+              {items.map((item, index) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelect(item.id)}
+                  className={cn(
+                    "relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition",
+                    selected?.id === item.id ? "border-coral" : "border-transparent opacity-70 hover:opacity-100",
+                  )}
+                >
+                  {item.kind === "video" ? (
+                    <span className="flex h-full w-full items-center justify-center bg-ink text-paper">
+                      <Play size={16} fill="currentColor" />
+                    </span>
+                  ) : (
+                    <img
+                      src={item.preview}
+                      alt={`第 ${index + 1} 张`}
+                      className={cn("h-full w-full object-cover", filterClass(item.filter))}
+                    />
+                  )}
+                  {item.isLive && (
+                    <span className="absolute left-0.5 top-0.5 rounded-sm bg-black/55 px-1 text-[8px] font-semibold tracking-[0.08em] text-white">
+                      LIVE
+                    </span>
+                  )}
+                  <span className="absolute bottom-0.5 right-0.5 rounded-sm bg-black/55 px-1 text-[9px] text-white">
+                    {index + 1}
+                  </span>
+                </button>
+              ))}
+              {!maxReached && (
+                <button
+                  type="button"
+                  onClick={() => inputRef.current?.click()}
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-line text-stone transition hover:border-coral hover:text-coral"
+                  aria-label="继续添加"
+                >
+                  <ImagePlus size={18} />
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*,video/*,.heic,.heif,.mov"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          handleFiles(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={liveInputRef}
+        type="file"
+        accept="video/quicktime,.mov,video/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file && selected && onAttachLive) onAttachLive(selected.id, file);
+          e.target.value = "";
+        }}
+      />
+    </div>
+  );
+}

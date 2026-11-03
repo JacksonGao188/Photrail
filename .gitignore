@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.local
+data/
+bin/
+*.log
+.DS_Store
+apps/api/trailog-api
+apps/api/uploads/
+.turbo/
+coverage/

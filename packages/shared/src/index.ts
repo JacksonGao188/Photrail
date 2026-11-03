@@ -1,0 +1,397 @@
+// 行迹 Trailog — 前端 / 后端共享的类型与常量
+
+export type PostType = "photo" | "video" | "text" | "guide";
+export type Visibility = "public" | "private";
+export type TravelMode =
+  // auto 表示由 AI 根据地点间距自动选择具体交通方式
+  | "auto"
+  | "walking"
+  | "cycling"
+  | "motorcycle"
+  | "taxi"
+  | "car"
+  | "bus"
+  | "boat"
+  | "flight"
+  // 旧数据兼容：driving ≈ 自驾，transit ≈ 公交/地铁
+  | "driving"
+  | "transit";
+
+export type RoutePreference =
+  | "budget"
+  | "time"
+  | "less-walk"
+  | "photo"
+  | "family"
+  | "relaxed";
+export type Pace = "relaxed" | "balanced" | "intense";
+
+export interface WatermarkConfig {
+  template: string;
+  enabled: boolean;
+}
+
+export interface PublicUser {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string;
+  bio: string;
+  homeCity: string;
+  watermarkTemplate: string;
+  watermarkEnabled: boolean;
+  createdAt: string;
+  counts?: UserCounts;
+  isFollowing?: boolean;
+}
+
+export interface Me extends PublicUser {
+  email: string;
+}
+
+export interface UserCounts {
+  posts: number;
+  followers: number;
+  following: number;
+  likesReceived: number;
+  guides: number;
+}
+
+export interface POI {
+  id: string;
+  name: string;
+  city: string;
+  district: string;
+  category: string;
+  lat: number;
+  lng: number;
+  description: string;
+  coverUrl: string;
+  rating: number;
+  ticketPrice: string;
+  openingHours: string;
+  bestSeason: string;
+  tags: string[];
+  photoCount?: number;
+}
+
+export interface ExifMeta {
+  camera?: string;
+  lens?: string;
+  dateTaken?: string;
+  iso?: string;
+  aperture?: string;
+  shutter?: string;
+  focalLength?: string;
+  software?: string;
+  gpsLat?: number;
+  gpsLng?: number;
+  width?: number;
+  height?: number;
+}
+
+export interface Media {
+  id: string;
+  kind: "image" | "video";
+  url: string;
+  originalUrl: string;
+  /** 实况照片的动态片段（MOV）；有值时前端显示 LIVE 并支持播放 */
+  liveVideoUrl?: string;
+  width: number;
+  height: number;
+  durationSec: number;
+  filter: string;
+  exif: ExifMeta;
+  sortOrder: number;
+}
+
+export interface Post {
+  id: string;
+  type: PostType;
+  title: string;
+  content: string;
+  city: string;
+  locationName: string;
+  lat: number | null;
+  lng: number | null;
+  poi: POI | null;
+  user: PublicUser;
+  media: Media[];
+  metadata: Record<string, unknown>;
+  tags: string[];
+  visibility: Visibility;
+  likeCount: number;
+  commentCount: number;
+  saveCount: number;
+  liked: boolean;
+  saved: boolean;
+  createdAt: string;
+}
+
+export interface Comment {
+  id: string;
+  content: string;
+  user: PublicUser;
+  /** 回复某条评论时记录父评论 ID，列表中仍按时间平铺展示 */
+  parentId?: string;
+  replyToUsername?: string;
+  replyToDisplayName?: string;
+  createdAt: string;
+}
+
+export interface GuideItem {
+  time: string;
+  title: string;
+  poiName: string;
+  lat?: number;
+  lng?: number;
+  description: string;
+  cost: string;
+  tips: string;
+  category: string;
+}
+
+export interface GuideDay {
+  day: number;
+  theme: string;
+  items: GuideItem[];
+}
+
+export interface BudgetItem {
+  label: string;
+  amount: number;
+  note: string;
+}
+
+export interface GuideContent {
+  summary: string;
+  highlights: string[];
+  days: GuideDay[];
+  budgetBreakdown: BudgetItem[];
+  packing: string[];
+  tips: string[];
+}
+
+export interface GuideRequest {
+  city: string;
+  days: number;
+  budget: number;
+  interests: string[];
+  pace: Pace;
+  travelerType: string;
+  extraNotes?: string;
+}
+
+export interface Guide {
+  id?: string;
+  /** 保存攻略时同步生成的动态 ID，便于在个人主页管理作品 */
+  postId?: string;
+  title: string;
+  city: string;
+  days: number;
+  budget: number;
+  interests: string[];
+  content: GuideContent;
+  generatedBy: "claude" | "deepseek" | "builtin";
+  createdAt?: string;
+  user?: PublicUser;
+  post?: Post;
+}
+
+export interface Waypoint {
+  name: string;
+  lat: number;
+  lng: number;
+  poiId?: string;
+  address?: string;
+}
+
+export interface RouteRequest {
+  city?: string;
+  title?: string;
+  waypoints: Waypoint[];
+  mode: TravelMode;
+  optimize: boolean;
+  preferences?: RoutePreference[];
+  budget?: number;
+  note?: string;
+}
+
+export interface RouteSuggestion {
+  id: string;
+  label: string;
+  description: string;
+  tradeoff?: string;
+  mode?: TravelMode;
+  preferences?: RoutePreference[];
+}
+
+export interface RouteSegment {
+  from: string;
+  to: string;
+  mode: TravelMode;
+  distanceMeters: number;
+  durationSeconds: number;
+  note?: string;
+}
+
+export interface RoutePlan {
+  id?: string;
+  /** 保存路线时同步生成的动态 ID，用于点赞、评论与转发 */
+  postId?: string;
+  title: string;
+  city: string;
+  mode: TravelMode;
+  /** 是否由 AI 根据距离与偏好自动决定了主要交通方式 */
+  aiMode?: boolean;
+  waypoints: Waypoint[];
+  polyline: string;
+  distanceMeters: number;
+  durationSeconds: number;
+  summary: string;
+  suggestedMode?: TravelMode;
+  strategy?: string;
+  suggestions?: RouteSuggestion[];
+  segments?: RouteSegment[];
+  tips?: string[];
+  generatedBy?: string;
+  createdAt?: string;
+}
+
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+export interface CitySummary {
+  name: string;
+  poiCount: number;
+  postCount: number;
+  coverUrl: string;
+}
+
+export interface WatermarkTemplate {
+  id: string;
+  name: string;
+  description: string;
+  accent: string;
+}
+
+// 系统支持的水印模板（前端渲染，后端校验 ID）
+export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
+  {
+    id: "classic",
+    name: "旅行手记",
+    description: "左下角城市 · 日期，像一本随行手账",
+    accent: "#F4E9D8",
+  },
+  {
+    id: "minimal",
+    name: "极简署名",
+    description: "右下角 @用户名，轻巧不打扰画面",
+    accent: "#FFFFFF",
+  },
+  {
+    id: "film",
+    name: "胶片边框",
+    description: "底部胶卷式信息条，记录相机与参数",
+    accent: "#E8C547",
+  },
+  {
+    id: "badge",
+    name: "行迹徽章",
+    description: "左上角圆形徽章，强化个人品牌",
+    accent: "#E4572E",
+  },
+  {
+    id: "none",
+    name: "不添加水印",
+    description: "保持照片原始构图",
+    accent: "#78716C",
+  },
+];
+
+export type PhotoFilterId =
+  | "original"
+  | "sunset"
+  | "film"
+  | "mono"
+  | "fade"
+  | "cool"
+  | "forest"
+  | "tealorange"
+  | "warm"
+  | "crisp";
+
+export interface PhotoFilter {
+  id: PhotoFilterId;
+  name: string;
+  /** CSS/canvas filter 字符串 */
+  css: string;
+  /** 叠加色，用于 canvas 着色层 */
+  overlay?: string;
+  overlayAlpha?: number;
+}
+
+// 仿 Instagram 的滤镜预设（自研实现）
+export const PHOTO_FILTERS: PhotoFilter[] = [
+  { id: "original", name: "原图", css: "none" },
+  { id: "sunset", name: "落日", css: "saturate(1.25) contrast(1.08) brightness(1.05) sepia(0.12)", overlay: "#ff7a45", overlayAlpha: 0.08 },
+  { id: "film", name: "胶片", css: "contrast(1.12) saturate(0.82) sepia(0.18) brightness(1.02)", overlay: "#d9a066", overlayAlpha: 0.1 },
+  { id: "mono", name: "黑白", css: "grayscale(1) contrast(1.15) brightness(1.02)" },
+  { id: "fade", name: "褪色", css: "saturate(0.72) contrast(0.92) brightness(1.08)" },
+  { id: "cool", name: "冷调", css: "saturate(1.1) contrast(1.05) brightness(1.02) hue-rotate(-8deg)", overlay: "#4a90d9", overlayAlpha: 0.07 },
+  { id: "forest", name: "森林", css: "saturate(1.15) contrast(1.06) hue-rotate(8deg) brightness(0.98)", overlay: "#2f5d3a", overlayAlpha: 0.08 },
+  { id: "tealorange", name: "青橙", css: "saturate(1.35) contrast(1.12) hue-rotate(-4deg)", overlay: "#0f766e", overlayAlpha: 0.08 },
+  { id: "warm", name: "暖阳", css: "sepia(0.22) saturate(1.2) contrast(1.04) brightness(1.04)" },
+  { id: "crisp", name: "清透", css: "saturate(1.08) contrast(1.1) brightness(1.06)" },
+];
+
+export const INTEREST_OPTIONS = [
+  "人文古迹",
+  "自然风光",
+  "城市地标",
+  "艺术街区",
+  "美食街区",
+  "博物馆",
+  "海岛",
+  "宗教",
+  "摄影",
+  "亲子",
+];
+
+export const PACE_OPTIONS: { id: Pace; label: string; hint: string }[] = [
+  { id: "relaxed", label: "松弛", hint: "每天 2 个点，留足发呆时间" },
+  { id: "balanced", label: "均衡", hint: "每天 3 个点，经典节奏" },
+  { id: "intense", label: "暴走", hint: "每天 4 个点，尽可能多打卡" },
+];
+
+export const TRAVELER_TYPES = [
+  { id: "solo", label: "独自旅行" },
+  { id: "couple", label: "情侣出行" },
+  { id: "family", label: "亲子家庭" },
+  { id: "friends", label: "朋友结伴" },
+];
+
+export const CITY_OPTIONS = ["北京", "上海", "杭州", "成都", "西安", "厦门"];
+
+export const ROUTE_PREFERENCES: { id: RoutePreference; label: string; hint: string }[] = [
+  { id: "time", label: "省时间", hint: "优先减少通勤与折返" },
+  { id: "budget", label: "省钱", hint: "多用步行与公共交通" },
+  { id: "less-walk", label: "少走路", hint: "优先接驳与直达" },
+  { id: "photo", label: "拍照出片", hint: "把光线好的时段留给机位" },
+  { id: "family", label: "亲子友好", hint: "减少换乘与长距离步行" },
+  { id: "relaxed", label: "轻松慢游", hint: "留出休息与吃饭时间" },
+];
+
+export function formatDistance(meters: number): string {
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  return `${(meters / 1000).toFixed(1)} km`;
+}
+
+export function formatDuration(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.round((seconds % 3600) / 60);
+  if (h <= 0) return `${m} 分钟`;
+  return `${h} 小时 ${m} 分`;
+}

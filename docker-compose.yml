@@ -1,0 +1,63 @@
+name: trailog
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: trailog-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-trailog}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trailog_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-trailog}
+      TZ: Asia/Shanghai
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-trailog} -d ${POSTGRES_DB:-trailog}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.2.7
+    container_name: trailog-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6380:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # 可选对象存储：网络可用时运行 `docker compose --profile s3 up -d`，
+  # 并把 .env 中 STORAGE_DRIVER 改为 s3。默认使用本地磁盘存储。
+  minio:
+    profiles: ["s3"]
+    image: minio/minio:latest
+    container_name: trailog-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-trailog}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-trailog_dev_secret}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:

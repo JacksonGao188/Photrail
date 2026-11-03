@@ -1,0 +1,349 @@
+@import "tailwindcss";
+
+/* 手动主题切换：.dark 类名优先，便于持久化与按钮控制 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Instagram 配色：白底黑字，功能蓝 + 品牌粉 + 点赞红 */
+  --color-cream: #fafafa;
+  --color-paper: #ffffff;
+  --color-ink: #0a0a0a;
+  --color-ink-soft: #262626;
+  --color-stone: #737373;
+  --color-line: #dbdbdb;
+  --color-coral: #0095f6;
+  --color-coral-dark: #0074cc;
+  --color-coral-soft: #e8f4fe;
+  --color-brand: #e1306c;
+  --color-brand-soft: #fce8f2;
+  --color-like: #ed4956;
+  --color-pine: #8134af;
+  --color-pine-soft: #f6ecfb;
+  --color-gold: #c2410c;
+  --color-gold-soft: #fff2e8;
+  --color-mist: #efefef;
+  --color-sand: #fafafa;
+
+  --font-display:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+
+  --shadow-lift: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-card: none;
+}
+
+/* 暗夜模式：覆盖同一组变量，所有工具类自动跟随 */
+.dark {
+  --color-cream: #000000;
+  --color-paper: #121212;
+  --color-ink: #f5f5f5;
+  --color-ink-soft: #d4d4d4;
+  --color-stone: #a8a8a8;
+  --color-line: #262626;
+  --color-coral: #0095f6;
+  --color-coral-dark: #1877f2;
+  --color-coral-soft: #0b2236;
+  --color-brand: #f472b6;
+  --color-brand-soft: #2a1420;
+  --color-like: #ff6b76;
+  --color-pine: #7c3aed;
+  --color-pine-soft: #1f1233;
+  --color-gold: #f0a35e;
+  --color-gold-soft: #261a0f;
+  --color-mist: #1a1a1a;
+  --color-sand: #000000;
+
+  --shadow-lift: 0 4px 16px rgba(0, 0, 0, 0.6);
+  --shadow-card: none;
+}
+
+:root {
+  --scrollbar-thumb: #c7c7c7;
+  --skeleton-a: #efefef;
+  --skeleton-b: #fafafa;
+}
+
+.dark {
+  --scrollbar-thumb: #363636;
+  --skeleton-a: #1a1a1a;
+  --skeleton-b: #262626;
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+    font-feature-settings: "ss01" 1, "cv01" 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body {
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+  }
+
+  ::selection {
+    background: var(--color-coral);
+    color: var(--color-paper);
+  }
+
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+    border: 2px solid var(--color-cream);
+  }
+}
+
+@layer components {
+  .display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.02em;
+  }
+
+  .surface {
+    @apply rounded-lg border border-line bg-paper;
+    box-shadow: var(--shadow-card);
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .btn-primary {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-45 bg-coral text-white hover:bg-coral-dark active:opacity-80;
+  }
+  .btn-coral {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-45 bg-coral text-white hover:bg-coral-dark active:opacity-80;
+  }
+  .btn-outline {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-45 border border-line bg-paper text-ink hover:bg-cream;
+  }
+  .btn-ghost {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-45 text-ink-soft hover:bg-cream hover:text-ink;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  .field {
+    @apply w-full rounded-lg border border-line bg-cream px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-stone/70 focus:border-stone focus:ring-0;
+  }
+
+  .label {
+    @apply mb-1.5 block text-[11px] font-medium text-stone;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-cream hover:text-ink;
+  }
+  .chip-active {
+    @apply border-ink bg-ink text-paper hover:bg-ink hover:text-paper;
+  }
+  .chip-coral {
+    @apply border-coral/25 bg-coral-soft text-coral-dark hover:bg-coral-soft hover:text-coral-dark;
+  }
+
+  .tag {
+    @apply rounded-md bg-cream px-2.5 py-1 text-[11px] font-medium tracking-wide text-ink-soft;
+  }
+
+  .kicker {
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-stone;
+  }
+
+  .hairline {
+    @apply border-t border-line/80;
+  }
+
+  .masonry {
+    column-gap: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .masonry {
+      column-count: 2;
+    }
+  }
+  @media (min-width: 1180px) {
+    .masonry {
+      column-count: 3;
+    }
+  }
+  .masonry > * {
+    break-inside: avoid;
+    margin-bottom: 1.25rem;
+  }
+
+  .hide-scrollbar {
+    scrollbar-width: none;
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Instagram 风格不使用颗粒噪点，保留类名以兼容旧页面 */
+  .grain::after {
+    display: none;
+  }
+
+  .reveal {
+    animation: reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* 详情页多图切换：按方向轻滑入 */
+  .media-slide-next {
+    animation: media-slide-next 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .media-slide-prev {
+    animation: media-slide-prev 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .skeleton {
+    background: linear-gradient(100deg, var(--skeleton-a) 20%, var(--skeleton-b) 40%, var(--skeleton-a) 60%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s linear infinite;
+  }
+}
+
+/* 暗色下需要单独处理的双重用途颜色 */
+.dark .text-pine {
+  color: #c4b5fd;
+}
+.dark .btn-coral,
+.dark .btn-primary {
+  color: #ffffff;
+}
+.dark .grain::after {
+  opacity: 0.18;
+}
+
+/*
+ * 高德官方暗色底图需要在控制台单独开通，这里对瓦片与矢量层做反相处理，
+ * 标记、路线与控件保持独立，避免被一起反转。
+ */
+.dark .amap-container .amap-layer-tile,
+.dark .amap-container .amap-layer-overlay {
+  filter: invert(1) hue-rotate(180deg) brightness(0.86) contrast(0.94) saturate(0.6);
+}
+.dark .amap-container .amap-logo,
+.dark .amap-container .amap-copyright {
+  filter: invert(1) hue-rotate(180deg);
+}
+.dark .amap-container .amap-controls {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes media-slide-next {
+  from {
+    opacity: 0.35;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes media-slide-prev {
+  from {
+    opacity: 0.35;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-slide-next,
+  .media-slide-prev {
+    animation: none;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(1deg);
+  }
+}
+
+.animate-float {
+  animation: floatSlow 7s ease-in-out infinite;
+}
+
+/* 图片滤镜：与共享包中的 PHOTO_FILTERS 对应 */
+.filter-sunset {
+  filter: saturate(1.25) contrast(1.08) brightness(1.05) sepia(0.12);
+}
+.filter-film {
+  filter: contrast(1.12) saturate(0.82) sepia(0.18) brightness(1.02);
+}
+.filter-mono {
+  filter: grayscale(1) contrast(1.15) brightness(1.02);
+}
+.filter-fade {
+  filter: saturate(0.72) contrast(0.92) brightness(1.08);
+}
+.filter-cool {
+  filter: saturate(1.1) contrast(1.05) brightness(1.02) hue-rotate(-8deg);
+}
+.filter-forest {
+  filter: saturate(1.15) contrast(1.06) hue-rotate(8deg) brightness(0.98);
+}
+.filter-tealorange {
+  filter: saturate(1.35) contrast(1.12) hue-rotate(-4deg);
+}
+.filter-warm {
+  filter: sepia(0.22) saturate(1.2) contrast(1.04) brightness(1.04);
+}
+.filter-crisp {
+  filter: saturate(1.08) contrast(1.1) brightness(1.06);
+}

@@ -1,0 +1,118 @@
+import { Link } from "react-router-dom";
+import {
+  Heart,
+  MessageCircle,
+  Play,
+  Route as RouteIcon,
+  Sparkles,
+} from "lucide-react";
+import type { Post } from "@trailog/shared";
+import { postHref } from "@/components/PostCard";
+import {
+  isRoutePost,
+  PostManageActions,
+  PostVisual,
+} from "@/components/PostVisual";
+import { cn } from "@/lib/utils";
+
+interface PostGridProps {
+  posts: Post[];
+  className?: string;
+  manageable?: boolean;
+  onEdit?: (post: Post) => void;
+  onDelete?: (post: Post) => void;
+}
+
+export function PostGrid({ posts, className, manageable, onEdit, onDelete }: PostGridProps) {
+  return (
+    <div className={cn("grid grid-cols-3 gap-[3px] sm:gap-2", className)}>
+      {posts.map((post, i) => (
+        <PostTile
+          key={post.id}
+          post={post}
+          index={i}
+          manageable={manageable}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface PostTileProps {
+  post: Post;
+  index?: number;
+  manageable?: boolean;
+  onEdit?: (post: Post) => void;
+  onDelete?: (post: Post) => void;
+}
+
+export function PostTile({
+  post,
+  index = 0,
+  manageable = false,
+  onEdit,
+  onDelete,
+}: PostTileProps) {
+  const isRoute = isRoutePost(post);
+  const isGuide = post.type === "guide" && !isRoute;
+
+  return (
+    <div className="group relative aspect-square overflow-hidden bg-mist">
+      <Link
+        to={postHref(post)}
+        className="absolute inset-0 block"
+        aria-label={post.title || post.content.slice(0, 30) || "查看旅记"}
+      >
+        <PostVisual
+          post={post}
+          index={index}
+          variant="tile"
+          className="h-full w-full"
+          reserveActions={manageable}
+        />
+
+        <div className="pointer-events-none absolute inset-0 z-10 hidden items-center justify-center gap-5 bg-black/35 text-[13px] font-semibold text-white opacity-0 transition group-hover:opacity-100 sm:flex">
+          <span className="flex items-center gap-1.5">
+            <Heart size={16} fill="currentColor" />
+            {post.likeCount}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <MessageCircle size={16} fill="currentColor" />
+            {post.commentCount}
+          </span>
+        </div>
+      </Link>
+
+      <div className="pointer-events-none absolute left-2 top-2 z-10 flex flex-wrap gap-1">
+        {isRoute && <TileBadge icon={RouteIcon} label="路线" />}
+        {isGuide && <TileBadge icon={Sparkles} label="AI 攻略" />}
+        {post.type === "video" && <TileBadge icon={Play} label="视频" />}
+        {post.media.length > 1 && (
+          <span className="rounded bg-black/55 px-1.5 py-0.5 text-[9px] font-medium text-white backdrop-blur">
+            +{post.media.length - 1}
+          </span>
+        )}
+      </div>
+
+      {manageable && (
+        <PostManageActions
+          onEdit={onEdit ? () => onEdit(post) : undefined}
+          onDelete={onDelete ? () => onDelete(post) : undefined}
+          editLabel="编辑"
+          deleteLabel="删除"
+        />
+      )}
+    </div>
+  );
+}
+
+function TileBadge({ icon: Icon, label }: { icon: typeof Play; label: string }) {
+  return (
+    <span className="flex items-center gap-0.5 rounded bg-black/55 px-1.5 py-0.5 text-[9px] font-medium text-white backdrop-blur">
+      <Icon size={8} fill={label === "视频" ? "currentColor" : "none"} />
+      {label}
+    </span>
+  );
+}

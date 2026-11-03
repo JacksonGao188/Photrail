@@ -1,0 +1,119 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, Copy, MapPin, Navigation, QrCode, Smartphone, X } from "lucide-react";
+import type { Waypoint } from "@trailog/shared";
+import { AmapSendDialog } from "@/components/AmapSendDialog";
+import { MapView } from "@/components/MapView";
+import { useToast } from "@/components/Toast";
+import { amapNavigationUrl, copyText, modeLabel, waypointAddress } from "@/lib/route";
+
+interface RouteMapProps {
+  waypoints: Waypoint[];
+  polyline?: string;
+  city?: string;
+  mode?: string;
+  className?: string;
+}
+
+/**
+ * 路线地图 + 站点详情。点击编号标记即可查看地址、复制地址，
+ * 或一键跳转高德导航 / 扫码发送到手机。
+ */
+export function RouteMap({ waypoints, polyline, city, mode, className }: RouteMapProps) {
+  const { toast } = useToast();
+  const [active, setActive] = useState<number | null>(null);
+  const [sendPoint, setSendPoint] = useState<Waypoint | null>(null);
+  const [copied, setCopied] = useState(false);
+  const detailRef = useRef<HTMLDivElement>(null);
+
+  const onPointClick = useCallback((index: number) => setActive(index), []);
+  const point = active !== null ? waypoints[active] : undefined;
+  const address = point ? waypointAddress(point, city) : "";
+
+  useEffect(() => {
+    if (point) detailRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [point]);
+
+  async function handleCopy() {
+    if (!point) return;
+    try {
+      await copyText(address);
+      setCopied(true);
+      toast("地址已复制，可粘贴到高德地图搜索", "success");
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      toast("复制失败，请手动选择地址", "error");
+    }
+  }
+
+  return (
+    <div className={className}>
+      <MapView
+        points={waypoints.map((w) => ({ lng: w.lng, lat: w.lat, label: w.name, address: w.address }))}
+        polyline={polyline}
+        showRoute
+        onPointClick={onPointClick}
+        className="h-[360px] w-full lg:h-[440px]"
+      />
+
+      {point ? (
+        <div ref={detailRef} className="surface mt-3 scroll-mt-24 p-4">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-coral text-[11px] font-semibold text-white">
+              {(active ?? 0) + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{point.name}</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-stone">{address}</p>
+                  <p className="mt-1 font-mono text-[10px] text-stone/80">
+                    {point.lat.toFixed(5)}, {point.lng.toFixed(5)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActive(null)}
+                  className="btn-ghost -mr-1 -mt-1 shrink-0 p-1.5"
+                  aria-label="收起地点详情"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={handleCopy} className="btn-outline btn-sm">
+                  {copied ? <Check size={12} className="text-pine" /> : <Copy size={12} />}
+                  {copied ? "已复制" : "复制地址"}
+                </button>
+                <a
+                  href={amapNavigationUrl(point, mode, city)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-coral btn-sm"
+                >
+                  <Navigation size={12} />
+                  高德导航
+                </a>
+                <button type="button" onClick={() => setSendPoint(point)} className="btn-ghost btn-sm">
+                  <QrCode size={12} />
+                  发送到手机
+                </button>
+              </div>
+              <p className="mt-2 flex items-center gap-1 text-[10px] text-stone/80">
+                <Smartphone size={10} />
+                {modeLabel(mode)}路线 · 手机扫码可直接唤起高德 App
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 flex items-start gap-2 rounded-lg border border-dashed border-line bg-cream/35 px-3 py-2.5 text-[10px] leading-relaxed text-stone">
+          <MapPin size={13} className="mt-0.5 shrink-0 text-coral" />
+          点击地图上的编号标记，查看详情、复制地址，或发送到手机高德开始导航。
+        </div>
+      )}
+
+      <AmapSendDialog point={sendPoint} city={city} mode={mode} onClose={() => setSendPoint(null)} />
+    </div>
+  );
+}

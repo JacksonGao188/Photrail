@@ -1,0 +1,147 @@
+package server
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"trailog/internal/ai"
+	"trailog/internal/cache"
+	"trailog/internal/config"
+	"trailog/internal/geo"
+	"trailog/internal/media"
+	"trailog/internal/store"
+)
+
+type Server struct {
+	cfg     config.Config
+	store   *store.Store
+	cache   *cache.Cache
+	storage media.Storage
+	ai      *ai.Engine
+	planner *geo.Planner
+	router  *gin.Engine
+}
+
+func New(cfg config.Config, st *store.Store, ca *cache.Cache, storage media.Storage, engine *ai.Engine) *Server {
+	s := &Server{
+		cfg:     cfg,
+		store:   st,
+		cache:   ca,
+		storage: storage,
+		ai:      engine,
+		planner: geo.NewPlanner(cfg.AMapWebKey),
+	}
+	s.router = gin.New()
+	s.router.Use(gin.Logger(), gin.Recovery(), s.corsMiddleware)
+	s.router.MaxMultipartMemory = 32 << 20
+	s.routes()
+	return s
+}
+
+func (s *Server) Handler() http.Handler { return s.router }
+
+func (s *Server) routes() {
+	if d, ok := s.storage.(interface{ Dir() string }); ok {
+		s.router.Static("/uploads", d.Dir())
+	}
+
+	api := s.router.Group("/api")
+	api.GET("/health", s.health)
+	api.GET("/watermarks/templates", s.watermarkTemplates)
+	api.POST("/auth/register", s.register)
+	api.POST("/auth/login", s.login)
+	api.GET("/auth/me", s.authRequired, s.me)
+
+	api.PATCH("/users/me", s.authRequired, s.updateProfile)
+	api.GET("/me/stats", s.authRequired, s.myStats)
+	api.GET("/users/:username", s.authOptional, s.getProfile)
+	api.POST("/users/:username/follow", s.authRequired, s.toggleFollow)
+
+	api.GET("/cities", s.listCities)
+	api.GET("/pois", s.listPOIs)
+	api.GET("/pois/:id", s.getPOI)
+	api.GET("/search", s.search)
+
+	api.GET("/posts", s.authOptional, s.listPosts)
+	api.POST("/posts", s.authRequired, s.createPost)
+	api.GET("/posts/:id", s.authOptional, s.getPost)
+	api.PATCH("/posts/:id", s.authRequired, s.updatePost)
+	api.DELETE("/posts/:id", s.authRequired, s.deletePost)
+	api.POST("/posts/:id/like", s.authRequired, s.toggleLike)
+	api.POST("/posts/:id/save", s.authRequired, s.toggleSave)
+	api.GET("/posts/:id/comments", s.listComments)
+	api.POST("/posts/:id/comments", s.authRequired, s.addComment)
+
+	api.POST("/uploads", s.authRequired, s.upload)
+
+	api.POST("/ai/guide", s.authRequired, s.generateGuide)
+	api.POST("/ai/route", s.authRequired, s.planRoute)
+	api.GET("/guides", s.listGuides)
+	api.POST("/guides", s.authRequired, s.saveGuide)
+	api.GET("/guides/:id", s.getGuide)
+	api.GET("/routes", s.listRoutes)
+	api.POST("/routes", s.authRequired, s.saveRoute)
+	api.GET("/routes/:id", s.getRoute)
+}
+
+func (s *Server) health(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 3*time.Second)
+	defer cancel()
+
+	dbOK := s.store.Ping(ctx) == nil
+	body := gin.H{
+		"status":  "ok",
+		"time":    time.Now().Format(time.RFC3339),
+		"db":      dbOK,
+		"redis":   s.cache.Enabled(),
+		"storage": s.storage.Driver(),
+		"ai":      s.ai.ProviderName(),
+		"map":     s.cfg.AMapWebKey != "",
+	}
+	if !dbOK {
+		body["status"] = "degraded"
+		c.JSON(http.StatusServiceUnavailable, body)
+		return
+	}
+	c.JSON(http.StatusOK, body)
+}
+
+var supportedWatermarks = []gin.H{
+	{"id": "classic", "name": "旅行手记", "description": "左下角城市 · 日期，像一本随行手账", "accent": "#F4E9D8"},
+	{"id": "minimal", "name": "极简署名", "description": "右下角 @用户名，轻巧不打扰画面", "accent": "#FFFFFF"},
+	{"id": "film", "name": "胶片边框", "description": "底部胶卷式信息条，记录相机与参数", "accent": "#E8C547"},
+	{"id": "badge", "name": "行迹徽章", "description": "左上角圆形徽章，强化个人品牌", "accent": "#E4572E"},
+	{"id": "none", "name": "不添加水印", "description": "保持照片原始构图", "accent": "#78716C"},
+}
+
+func (s *Server) watermarkTemplates(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"templates": supportedWatermarks})
+}
+
+func (s *Server) corsMiddleware(c *gin.Context) {
+	origin := c.GetHeader("Origin")
+	allowed := false
+	for _, o := range s.cfg.AllowedOrigins {
+		if strings.TrimSpace(o) == origin {
+			allowed = true
+			break
+		}
+	}
+	if allowed && origin != "" {
+		c.Header("Access-Control-Allow-Origin", origin)
+		c.Header("Vary", "Origin")
+		c.Header("Access-Control-Allow-Credentials", "true")
+		c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Requested-With")
+		c.Header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+		c.Header("Access-Control-Max-Age", "86400")
+	}
+	if c.Request.Method == http.MethodOptions {
+		c.AbortWithStatus(http.StatusNoContent)
+		return
+	}
+	c.Next()
+}

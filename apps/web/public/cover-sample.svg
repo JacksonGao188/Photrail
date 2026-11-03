@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#231530"/>
+      <stop offset="0.38" stop-color="#6b2b5e"/>
+      <stop offset="0.58" stop-color="#c4476d"/>
+      <stop offset="0.72" stop-color="#ef8a6d"/>
+      <stop offset="1" stop-color="#f6c08e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffe9c7" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#ffd49b" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ffc98f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b3355"/>
+      <stop offset="0.5" stop-color="#39243f"/>
+      <stop offset="1" stop-color="#1d1426"/>
+    </linearGradient>
+    <linearGradient id="ridgeA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a4467"/>
+      <stop offset="1" stop-color="#4b2b4c"/>
+    </linearGradient>
+    <linearGradient id="ridgeB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#53304f"/>
+      <stop offset="1" stop-color="#2f1e39"/>
+    </linearGradient>
+    <pattern id="grain" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.6" fill="#ffffff" opacity="0.05"/>
+      <circle cx="4" cy="4" r="0.5" fill="#000000" opacity="0.06"/>
+    </pattern>
+  </defs>
+
+  <rect width="900" height="1200" fill="url(#sky)"/>
+  <circle cx="648" cy="372" r="250" fill="url(#glow)"/>
+  <circle cx="648" cy="372" r="82" fill="#ffe6bd"/>
+  <circle cx="648" cy="372" r="94" fill="none" stroke="#ffe6bd" stroke-opacity="0.28" stroke-width="2"/>
+
+  <g opacity="0.55" fill="#ffe1b8">
+    <rect x="170" y="214" width="96" height="5" rx="2.5"/>
+    <rect x="218" y="240" width="60" height="4" rx="2"/>
+    <rect x="700" y="520" width="74" height="4" rx="2"/>
+  </g>
+
+  <path d="M-20 700 L120 555 L236 664 L358 508 L484 646 L606 562 L724 676 L828 588 L940 690 L940 820 L-20 820 Z" fill="url(#ridgeA)" opacity="0.9"/>
+  <path d="M-20 760 L96 668 L212 742 L330 642 L468 758 L612 672 L742 766 L860 690 L940 748 L940 880 L-20 880 Z" fill="url(#ridgeB)"/>
+  <path d="M258 688 L330 642 L392 690 L330 714 Z" fill="#f7c9b0" opacity="0.12"/>
+
+  <rect y="836" width="900" height="364" fill="url(#water)"/>
+  <g fill="#ffd9a8">
+    <rect x="560" y="880" width="184" height="7" rx="3.5" opacity="0.5"/>
+    <rect x="594" y="928" width="116" height="6" rx="3" opacity="0.34"/>
+    <rect x="530" y="982" width="238" height="8" rx="4" opacity="0.45"/>
+    <rect x="590" y="1046" width="124" height="5" rx="2.5" opacity="0.26"/>
+    <rect x="500" y="1110" width="290" height="9" rx="4.5" opacity="0.32"/>
+  </g>
+  <g fill="none" stroke="#e9a7b5" stroke-linecap="round" opacity="0.25">
+    <path d="M90 940 C 200 926, 300 950, 412 936" stroke-width="3"/>
+    <path d="M140 1010 C 250 996, 350 1020, 462 1006" stroke-width="2.5"/>
+    <path d="M60 1090 C 170 1076, 270 1100, 382 1086" stroke-width="2"/>
+  </g>
+
+  <rect width="900" height="1200" fill="url(#grain)"/>
+</svg>
