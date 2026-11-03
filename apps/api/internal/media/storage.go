@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"log"
 	"net/url"
 	"os"
@@ -18,7 +19,10 @@ import (
 
 type Storage interface {
 	Put(ctx context.Context, key string, data []byte, contentType string) (string, error)
+	Get(ctx context.Context, key string) ([]byte, error)
 	PublicURL(key string) string
+	// KeyFromURL 把本存储的公开地址还原成 key，用于给历史图片补缩略图。
+	KeyFromURL(publicURL string) (string, bool)
 	Driver() string
 }
 
@@ -83,7 +87,8 @@ func newS3Storage(ctx context.Context, cfg config.Config) (*s3Storage, error) {
 
 func (s *s3Storage) Put(ctx context.Context, key string, data []byte, contentType string) (string, error) {
 	_, err := s.client.PutObject(ctx, s.bucket, key, bytes.NewReader(data), int64(len(data)), minio.PutObjectOptions{
-		ContentType: contentType,
+		ContentType:  contentType,
+		CacheControl: "public, max-age=31536000, immutable",
 	})
 	if err != nil {
 		return "", err
@@ -91,8 +96,29 @@ func (s *s3Storage) Put(ctx context.Context, key string, data []byte, contentTyp
 	return s.PublicURL(key), nil
 }
 
+func (s *s3Storage) Get(ctx context.Context, key string) ([]byte, error) {
+	obj, err := s.client.GetObject(ctx, s.bucket, key, minio.GetObjectOptions{})
+	if err != nil {
+		return nil, err
+	}
+	defer obj.Close()
+	return io.ReadAll(obj)
+}
+
 func (s *s3Storage) PublicURL(key string) string {
 	return strings.TrimRight(s.base, "/") + "/" + strings.TrimLeft(key, "/")
+}
+
+func (s *s3Storage) KeyFromURL(publicURL string) (string, bool) {
+	prefix := strings.TrimRight(s.base, "/") + "/"
+	if !strings.HasPrefix(publicURL, prefix) {
+		return "", false
+	}
+	key := strings.TrimPrefix(publicURL, prefix)
+	if key == "" {
+		return "", false
+	}
+	return key, true
 }
 
 func (s *s3Storage) Driver() string { return "s3" }
@@ -125,8 +151,29 @@ func (s *localStorage) Put(_ context.Context, key string, data []byte, _ string)
 	return s.baseURL + "/" + strings.Join(parts, "/"), nil
 }
 
+func (s *localStorage) Get(_ context.Context, key string) ([]byte, error) {
+	full := filepath.Join(s.dir, filepath.FromSlash(key))
+	rel, err := filepath.Rel(s.dir, full)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return nil, fmt.Errorf("invalid storage key")
+	}
+	return os.ReadFile(full)
+}
+
 func (s *localStorage) PublicURL(key string) string {
 	return s.baseURL + "/" + key
+}
+
+func (s *localStorage) KeyFromURL(publicURL string) (string, bool) {
+	prefix := strings.TrimRight(s.baseURL, "/") + "/"
+	if !strings.HasPrefix(publicURL, prefix) {
+		return "", false
+	}
+	key, err := url.PathUnescape(strings.TrimPrefix(publicURL, prefix))
+	if err != nil || key == "" {
+		return "", false
+	}
+	return key, true
 }
 
 func (s *localStorage) Driver() string { return "local" }

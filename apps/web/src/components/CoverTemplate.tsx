@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Check } from "lucide-react";
 import { cn, filterClass, gradientFor } from "@/lib/utils";
+import { useWheelScroll } from "@/lib/useWheelScroll";
 
 export type CoverVariant = "mini" | "tile" | "feed" | "wide";
 
@@ -1070,31 +1071,8 @@ export function CoverTemplatePicker({
     scroller.scrollLeft += delta;
   }, [value]);
 
-  // 鼠标滚轮 / 触控板上下滑动时，把模版条横向滚起来；
-  // 滚到两端后不再拦截，页面可以继续正常下滑。
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-    const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-      const raw = event.deltaY;
-      if (!raw) return;
-      const step =
-        event.deltaMode === 1
-          ? raw * 16
-          : event.deltaMode === 2
-            ? raw * scroller.clientWidth
-            : raw;
-      const max = scroller.scrollWidth - scroller.clientWidth;
-      if (max <= 1) return;
-      const next = Math.max(0, Math.min(max, scroller.scrollLeft + step));
-      if (next === scroller.scrollLeft) return;
-      event.preventDefault();
-      scroller.scrollLeft = next;
-    };
-    scroller.addEventListener("wheel", onWheel, { passive: false });
-    return () => scroller.removeEventListener("wheel", onWheel);
-  }, []);
+  // 鼠标滚轮 / 触控板上下滑动时，把模版条横向滚起来。
+  useWheelScroll(scrollerRef);
 
   return (
     <div className={cn("surface p-4", className)}>

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { useMutation } from "@tanstack/react-query";
-import { Check, Image as ImageIcon, Loader2, Save, ShieldCheck, UserRound, Wand2 } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Check, Loader2, Lock, LogOut, Save, ShieldCheck, Upload, Wand2 } from "lucide-react";
 import type { Me } from "@trailog/shared";
 import { WATERMARK_TEMPLATES } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
@@ -9,23 +9,29 @@ import { Avatar } from "@/components/Avatar";
 import { SmartImage } from "@/components/SmartImage";
 import { Watermark } from "@/components/Watermark";
 import { useToast } from "@/components/Toast";
-import { cn, formatDate } from "@/lib/utils";
+import { convertHeicToJpeg, isHeicFile } from "@/lib/heic";
+import { cn, formatDate, squareAvatar } from "@/lib/utils";
 import * as api from "@/lib/api";
 
 const SAMPLE = "https://picsum.photos/seed/trailog-watermark-sample/900/1120";
 
 export function SettingsPage() {
-  const { user, loading, setUser } = useAuth();
+  const { user, loading, setUser, logout } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [homeCity, setHomeCity] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarProgress, setAvatarProgress] = useState(0);
   const [template, setTemplate] = useState("classic");
   const [enabled, setEnabled] = useState(true);
+  const [followListsPublic, setFollowListsPublic] = useState(false);
   const [initialized, setInitialized] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!user || initialized) return;
@@ -35,6 +41,7 @@ export function SettingsPage() {
     setAvatarUrl(user.avatarUrl);
     setTemplate(user.watermarkTemplate);
     setEnabled(user.watermarkEnabled);
+    setFollowListsPublic(Boolean(user.followListsPublic));
     setInitialized(true);
   }, [user, initialized]);
 
@@ -47,13 +54,56 @@ export function SettingsPage() {
         avatarUrl: avatarUrl.trim(),
         watermarkTemplate: template,
         watermarkEnabled: enabled,
+        followListsPublic,
       }),
     onSuccess: (res) => {
       setUser(res.user as Me);
+      // 头像 / 水印会出现在主页和信息流，清掉缓存避免返回时仍显示旧资料
+      void queryClient.invalidateQueries({ queryKey: ["profile", res.user.username] });
+      void queryClient.invalidateQueries({ queryKey: ["user-posts", res.user.username] });
+      void queryClient.invalidateQueries({ queryKey: ["posts"] });
+      void queryClient.invalidateQueries({ queryKey: ["guides"] });
+      void queryClient.invalidateQueries({ queryKey: ["routes"] });
       toast("资料与水印设置已保存");
     },
     onError: (err) => toast(err instanceof Error ? err.message : "保存失败", "error"),
   });
+
+  async function handleAvatarFile(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/") && !isHeicFile(file)) {
+      toast("请选择图片文件", "error");
+      return;
+    }
+    if (file.size > 30 << 20) {
+      toast("图片不能超过 30MB", "error");
+      return;
+    }
+
+    setAvatarUploading(true);
+    setAvatarProgress(0);
+    try {
+      const source = isHeicFile(file) ? await convertHeicToJpeg(file) : file;
+      const cropped = await squareAvatar(source);
+      const media = await api.uploadMedia(cropped, {
+        kind: "image",
+        onProgress: setAvatarProgress,
+      });
+      setAvatarUrl(media.url);
+      toast("头像已上传，记得点击保存设置");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "头像上传失败", "error");
+    } finally {
+      setAvatarUploading(false);
+      setAvatarProgress(0);
+    }
+  }
+
+  function handleLogout() {
+    logout();
+    toast("已退出登录");
+    navigate("/", { replace: true });
+  }
 
   if (loading) {
     return <div className="mx-auto max-w-3xl px-5 py-10"><div className="skeleton h-96 rounded-lg" /></div>;
@@ -70,7 +120,12 @@ export function SettingsPage() {
             选择对外展示时使用的照片水印模版。原图与 EXIF 元数据不会被修改。
           </p>
         </div>
-        <button type="button" onClick={() => void save.mutate()} disabled={save.isPending} className="btn-primary">
+        <button
+          type="button"
+          onClick={() => void save.mutate()}
+          disabled={save.isPending || avatarUploading}
+          className="btn-primary"
+        >
           {save.isPending ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
           保存设置
         </button>
@@ -80,24 +135,48 @@ export function SettingsPage() {
         <div className="space-y-6">
           {/* 资料 */}
           <section className="surface p-5 sm:p-6">
-            <h2 className="flex items-center gap-2 text-sm font-medium">
-              <UserRound size={15} className="text-coral" /> 个人资料
-            </h2>
+            <h2 className="text-sm font-medium">个人资料</h2>
 
             <div className="mt-5 flex items-center gap-4">
-              <Avatar name={displayName || user.username} src={avatarUrl} size="lg" />
+              <span className="relative inline-flex">
+                <Avatar name={displayName || user.username} src={avatarUrl} size="lg" />
+                {avatarUploading && (
+                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-ink/45 text-[10px] font-medium text-white">
+                    {avatarProgress > 0 ? `${avatarProgress}%` : <Loader2 size={15} className="animate-spin" />}
+                  </span>
+                )}
+              </span>
               <div className="min-w-0 flex-1">
-                <label className="label" htmlFor="avatarUrl">头像地址</label>
-                <div className="relative">
-                  <ImageIcon size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone" />
-                  <input
-                    id="avatarUrl"
-                    value={avatarUrl}
-                    onChange={(e) => setAvatarUrl(e.target.value)}
-                    placeholder="https://…"
-                    className="field py-2.5 pl-9 text-xs"
-                  />
+                <p className="label">头像</p>
+                <p className="text-[11px] leading-relaxed text-stone">
+                  支持 JPG / PNG / HEIC，上传后自动裁剪为正方形。
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    disabled={avatarUploading}
+                    className="btn-outline btn-sm"
+                  >
+                    {avatarUploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
+                    {avatarUploading ? "上传中…" : "上传头像"}
+                  </button>
+                  {avatarUrl && !avatarUploading && (
+                    <button type="button" onClick={() => setAvatarUrl("")} className="btn-ghost btn-sm">
+                      移除头像
+                    </button>
+                  )}
                 </div>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*,.heic,.heif"
+                  className="hidden"
+                  onChange={(e) => {
+                    void handleAvatarFile(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
               </div>
             </div>
 
@@ -210,6 +289,49 @@ export function SettingsPage() {
               <ShieldCheck size={13} className="mt-0.5 shrink-0 text-pine" />
               水印只影响平台内的展示效果与导出图片；服务器始终保留未加水印的原图与完整 EXIF。
             </p>
+          </section>
+
+          {/* 隐私 */}
+          <section className="surface p-5 sm:p-6">
+            <h2 className="flex items-center gap-2 text-sm font-medium">
+              <Lock size={15} className="text-coral" /> 隐私
+            </h2>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-ink-soft">公开粉丝与关注列表</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-stone">
+                  开启后，其他旅行者可以在你的主页点开查看粉丝和关注列表；关闭后仅你本人可以查看。
+                </p>
+              </div>
+              <label className="flex cursor-pointer items-center gap-2.5 text-xs text-stone">
+                <span className="relative">
+                  <input
+                    type="checkbox"
+                    checked={followListsPublic}
+                    onChange={(e) => setFollowListsPublic(e.target.checked)}
+                    aria-label="公开粉丝与关注列表"
+                    className="peer sr-only"
+                  />
+                  <span className="block h-6 w-10 rounded-full bg-line transition peer-checked:bg-pine" />
+                  <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-4" />
+                </span>
+              </label>
+            </div>
+          </section>
+
+          {/* 账号 */}
+          <section className="surface p-5 sm:p-6">
+            <h2 className="text-sm font-medium">账号</h2>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs text-ink-soft">退出后需要重新登录才能发布与互动。</p>
+                <p className="mt-0.5 text-[11px] text-stone">@{user.username} · {user.email}</p>
+              </div>
+              <button type="button" onClick={handleLogout} className="btn-outline btn-sm">
+                <LogOut size={14} />
+                退出登录
+              </button>
+            </div>
           </section>
         </div>
 

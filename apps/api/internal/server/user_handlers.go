@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"trailog/internal/model"
 	"trailog/internal/store"
 )
 
@@ -36,6 +37,7 @@ type updateProfileRequest struct {
 	AvatarURL         *string `json:"avatarUrl"`
 	WatermarkTemplate *string `json:"watermarkTemplate"`
 	WatermarkEnabled  *bool   `json:"watermarkEnabled"`
+	FollowListsPublic *bool   `json:"followListsPublic"`
 }
 
 func (s *Server) updateProfile(c *gin.Context) {
@@ -76,6 +78,7 @@ func (s *Server) updateProfile(c *gin.Context) {
 		AvatarURL:         req.AvatarURL,
 		WatermarkTemplate: req.WatermarkTemplate,
 		WatermarkEnabled:  req.WatermarkEnabled,
+		FollowListsPublic: req.FollowListsPublic,
 	})
 	if err != nil || user == nil {
 		fail(c, http.StatusInternalServerError, "internal", "更新资料失败")
@@ -103,6 +106,37 @@ func (s *Server) toggleFollow(c *gin.Context) {
 	}
 	counts, _ := s.store.UserCounts(c.Request.Context(), target.ID)
 	ok(c, gin.H{"following": following, "counts": counts})
+}
+
+func (s *Server) listFollowers(c *gin.Context) { s.listFollows(c, false) }
+
+func (s *Server) listFollowing(c *gin.Context) { s.listFollows(c, true) }
+
+func (s *Server) listFollows(c *gin.Context, following bool) {
+	user, err := s.store.GetUserByUsername(c.Request.Context(), c.Param("username"))
+	if err != nil {
+		fail(c, http.StatusInternalServerError, "internal", "获取用户失败")
+		return
+	}
+	if user == nil {
+		fail(c, http.StatusNotFound, "not_found", "用户不存在")
+		return
+	}
+	// 只有本人，或对方主动公开了粉丝/关注列表时，才允许查看。
+	if user.ID != currentUserID(c) && !user.FollowListsPublic {
+		fail(c, http.StatusForbidden, "follow_lists_private", "对方没有公开粉丝与关注列表")
+		return
+	}
+	users, err := s.store.ListFollows(c.Request.Context(), user.ID, viewerUUID(c), following, 100)
+	if err != nil {
+		fail(c, http.StatusInternalServerError, "internal", "获取列表失败")
+		return
+	}
+	items := make([]*model.User, 0, len(users))
+	for i := range users {
+		items = append(items, publicUser(&users[i]))
+	}
+	ok(c, gin.H{"items": items})
 }
 
 func (s *Server) myStats(c *gin.Context) {

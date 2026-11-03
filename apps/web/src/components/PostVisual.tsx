@@ -240,7 +240,7 @@ export function MediaArtwork({
         compact={variant === "tile" || variant === "mini"}
       >
         <SmartImage
-          src={media.url}
+          src={media.thumbUrl || media.url}
           alt={alt}
           seed={post.id}
           className="h-full w-full"
@@ -253,7 +253,7 @@ export function MediaArtwork({
 
   return (
     <SmartImage
-      src={media.url}
+      src={media.thumbUrl || media.url}
       alt={alt}
       seed={post.id}
       className={cn("bg-mist", className)}

@@ -45,8 +45,10 @@ func (s *Store) ListPOIs(ctx context.Context, city, query, category string, limi
 	}
 	if query != "" {
 		args = append(args, "%"+query+"%")
-		where = append(where, "(p.name ILIKE $"+itoa(len(args))+" OR p.description ILIKE $"+itoa(len(args))+
-			" OR EXISTS (SELECT 1 FROM unnest(p.tags) t WHERE t ILIKE $"+itoa(len(args))+"))")
+		like := "$" + itoa(len(args))
+		where = append(where, "(p.name ILIKE "+like+" OR p.description ILIKE "+like+
+			" OR p.city ILIKE "+like+" OR p.district ILIKE "+like+" OR p.category ILIKE "+like+
+			" OR EXISTS (SELECT 1 FROM unnest(p.tags) t WHERE t ILIKE "+like+"))")
 	}
 	args = append(args, limit)
 

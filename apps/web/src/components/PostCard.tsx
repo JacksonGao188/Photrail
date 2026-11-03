@@ -14,6 +14,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { PostVisual } from "@/components/PostVisual";
 import { Watermark } from "@/components/Watermark";
+import { useSharePost } from "@/components/SharePost";
 import { useToast } from "@/components/Toast";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
 import * as api from "@/lib/api";
@@ -41,12 +42,12 @@ const TYPE_LABEL: Record<Post["type"], string> = {
 export function PostCard({ post, index = 0 }: PostCardProps) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { openShare } = useSharePost();
   const navigate = useNavigate();
   const [liked, setLiked] = useState(post.liked);
   const [likeCount, setLikeCount] = useState(post.likeCount);
   const [saved, setSaved] = useState(post.saved);
   const [busy, setBusy] = useState(false);
-  const [shareBusy, setShareBusy] = useState(false);
   const [mediaIndex, setMediaIndex] = useState(0);
 
   useEffect(() => {
@@ -89,18 +90,16 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
     }
   }
 
-  async function share() {
-    if (shareBusy) return;
-    setShareBusy(true);
-    const url = `${window.location.origin}${href}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      toast("链接已复制，分享给同行的朋友吧");
-    } catch {
-      toast(url, "info");
-    } finally {
-      setShareBusy(false);
-    }
+  function share() {
+    const cover = post.media?.[0];
+    openShare({
+      id: post.id,
+      title: post.title || post.content,
+      type: post.type,
+      city: post.city,
+      coverUrl: cover?.thumbUrl || cover?.url,
+      href,
+    });
   }
 
   return (
@@ -111,10 +110,8 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
       {/* 作者信息 */}
       <header className="flex items-center gap-3 px-4 py-3">
         <Link to={`/u/${post.user.username}`} className="shrink-0">
-          <span className="block rounded-full bg-brand p-[2px]">
-            <span className="block rounded-full border-2 border-paper">
-              <Avatar name={post.user.displayName} src={post.user.avatarUrl} size="sm" />
-            </span>
+          <span className="inline-flex rounded-full border-2 border-brand">
+            <Avatar name={post.user.displayName} src={post.user.avatarUrl} size="sm" ring={false} />
           </span>
         </Link>
         <div className="min-w-0 flex-1 leading-tight">

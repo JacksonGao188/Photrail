@@ -54,11 +54,12 @@ func main() {
 		log.Printf("AI 攻略引擎: 内置离线引擎（未配置 ANTHROPIC_API_KEY）")
 	}
 
-	if err := seed.Run(ctx, st, cfg); err != nil {
+	if err := seed.Run(ctx, st, cfg, storage); err != nil {
 		log.Printf("演示数据播种失败（不影响启动）: %v", err)
 	}
 
 	srv := server.New(cfg, st, ca, storage, engine)
+	go srv.BackfillMediaThumbs(context.Background())
 	httpServer := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           srv.Handler(),

@@ -16,7 +16,8 @@ export default defineConfig({
     strictPort: true,
     // 未配置 VITE_API_URL 时走同源代理，开发环境更省心
     proxy: {
-      "/api": { target: "http://localhost:8080", changeOrigin: true },
+      // ws: true 让聊天 WebSocket 也能通过开发代理
+      "/api": { target: "http://localhost:8080", changeOrigin: true, ws: true },
       "/uploads": { target: "http://localhost:8080", changeOrigin: true },
     },
   },

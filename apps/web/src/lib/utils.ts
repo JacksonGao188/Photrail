@@ -127,6 +127,40 @@ export async function bakeFilter(file: File, cssFilter: string, maxSize = 2400):
   }
 }
 
+/**
+ * 上传前把照片缩到长边 maxSize，避免把相机原图直接作为列表展示图。
+ * 原图会单独作为 original 上传，画质与 EXIF 仍然保留。
+ */
+export async function downscaleImage(file: File, maxSize = 2560, quality = 0.86): Promise<File> {
+  if (file.type === "image/gif") return file;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImage(url);
+    const longEdge = Math.max(img.naturalWidth, img.naturalHeight);
+    if (longEdge <= maxSize && file.size <= 1.5 * 1024 * 1024) return file;
+    const scale = Math.min(1, maxSize / longEdge);
+    const width = Math.max(1, Math.round(img.naturalWidth * scale));
+    const height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(img, 0, 0, width, height);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), "image/jpeg", quality),
+    );
+    if (!blob) return file;
+    return fileToFile(blob, `${file.name.replace(/\.[^.]+$/, "")}.jpg`);
+  } catch {
+    return file;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -138,6 +172,44 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 
 export function fileToFile(blob: Blob, name: string): File {
   return new File([blob], name, { type: blob.type || "image/jpeg" });
+}
+
+/**
+ * 将图片居中裁剪为正方形并缩放，用于头像上传。
+ * 处理失败时原样返回，交由上传接口做最终校验。
+ */
+export async function squareAvatar(file: File, maxSize = 512): Promise<File> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImage(url);
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const size = Math.max(1, Math.min(maxSize, side));
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(
+      img,
+      (img.naturalWidth - side) / 2,
+      (img.naturalHeight - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      size,
+      size,
+    );
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), "image/jpeg", 0.9),
+    );
+    if (!blob) return file;
+    return fileToFile(blob, "avatar.jpg");
+  } catch {
+    return file;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export function clamp(n: number, min: number, max: number): number {

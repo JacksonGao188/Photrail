@@ -13,6 +13,7 @@ type User struct {
 	HomeCity          string    `json:"homeCity"`
 	WatermarkTemplate string    `json:"watermarkTemplate"`
 	WatermarkEnabled  bool      `json:"watermarkEnabled"`
+	FollowListsPublic bool      `json:"followListsPublic"`
 	CreatedAt         time.Time `json:"createdAt"`
 	Counts            *Counts   `json:"counts,omitempty"`
 	IsFollowing       bool      `json:"isFollowing,omitempty"`
@@ -48,6 +49,7 @@ type Media struct {
 	ID           string         `json:"id"`
 	Kind         string         `json:"kind"`
 	URL          string         `json:"url"`
+	ThumbURL     string         `json:"thumbUrl"`
 	OriginalURL  string         `json:"originalUrl"`
 	LiveVideoURL string         `json:"liveVideoUrl,omitempty"`
 	Width        int            `json:"width"`
@@ -79,6 +81,59 @@ type Post struct {
 	Liked        bool           `json:"liked"`
 	Saved        bool           `json:"saved"`
 	CreatedAt    time.Time      `json:"createdAt"`
+}
+
+// SnapshotAuthor 是转发动态时随消息保存的作者摘要，避免依赖原动态是否仍然可见。
+type SnapshotAuthor struct {
+	ID                string `json:"id"`
+	Username          string `json:"username"`
+	DisplayName       string `json:"displayName"`
+	AvatarURL         string `json:"avatarUrl"`
+	WatermarkTemplate string `json:"watermarkTemplate"`
+	WatermarkEnabled  bool   `json:"watermarkEnabled"`
+}
+
+// PostSnapshot 是聊天框里展示的动态卡片。支持照片、视频、随笔、AI 攻略/路线
+// 等所有动态类型，通过 guideId / routeId 指向对应的作品详情页。
+// Media / Metadata / CreatedAt 用于让聊天缩略图复用首页完全相同的渲染逻辑。
+type PostSnapshot struct {
+	ID        string          `json:"id"`
+	Type      string          `json:"type"`
+	Title     string          `json:"title"`
+	Content   string          `json:"content"`
+	City      string          `json:"city"`
+	CoverURL  string          `json:"coverUrl"`
+	MediaKind string          `json:"mediaKind,omitempty"`
+	GuideID   string          `json:"guideId,omitempty"`
+	RouteID   string          `json:"routeId,omitempty"`
+	Author    *SnapshotAuthor `json:"author,omitempty"`
+	Media     []Media         `json:"media,omitempty"`
+	Metadata  map[string]any  `json:"metadata,omitempty"`
+	CreatedAt time.Time       `json:"createdAt"`
+}
+
+type Message struct {
+	ID             string         `json:"id"`
+	ConversationID string         `json:"conversationId"`
+	SenderID       string         `json:"senderId"`
+	Kind           string         `json:"kind"`
+	Body           string         `json:"body"`
+	Post           *PostSnapshot  `json:"post,omitempty"`
+	Metadata       map[string]any `json:"metadata,omitempty"`
+	User           *User          `json:"user,omitempty"`
+	CreatedAt      time.Time      `json:"createdAt"`
+}
+
+type Conversation struct {
+	ID          string    `json:"id"`
+	Kind        string    `json:"kind"`
+	Title       string    `json:"title,omitempty"`
+	Members     []User    `json:"members"`
+	OtherUser   *User     `json:"otherUser,omitempty"`
+	LastMessage *Message  `json:"lastMessage,omitempty"`
+	Unread      int       `json:"unread"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 type Comment struct {

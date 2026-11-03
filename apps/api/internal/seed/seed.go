@@ -3,7 +3,10 @@ package seed
 import (
 	"context"
 	"fmt"
+	"io"
 	"log"
+	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -11,16 +14,17 @@ import (
 	"trailog/internal/auth"
 	"trailog/internal/config"
 	"trailog/internal/geo"
+	"trailog/internal/media"
 	"trailog/internal/model"
 	"trailog/internal/store"
 )
 
 type demoUser struct {
-	Email    string
-	Username string
-	Name     string
-	Bio      string
-	City     string
+	Email     string
+	Username  string
+	Name      string
+	Bio       string
+	City      string
 	Watermark string
 }
 
@@ -41,23 +45,23 @@ type mediaSeed struct {
 }
 
 type postSeed struct {
-	Username    string
-	POIName     string
-	Type        string
-	Title       string
-	Content     string
-	Tags        []string
-	TravelDate  string
-	Companion   string
-	Media       []mediaSeed
+	Username   string
+	POIName    string
+	Type       string
+	Title      string
+	Content    string
+	Tags       []string
+	TravelDate string
+	Companion  string
+	Media      []mediaSeed
 }
 
 var postSeeds = []postSeed{
 	{
 		Username: "traveler", POIName: "西湖", Type: "photo",
-		Title:   "在西湖边，等一场橘色的日落",
-		Content: "下午四点从曲院风荷慢慢走到苏堤，湖面开始起风。太阳落在保俶塔一侧时，整片水面像被谁打翻了一罐橘子汽水。\n\n我最喜欢的机位不在断桥，而是苏堤中段那排长椅——人少，柳枝刚好垂到画面左上角。带一支 35mm 就够了，别急着按快门，等游船划过光带的那一秒。\n\n傍晚的风有点凉，记得带件薄外套。回程从北山街走，路灯亮起来的梧桐很好看。",
-		Tags:    []string{"杭州", "西湖", "日落", "Citywalk"},
+		Title:      "在西湖边，等一场橘色的日落",
+		Content:    "下午四点从曲院风荷慢慢走到苏堤，湖面开始起风。太阳落在保俶塔一侧时，整片水面像被谁打翻了一罐橘子汽水。\n\n我最喜欢的机位不在断桥，而是苏堤中段那排长椅——人少，柳枝刚好垂到画面左上角。带一支 35mm 就够了，别急着按快门，等游船划过光带的那一秒。\n\n傍晚的风有点凉，记得带件薄外套。回程从北山街走，路灯亮起来的梧桐很好看。",
+		Tags:       []string{"杭州", "西湖", "日落", "Citywalk"},
 		TravelDate: "2026-10-18", Companion: "独自",
 		Media: []mediaSeed{
 			{"xihu-1", "sunset", "Fujifilm X100VI", "f/2.8", "160", "1/500", "35"},
@@ -67,9 +71,9 @@ var postSeeds = []postSeed{
 	},
 	{
 		Username: "chenyu", POIName: "故宫博物院", Type: "photo",
-		Title:   "600 年的红墙，今天只属于我",
-		Content: "早上八点半从午门进，顺着中轴线走到太和殿时，广场上还没有旅行团。红墙把晨光切成一格一格，站在墙边能听见自己的呼吸。\n\n拍红墙最好别正对着拍。侧身，让墙的透视线延伸到画面深处，人只占画面左下角。阴天其实更好，颜色更沉。\n\n逛完中轴线别急着走，东六宫的夹道几乎没人，海棠开的时候像一条粉色的河。",
-		Tags:    []string{"北京", "故宫", "红墙", "古建"},
+		Title:      "600 年的红墙，今天只属于我",
+		Content:    "早上八点半从午门进，顺着中轴线走到太和殿时，广场上还没有旅行团。红墙把晨光切成一格一格，站在墙边能听见自己的呼吸。\n\n拍红墙最好别正对着拍。侧身，让墙的透视线延伸到画面深处，人只占画面左下角。阴天其实更好，颜色更沉。\n\n逛完中轴线别急着走，东六宫的夹道几乎没人，海棠开的时候像一条粉色的河。",
+		Tags:       []string{"北京", "故宫", "红墙", "古建"},
 		TravelDate: "2026-09-27", Companion: "朋友",
 		Media: []mediaSeed{
 			{"gugong-1", "film", "Sony A7C II", "f/2.0", "100", "1/800", "50"},
@@ -78,9 +82,9 @@ var postSeeds = []postSeed{
 	},
 	{
 		Username: "suye", POIName: "人民公园", Type: "photo",
-		Title:   "成都的下午，是从一碗茶开始的",
-		Content: "鹤鸣茶社的竹椅一坐下就不想起来。十块钱一碗的盖碗茶，续水的小哥拎着长嘴铜壶在桌子间穿行，阳光从梧桐缝里漏下来。\n\n这里没有“景点感”，只有本地人打牌、掏耳朵、摆龙门阵。想拍人像的话，先笑着打个招呼，大多数叔叔阿姨都很乐意。\n\n喝完茶去旁边的人民公园转一圈，相亲角周日下午最热闹，像一场大型人类观察。",
-		Tags:    []string{"成都", "茶馆", "慢生活", "人文"},
+		Title:      "成都的下午，是从一碗茶开始的",
+		Content:    "鹤鸣茶社的竹椅一坐下就不想起来。十块钱一碗的盖碗茶，续水的小哥拎着长嘴铜壶在桌子间穿行，阳光从梧桐缝里漏下来。\n\n这里没有“景点感”，只有本地人打牌、掏耳朵、摆龙门阵。想拍人像的话，先笑着打个招呼，大多数叔叔阿姨都很乐意。\n\n喝完茶去旁边的人民公园转一圈，相亲角周日下午最热闹，像一场大型人类观察。",
+		Tags:       []string{"成都", "茶馆", "慢生活", "人文"},
 		TravelDate: "2026-10-05", Companion: "独自",
 		Media: []mediaSeed{
 			{"renmin-1", "warm", "Ricoh GR IIIx", "f/2.8", "200", "1/160", "40"},
@@ -89,9 +93,9 @@ var postSeeds = []postSeed{
 	},
 	{
 		Username: "traveler", POIName: "环岛路", Type: "photo",
-		Title:   "沿着海骑了 17 公里，风把烦恼吹没了",
-		Content: "从曾厝垵租了一辆共享单车，沿着环岛路一直骑到椰风寨。左边是海，右边是凤凰木，上坡的时候骂骂咧咧，下坡的时候又觉得一切都值。\n\n下午五点半到音乐广场附近，太阳开始往海平面掉。把车停在木栈道边，坐着看完了整场日落，没有人说话。\n\n建议：带一瓶水、涂好防晒，逆时针骑风更顺。",
-		Tags:    []string{"厦门", "骑行", "海边", "日落"},
+		Title:      "沿着海骑了 17 公里，风把烦恼吹没了",
+		Content:    "从曾厝垵租了一辆共享单车，沿着环岛路一直骑到椰风寨。左边是海，右边是凤凰木，上坡的时候骂骂咧咧，下坡的时候又觉得一切都值。\n\n下午五点半到音乐广场附近，太阳开始往海平面掉。把车停在木栈道边，坐着看完了整场日落，没有人说话。\n\n建议：带一瓶水、涂好防晒，逆时针骑风更顺。",
+		Tags:       []string{"厦门", "骑行", "海边", "日落"},
 		TravelDate: "2026-08-16", Companion: "朋友",
 		Media: []mediaSeed{
 			{"huandao-1", "cool", "iPhone 16 Pro", "f/1.8", "50", "1/2000", "24"},
@@ -101,16 +105,16 @@ var postSeeds = []postSeed{
 	},
 	{
 		Username: "chenyu", POIName: "西安城墙", Type: "text",
-		Title:   "关于西安城墙骑行，我想说三件小事",
-		Content: "1. 别在正午上墙。城墙上几乎没有遮挡，下午四点以后光线才变得温柔，还能顺便等日落。\n\n2. 租车点在永宁门附近最方便，单人车 45 元/2 小时。一圈 13.7 公里，慢慢骑加拍照刚好两小时。\n\n3. 从朱雀门那段往下看，能看到城墙内外的老城与新城叠在一起，是我心里西安最好的取景框。\n\n最后一句：城墙砖缝里长出来的草，比任何滤镜都好看。",
-		Tags:    []string{"西安", "城墙", "骑行", "攻略"},
+		Title:      "关于西安城墙骑行，我想说三件小事",
+		Content:    "1. 别在正午上墙。城墙上几乎没有遮挡，下午四点以后光线才变得温柔，还能顺便等日落。\n\n2. 租车点在永宁门附近最方便，单人车 45 元/2 小时。一圈 13.7 公里，慢慢骑加拍照刚好两小时。\n\n3. 从朱雀门那段往下看，能看到城墙内外的老城与新城叠在一起，是我心里西安最好的取景框。\n\n最后一句：城墙砖缝里长出来的草，比任何滤镜都好看。",
+		Tags:       []string{"西安", "城墙", "骑行", "攻略"},
 		TravelDate: "2026-04-12", Companion: "独自",
 	},
 	{
 		Username: "suye", POIName: "武康路", Type: "photo",
-		Title:   "梧桐区的周末，适合没有目的地地走",
-		Content: "从武康大楼开始，沿着武康路往北走。老洋房的阳台、晾在窗外的衬衫、转角的咖啡香，构成了上海最松弛的一段路。\n\n不推荐按攻略打卡每一家店，反而建议随便拐进一条支路。我们在湖南路遇到一家只有四个座位的小咖啡馆，老板放了整下午的爵士。\n\n拍照的话，阴天的漫射光最适合拍建筑细节，别开美颜，让墙面的斑驳留下来。",
-		Tags:    []string{"上海", "武康路", "Citywalk", "街拍"},
+		Title:      "梧桐区的周末，适合没有目的地地走",
+		Content:    "从武康大楼开始，沿着武康路往北走。老洋房的阳台、晾在窗外的衬衫、转角的咖啡香，构成了上海最松弛的一段路。\n\n不推荐按攻略打卡每一家店，反而建议随便拐进一条支路。我们在湖南路遇到一家只有四个座位的小咖啡馆，老板放了整下午的爵士。\n\n拍照的话，阴天的漫射光最适合拍建筑细节，别开美颜，让墙面的斑驳留下来。",
+		Tags:       []string{"上海", "武康路", "Citywalk", "街拍"},
 		TravelDate: "2026-09-20", Companion: "情侣",
 		Media: []mediaSeed{
 			{"wukang-1", "film", "Leica Q3", "f/1.7", "100", "1/250", "28"},
@@ -119,9 +123,9 @@ var postSeeds = []postSeed{
 	},
 	{
 		Username: "traveler", POIName: "鼓浪屿", Type: "photo",
-		Title:   "鼓浪屿的坡道，拐角处总有琴声",
-		Content: "岛上没有车，行李是拖着走的，反而让时间慢下来。从三丘田码头出来，避开龙头路的人流，往笔山路的方向走。\n\n老别墅的窗框是薄荷绿和奶油黄，三角梅从墙头翻下来。下午四点的光斜斜地打在回廊上，像一张旧明信片。\n\n如果只住一晚，建议选有院子的老宅民宿。晚上九点以后游客散去，能听见海和钢琴。",
-		Tags:    []string{"厦门", "鼓浪屿", "海岛", "老别墅"},
+		Title:      "鼓浪屿的坡道，拐角处总有琴声",
+		Content:    "岛上没有车，行李是拖着走的，反而让时间慢下来。从三丘田码头出来，避开龙头路的人流，往笔山路的方向走。\n\n老别墅的窗框是薄荷绿和奶油黄，三角梅从墙头翻下来。下午四点的光斜斜地打在回廊上，像一张旧明信片。\n\n如果只住一晚，建议选有院子的老宅民宿。晚上九点以后游客散去，能听见海和钢琴。",
+		Tags:       []string{"厦门", "鼓浪屿", "海岛", "老别墅"},
 		TravelDate: "2026-08-18", Companion: "独自",
 		Media: []mediaSeed{
 			{"gulangyu-1", "fade", "Fujifilm X-T5", "f/2.0", "200", "1/400", "33"},
@@ -130,7 +134,7 @@ var postSeeds = []postSeed{
 	},
 }
 
-func Run(ctx context.Context, st *store.Store, cfg config.Config) error {
+func Run(ctx context.Context, st *store.Store, cfg config.Config, storage media.Storage) error {
 	if !cfg.SeedDemo {
 		return nil
 	}
@@ -164,8 +168,110 @@ func Run(ctx context.Context, st *store.Store, cfg config.Config) error {
 		return fmt.Errorf("seed route: %w", err)
 	}
 
+	// 外链图片镜像放到后台，避免网络慢时拖住服务启动。
+	go mirrorRemoteMedia(ctx, st, storage)
+
 	log.Printf("[seed] 演示数据就绪（账号 traveler@trailog.app / demo1234）")
 	return nil
+}
+
+// mirrorRemoteMedia 把演示数据里的 picsum.photos 外链下载到本地/对象存储。
+// 国内访问 picsum 经常很慢，演示内容会一直转圈；镜像一次后可长期使用，
+// 同时顺手生成缩略图。受总超时限制，失败的部分下次启动会继续尝试。
+func mirrorRemoteMedia(ctx context.Context, st *store.Store, storage media.Storage) {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+
+	var urls []string
+	rows, err := st.Pool.Query(ctx, `
+		SELECT DISTINCT url FROM post_media WHERE url LIKE 'https://picsum.photos/%'`)
+	if err == nil {
+		for rows.Next() {
+			var u string
+			if rows.Scan(&u) == nil {
+				urls = append(urls, u)
+			}
+		}
+		rows.Close()
+	}
+
+	mirrored := 0
+	for _, oldURL := range urls {
+		if ctx.Err() != nil {
+			break
+		}
+		newURL, thumbURL, ok := mirrorOne(ctx, oldURL, storage)
+		if !ok {
+			continue
+		}
+		if _, err := st.Pool.Exec(ctx, `
+			UPDATE post_media SET url=$1, thumb_url=$2 WHERE url=$3`,
+			newURL, thumbURL, oldURL); err == nil {
+			mirrored++
+		}
+	}
+
+	var covers []struct{ id, url string }
+	rows, err = st.Pool.Query(ctx, `
+		SELECT id, cover_url FROM pois WHERE cover_url LIKE 'https://picsum.photos/%'`)
+	if err == nil {
+		for rows.Next() {
+			var id, u string
+			if rows.Scan(&id, &u) == nil {
+				covers = append(covers, struct{ id, url string }{id, u})
+			}
+		}
+		rows.Close()
+	}
+	for _, c := range covers {
+		if ctx.Err() != nil {
+			break
+		}
+		newURL, _, ok := mirrorOne(ctx, c.url, storage)
+		if !ok {
+			continue
+		}
+		if _, err := st.Pool.Exec(ctx, `UPDATE pois SET cover_url=$1 WHERE id=$2`, newURL, c.id); err == nil {
+			mirrored++
+		}
+	}
+
+	if mirrored > 0 {
+		log.Printf("[seed] 已将 %d 张外链演示图片镜像到本地存储", mirrored)
+	}
+}
+
+func mirrorOne(ctx context.Context, srcURL string, storage media.Storage) (string, string, bool) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, srcURL, nil)
+	if err != nil {
+		return "", "", false
+	}
+	client := &http.Client{Timeout: 6 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", "", false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", "", false
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 12<<20))
+	if err != nil || len(data) == 0 {
+		return "", "", false
+	}
+
+	key := fmt.Sprintf("seed/%s.jpg", uuid.NewString())
+	publicURL, err := storage.Put(ctx, key, data, "image/jpeg")
+	if err != nil {
+		return "", "", false
+	}
+	thumbURL := ""
+	if thumb, _, _, err := media.Thumbnail(data, media.ThumbMaxEdge, 82); err == nil {
+		if u, err := storage.Put(ctx, media.ThumbKey(key), thumb, "image/jpeg"); err == nil {
+			thumbURL = u
+		}
+	}
+	return publicURL, thumbURL, true
 }
 
 func seedPOIs(ctx context.Context, st *store.Store) error {
@@ -474,4 +580,3 @@ func joinStrings(parts []string, sep string) string {
 	}
 	return out
 }
-

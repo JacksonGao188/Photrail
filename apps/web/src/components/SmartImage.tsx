@@ -37,6 +37,8 @@ export function SmartImage({ src, alt, seed, className, imgClassName, eager }: S
           src={src ?? undefined}
           alt={alt}
           loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          fetchPriority={eager ? "high" : "auto"}
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
           className={cn(

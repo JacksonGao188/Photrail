@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, MapPin, Navigation, QrCode, Smartphone, X } from "lucide-react";
 import type { Waypoint } from "@trailog/shared";
 import { AmapSendDialog } from "@/components/AmapSendDialog";
@@ -18,12 +18,18 @@ interface RouteMapProps {
  * 路线地图 + 站点详情。点击编号标记即可查看地址、复制地址，
  * 或一键跳转高德导航 / 扫码发送到手机。
  */
-export function RouteMap({ waypoints, polyline, city, mode, className }: RouteMapProps) {
+function RouteMapImpl({ waypoints, polyline, city, mode, className }: RouteMapProps) {
   const { toast } = useToast();
   const [active, setActive] = useState<number | null>(null);
   const [sendPoint, setSendPoint] = useState<Waypoint | null>(null);
   const [copied, setCopied] = useState(false);
   const detailRef = useRef<HTMLDivElement>(null);
+
+  // 站点数据只在 waypoints 变化时重建，避免选中/复制等本地状态更新让 MapView 重渲染。
+  const points = useMemo(
+    () => waypoints.map((w) => ({ lng: w.lng, lat: w.lat, label: w.name, address: w.address })),
+    [waypoints],
+  );
 
   const onPointClick = useCallback((index: number) => setActive(index), []);
   const point = active !== null ? waypoints[active] : undefined;
@@ -48,9 +54,11 @@ export function RouteMap({ waypoints, polyline, city, mode, className }: RouteMa
   return (
     <div className={className}>
       <MapView
-        points={waypoints.map((w) => ({ lng: w.lng, lat: w.lat, label: w.name, address: w.address }))}
+        points={points}
         polyline={polyline}
         showRoute
+        routeMode={mode}
+        city={city}
         onPointClick={onPointClick}
         className="h-[360px] w-full lg:h-[440px]"
       />
@@ -117,3 +125,8 @@ export function RouteMap({ waypoints, polyline, city, mode, className }: RouteMa
     </div>
   );
 }
+
+/**
+ * 页面其它区域（如帖子信息加载、toast）引起的重渲染不应传导到地图。
+ */
+export const RouteMap = memo(RouteMapImpl);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { CitySummary } from "@trailog/shared";
@@ -14,6 +14,7 @@ import { Avatar } from "@/components/Avatar";
 import { PostCard } from "@/components/PostCard";
 import { SmartImage } from "@/components/SmartImage";
 import { cn } from "@/lib/utils";
+import { useWheelScroll } from "@/lib/useWheelScroll";
 import * as api from "@/lib/api";
 
 const TABS = [
@@ -35,6 +36,11 @@ export function FeedPage() {
   const { user } = useAuth();
   const [tab, setTab] = useState<TabId>("latest");
   const [type, setType] = useState("");
+  const storyRowRef = useRef<HTMLDivElement>(null);
+  const typeRowRef = useRef<HTMLDivElement>(null);
+
+  useWheelScroll(storyRowRef);
+  useWheelScroll(typeRowRef);
 
   const requiresAuth = tab === "following" || tab === "saved";
 
@@ -48,7 +54,7 @@ export function FeedPage() {
         limit: 15,
       }),
     initialPageParam: null as string | null,
-    getNextPageParam: (last) => last.nextCursor,
+    getNextPageParam: (last) => last.nextCursor || undefined,
     enabled: !requiresAuth || Boolean(user),
   });
 
@@ -67,7 +73,10 @@ export function FeedPage() {
         {/* ============================ 信息流 ============================ */}
         <div className="mx-auto w-full max-w-[470px] pb-8">
           {/* 故事圈 */}
-          <div className="hide-scrollbar flex gap-4 overflow-x-auto border-b border-line bg-paper px-4 pb-4 pt-3">
+          <div
+            ref={storyRowRef}
+            className="hide-scrollbar flex gap-4 overflow-x-auto border-b border-line bg-paper px-4 pb-4 pt-3"
+          >
             <Link
               to={user ? "/create" : "/auth"}
               className="group flex w-[66px] shrink-0 flex-col items-center gap-1.5"
@@ -119,7 +128,10 @@ export function FeedPage() {
               ))}
             </div>
 
-            <div className="hide-scrollbar flex items-center gap-2 overflow-x-auto border-b border-line px-4 py-2.5">
+            <div
+              ref={typeRowRef}
+              className="hide-scrollbar flex items-center gap-2 overflow-x-auto border-b border-line px-4 py-2.5"
+            >
               {TYPES.map((t) => (
                 <button
                   key={t.id || "all"}

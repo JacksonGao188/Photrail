@@ -1,0 +1,1 @@
+- [run-codegraph-index-after-changes](run-codegraph-index-after-changes.md) — codegraph index --force 的执行时机、命令速查与背景说明

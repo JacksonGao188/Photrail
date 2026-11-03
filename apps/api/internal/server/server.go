@@ -3,6 +3,8 @@ package server
 import (
 	"context"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -13,6 +15,7 @@ import (
 	"trailog/internal/config"
 	"trailog/internal/geo"
 	"trailog/internal/media"
+	"trailog/internal/realtime"
 	"trailog/internal/store"
 )
 
@@ -23,6 +26,7 @@ type Server struct {
 	storage media.Storage
 	ai      *ai.Engine
 	planner *geo.Planner
+	hub     *realtime.Hub
 	router  *gin.Engine
 }
 
@@ -34,7 +38,9 @@ func New(cfg config.Config, st *store.Store, ca *cache.Cache, storage media.Stor
 		storage: storage,
 		ai:      engine,
 		planner: geo.NewPlanner(cfg.AMapWebKey),
+		hub:     realtime.NewHub(),
 	}
+	s.hub.OnClientMessage = s.handleChatClientMessage
 	s.router = gin.New()
 	s.router.Use(gin.Logger(), gin.Recovery(), s.corsMiddleware)
 	s.router.MaxMultipartMemory = 32 << 20
@@ -46,7 +52,9 @@ func (s *Server) Handler() http.Handler { return s.router }
 
 func (s *Server) routes() {
 	if d, ok := s.storage.(interface{ Dir() string }); ok {
-		s.router.Static("/uploads", d.Dir())
+		uploads := serveUploads(d.Dir())
+		s.router.GET("/uploads/*filepath", uploads)
+		s.router.HEAD("/uploads/*filepath", uploads)
 	}
 
 	api := s.router.Group("/api")
@@ -60,6 +68,8 @@ func (s *Server) routes() {
 	api.GET("/me/stats", s.authRequired, s.myStats)
 	api.GET("/users/:username", s.authOptional, s.getProfile)
 	api.POST("/users/:username/follow", s.authRequired, s.toggleFollow)
+	api.GET("/users/:username/followers", s.authOptional, s.listFollowers)
+	api.GET("/users/:username/following", s.authOptional, s.listFollowing)
 
 	api.GET("/cities", s.listCities)
 	api.GET("/pois", s.listPOIs)
@@ -76,6 +86,18 @@ func (s *Server) routes() {
 	api.GET("/posts/:id/comments", s.listComments)
 	api.POST("/posts/:id/comments", s.authRequired, s.addComment)
 
+	// 私信：HTTP 负责历史与写入，WebSocket 负责实时推送。
+	api.GET("/ws", s.chatSocket)
+	api.GET("/conversations", s.authRequired, s.listConversations)
+	api.POST("/conversations", s.authRequired, s.openConversation)
+	api.DELETE("/conversations/:id", s.authRequired, s.deleteConversation)
+	api.GET("/conversations/:id/messages", s.authRequired, s.listMessages)
+	api.POST("/conversations/:id/messages", s.authRequired, s.sendMessage)
+	api.DELETE("/conversations/:id/messages/:messageId", s.authRequired, s.deleteMessage)
+	api.POST("/conversations/:id/read", s.authRequired, s.readConversation)
+	api.GET("/messages/unread", s.authRequired, s.unreadTotal)
+	api.GET("/messages/users", s.authRequired, s.searchChatUsers)
+
 	api.POST("/uploads", s.authRequired, s.upload)
 
 	api.POST("/ai/guide", s.authRequired, s.generateGuide)
@@ -86,6 +108,23 @@ func (s *Server) routes() {
 	api.GET("/routes", s.listRoutes)
 	api.POST("/routes", s.authRequired, s.saveRoute)
 	api.GET("/routes/:id", s.getRoute)
+}
+
+// serveUploads 提供本地磁盘媒体文件。文件名都是 UUID 或固定 seed key，
+// 内容不会原地变更，因此可以放心给浏览器一年期的 immutable 缓存。
+func serveUploads(dir string) gin.HandlerFunc {
+	fileServer := http.StripPrefix("/uploads", http.FileServer(http.Dir(dir)))
+	return func(c *gin.Context) {
+		rel := strings.TrimPrefix(c.Param("filepath"), "/")
+		if rel != "" && !strings.Contains(rel, "..") {
+			full := filepath.Join(dir, filepath.FromSlash(rel))
+			if info, err := os.Stat(full); err == nil && !info.IsDir() {
+				c.Header("Cache-Control", "public, max-age=31536000, immutable")
+				c.Header("X-Content-Type-Options", "nosniff")
+			}
+		}
+		fileServer.ServeHTTP(c.Writer, c.Request)
+	}
 }
 
 func (s *Server) health(c *gin.Context) {

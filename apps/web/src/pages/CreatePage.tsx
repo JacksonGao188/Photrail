@@ -17,7 +17,7 @@ import {
   isLivePhotoVideo,
   looksLikeLivePhoto,
 } from "@/lib/heic";
-import { bakeFilter, cn, fileToFile, filterCss, formatDate, readVideoDuration } from "@/lib/utils";
+import { bakeFilter, cn, downscaleImage, fileToFile, filterCss, formatDate, readVideoDuration } from "@/lib/utils";
 import * as api from "@/lib/api";
 
 type Mode = "photo" | "video" | "text";
@@ -203,6 +203,13 @@ export function CreatePage() {
               file = fileToFile(baked, `${stripExt(item.file.name)}.jpg`);
               original = item.originalFile ?? item.file;
             }
+          } else {
+            // 没套滤镜时也压到长边 2560，原图另存，避免列表直接拉几 MB 的原片。
+            const shrunk = await downscaleImage(item.file);
+            if (shrunk !== item.file) {
+              file = shrunk;
+              original = item.originalFile ?? item.file;
+            }
           }
         }
 
@@ -219,6 +226,7 @@ export function CreatePage() {
         uploaded.push({
           kind: result.kind,
           url: result.url,
+          thumbUrl: result.thumbUrl,
           originalUrl: result.originalUrl,
           liveVideoUrl: result.liveVideoUrl,
           width: result.width,

@@ -40,6 +40,7 @@ export interface PublicUser {
   homeCity: string;
   watermarkTemplate: string;
   watermarkEnabled: boolean;
+  followListsPublic?: boolean;
   createdAt: string;
   counts?: UserCounts;
   isFollowing?: boolean;
@@ -94,6 +95,8 @@ export interface Media {
   id: string;
   kind: "image" | "video";
   url: string;
+  /** 列表卡片使用的缩略图（长边 1280）；旧数据可能为空，回退到 url */
+  thumbUrl?: string;
   originalUrl: string;
   /** 实况照片的动态片段（MOV）；有值时前端显示 LIVE 并支持播放 */
   liveVideoUrl?: string;
@@ -394,4 +397,75 @@ export function formatDuration(seconds: number): string {
   const m = Math.round((seconds % 3600) / 60);
   if (h <= 0) return `${m} 分钟`;
   return `${h} 小时 ${m} 分`;
+}
+
+/* ------------------------------ 私信 ------------------------------ */
+
+export type MessageKind = "text" | "post" | "image" | "sticker" | "system";
+
+export interface ChatPostAuthor {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string;
+  watermarkTemplate?: string;
+  watermarkEnabled?: boolean;
+}
+
+/** 转发到聊天框的动态摘要；支持照片、视频、随笔与 AI 攻略/路线。 */
+export interface ChatPostSnapshot {
+  id: string;
+  type: PostType;
+  title: string;
+  content: string;
+  city: string;
+  coverUrl: string;
+  mediaKind?: "image" | "video";
+  /** 攻略作品的详情页 ID */
+  guideId?: string;
+  /** 路线作品的详情页 ID */
+  routeId?: string;
+  author?: ChatPostAuthor;
+  /** 与首页一致的媒体列表；旧消息可能只保存了 coverUrl */
+  media?: Media[];
+  /** 原始动态 metadata：封面模版、路线点、攻略天数 / 预算等 */
+  metadata?: Record<string, unknown>;
+  createdAt?: string;
+}
+
+/** 引用回复时保存的被引用消息摘要，避免原消息删除后引用失效。 */
+export interface ChatReplyRef {
+  messageId: string;
+  senderId: string;
+  senderName: string;
+  kind: MessageKind;
+  body?: string;
+  postTitle?: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  kind: MessageKind;
+  body: string;
+  post?: ChatPostSnapshot;
+  /** kind === "image" 时包含 { url, width, height }；kind === "sticker" 时包含 { stickerId }；
+   *  引用回复时包含 { replyTo: ChatReplyRef } */
+  metadata?: Record<string, unknown>;
+  user?: PublicUser;
+  createdAt: string;
+}
+
+export interface Conversation {
+  id: string;
+  kind: "direct" | "group";
+  title?: string;
+  members: PublicUser[];
+  /** 单聊里的对方 */
+  otherUser?: PublicUser;
+  lastMessage?: ChatMessage;
+  unread: number;
+  createdAt: string;
+  updatedAt: string;
 }

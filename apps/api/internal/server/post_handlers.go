@@ -48,12 +48,18 @@ func (s *Server) listPosts(c *gin.Context) {
 		fail(c, http.StatusInternalServerError, "internal", "获取动态失败")
 		return
 	}
-	ok(c, gin.H{"items": posts, "nextCursor": next})
+	// 没有下一页时必须返回 null，否则前端会把空字符串当成有效游标
+	var nextCursor any
+	if next != "" {
+		nextCursor = next
+	}
+	ok(c, gin.H{"items": posts, "nextCursor": nextCursor})
 }
 
 type mediaInput struct {
 	Kind         string         `json:"kind"`
 	URL          string         `json:"url"`
+	ThumbURL     string         `json:"thumbUrl"`
 	OriginalURL  string         `json:"originalUrl"`
 	LiveVideoURL string         `json:"liveVideoUrl"`
 	Width        int            `json:"width"`
@@ -169,7 +175,7 @@ func (s *Server) createPost(c *gin.Context) {
 			filterID = "original"
 		}
 		media = append(media, model.Media{
-			Kind: kind, URL: m.URL, OriginalURL: m.OriginalURL, LiveVideoURL: m.LiveVideoURL,
+			Kind: kind, URL: m.URL, ThumbURL: m.ThumbURL, OriginalURL: m.OriginalURL, LiveVideoURL: m.LiveVideoURL,
 			Width: m.Width, Height: m.Height, DurationSec: m.DurationSec,
 			Filter: filterID, Exif: exif,
 		})
@@ -210,6 +216,11 @@ func (s *Server) getPost(c *gin.Context) {
 	if post.Visibility == "private" && post.User.ID != currentUserID(c) {
 		fail(c, http.StatusNotFound, "not_found", "动态不存在")
 		return
+	}
+	if post.User != nil {
+		if counts, err := s.store.UserCounts(c.Request.Context(), post.User.ID); err == nil {
+			post.User.Counts = counts
+		}
 	}
 	ok(c, gin.H{"post": post})
 }

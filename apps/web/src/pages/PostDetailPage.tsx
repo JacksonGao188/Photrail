@@ -26,6 +26,7 @@ import type { Comment, ExifMeta } from "@trailog/shared";
 import { PHOTO_FILTERS } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { ContentActions } from "@/components/ContentActions";
 import { EditPostDialog } from "@/components/EditPostDialog";
 import { LivePhotoView } from "@/components/LivePhotoView";
@@ -39,6 +40,7 @@ export function PostDetailPage() {
   const { id = "" } = useParams();
   const { user } = useAuth();
   const { toast } = useToast();
+  const { confirm } = useConfirm();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [mediaIndex, setMediaIndex] = useState(0);
@@ -290,7 +292,13 @@ export function PostDetailPage() {
 
   async function remove() {
     const linked = post.type === "guide" ? "关联的 AI 攻略 / 路线也会一起删除。" : "";
-    if (!confirm(`确定删除「${post.title || "这篇旅记"}」吗？${linked}删除后无法恢复。`)) return;
+    const ok = await confirm({
+      title: `删除「${post.title || "这篇旅记"}」？`,
+      description: `${linked}删除后无法恢复。`,
+      confirmText: "删除",
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
       await api.deletePost(post.id);
       void queryClient.invalidateQueries({ queryKey: ["posts"] });
@@ -439,13 +447,13 @@ export function PostDetailPage() {
                     i === mediaIndex ? "border-coral" : "border-transparent opacity-60 hover:opacity-100",
                   )}
                 >
-                  <img src={m.url} alt={`第 ${i + 1} 张`} className={cn("h-full w-full object-cover", filterClass(m.filter))} />
+                  <img src={m.thumbUrl || m.url} alt={`第 ${i + 1} 张`} loading="lazy" className={cn("h-full w-full object-cover", filterClass(m.filter))} />
                 </button>
               ))}
             </div>
           )}
 
-          {media?.exif && Object.keys(media.exif).length > 0 && (
+          {isMine && media?.exif && Object.keys(media.exif).length > 0 && (
             <ExifPanel exif={media.exif} filterName={filterName || "原图"} />
           )}
         </div>
@@ -517,7 +525,7 @@ export function PostDetailPage() {
                 @{post.user.username} {post.user.homeCity ? `· 常驻 ${post.user.homeCity}` : ""}
               </p>
             </div>
-            <span className="ml-auto text-[11px] text-stone">{post.user.counts?.followers ?? 0} 关注者</span>
+            <span className="ml-auto text-[11px] text-stone">{post.user.counts?.followers ?? 0} 粉丝</span>
           </Link>
 
           {/* 评论 */}

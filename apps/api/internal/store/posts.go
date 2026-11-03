@@ -86,7 +86,7 @@ func (s *Store) attachPostRelations(ctx context.Context, posts []model.Post) err
 	}
 
 	rows, err := s.Pool.Query(ctx, `
-		SELECT id, post_id, kind, url, original_url, live_video_url, width, height, duration_sec, filter, exif, sort_order
+		SELECT id, post_id, kind, url, thumb_url, original_url, live_video_url, width, height, duration_sec, filter, exif, sort_order
 		FROM post_media WHERE post_id = ANY($1::uuid[]) ORDER BY sort_order ASC`, ids)
 	if err != nil {
 		return err
@@ -97,7 +97,7 @@ func (s *Store) attachPostRelations(ctx context.Context, posts []model.Post) err
 		var m model.Media
 		var postID string
 		var exifRaw []byte
-		if err := rows.Scan(&m.ID, &postID, &m.Kind, &m.URL, &m.OriginalURL, &m.LiveVideoURL, &m.Width, &m.Height,
+		if err := rows.Scan(&m.ID, &postID, &m.Kind, &m.URL, &m.ThumbURL, &m.OriginalURL, &m.LiveVideoURL, &m.Width, &m.Height,
 			&m.DurationSec, &m.Filter, &exifRaw, &m.SortOrder); err != nil {
 			return err
 		}
@@ -197,7 +197,9 @@ func (s *Store) ListPosts(ctx context.Context, q ListPostsQuery) ([]model.Post, 
 	}
 	if q.Query != "" {
 		like := add("%" + q.Query + "%")
-		where = append(where, "(p.title ILIKE "+like+" OR p.content ILIKE "+like+")")
+		where = append(where, "(p.title ILIKE "+like+" OR p.content ILIKE "+like+
+			" OR p.city ILIKE "+like+" OR u.username ILIKE "+like+" OR u.display_name ILIKE "+like+
+			" OR EXISTS (SELECT 1 FROM unnest(p.tags) t WHERE t ILIKE "+like+"))")
 	}
 	if q.Following {
 		where = append(where, "u.id IN (SELECT followee_id FROM follows WHERE follower_id=$1)")
@@ -341,9 +343,9 @@ func (s *Store) CreatePost(ctx context.Context, in CreatePostInput) (*model.Post
 			filterID = "original"
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO post_media (id, post_id, kind, url, original_url, live_video_url, width, height, duration_sec, filter, exif, sort_order)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-			uuid.NewString(), postID, kind, m.URL, m.OriginalURL, m.LiveVideoURL, m.Width, m.Height,
+			INSERT INTO post_media (id, post_id, kind, url, thumb_url, original_url, live_video_url, width, height, duration_sec, filter, exif, sort_order)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+			uuid.NewString(), postID, kind, m.URL, m.ThumbURL, m.OriginalURL, m.LiveVideoURL, m.Width, m.Height,
 			m.DurationSec, filterID, exif, i); err != nil {
 			return nil, fmt.Errorf("insert media: %w", err)
 		}

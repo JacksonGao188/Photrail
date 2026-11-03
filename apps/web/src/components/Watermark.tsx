@@ -11,6 +11,8 @@ interface WatermarkProps {
   exif?: ExifMeta;
   /** 小尺寸预览（网格 / 设置页缩略图） */
   compact?: boolean;
+  /** 极小尺寸（个人主页 44×58 的水印样片），统一缩小内边距与字号，避免文字被裁切 */
+  micro?: boolean;
   className?: string;
 }
 
@@ -27,6 +29,7 @@ export function Watermark({
   date,
   exif,
   compact = false,
+  micro = false,
   className,
 }: WatermarkProps) {
   if (!enabled || template === "none" || !username) return null;
@@ -41,21 +44,26 @@ export function Watermark({
   if (template === "classic") {
     return (
       <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 z-10", className)}>
-        <div className="bg-gradient-to-t from-black/70 via-black/25 to-transparent px-4 pb-3.5 pt-12">
-          <div className="flex items-end justify-between gap-3">
+        <div
+          className={cn(
+            "bg-gradient-to-t from-black/70 via-black/25 to-transparent",
+            micro ? "px-1.5 pb-1 pt-3" : "px-4 pb-3.5 pt-12",
+          )}
+        >
+          <div className={cn("flex items-end justify-between", micro ? "gap-1" : "gap-3")}>
             <div className="min-w-0">
               <p
                 className={cn(
                   "display truncate font-medium leading-tight text-[#F4E9D8] drop-shadow",
-                  compact ? "text-xs" : "text-lg",
+                  micro ? "text-[6px]" : compact ? "text-xs" : "text-lg",
                 )}
               >
                 {location || displayName || author}
               </p>
               <p
                 className={cn(
-                  "mt-1 truncate font-medium uppercase tracking-[0.22em] text-[#F4E9D8]/80",
-                  compact ? "text-[7px]" : "text-[10px]",
+                  "mt-1 truncate font-medium uppercase text-[#F4E9D8]/80",
+                  micro ? "text-[4px] tracking-[0.08em]" : compact ? "text-[7px] tracking-[0.22em]" : "text-[10px] tracking-[0.22em]",
                 )}
               >
                 {author} · TRAILOG
@@ -76,12 +84,14 @@ export function Watermark({
     return (
       <div
         className={cn(
-          "pointer-events-none absolute bottom-3 right-3 z-10 flex items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-1 text-white backdrop-blur-sm",
-          compact ? "text-[8px]" : "text-[11px]",
+          "pointer-events-none absolute z-10 flex items-center rounded-full bg-black/25 text-white backdrop-blur-sm",
+          micro
+            ? "bottom-1 right-1 gap-0.5 px-1 py-0.5 text-[5px]"
+            : cn("bottom-3 right-3 gap-1.5 px-2.5 py-1", compact ? "text-[8px]" : "text-[11px]"),
           className,
         )}
       >
-        <span className="h-1 w-1 rounded-full bg-white/80" />
+        <span className={cn("rounded-full bg-white/80", micro ? "h-0.5 w-0.5" : "h-1 w-1")} />
         <span className="font-medium tracking-wide">{author}</span>
       </div>
     );
@@ -90,27 +100,34 @@ export function Watermark({
   if (template === "film") {
     return (
       <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 z-10", className)}>
-        <div className="border-t border-[#E8C547]/40 bg-black/80 px-3 py-2 backdrop-blur-[2px]">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-[#E8C547]" />
+        <div
+          className={cn(
+            "border-t border-[#E8C547]/40 bg-black/80 backdrop-blur-[2px]",
+            micro ? "px-1 py-0.5" : "px-3 py-2",
+          )}
+        >
+          <div className={cn("flex items-center justify-between", micro ? "gap-1" : "gap-3")}>
+            <div className={cn("flex min-w-0 items-center", micro ? "gap-1" : "gap-2")}>
+              <span className={cn("shrink-0 rounded-full bg-[#E8C547]", micro ? "h-1 w-1" : "h-2 w-2")} />
               <span
                 className={cn(
-                  "truncate font-medium uppercase tracking-[0.18em] text-[#E8C547]",
-                  compact ? "text-[7px]" : "text-[10px]",
+                  "truncate font-medium uppercase text-[#E8C547]",
+                  micro ? "text-[4.5px] tracking-[0.08em]" : compact ? "text-[7px] tracking-[0.18em]" : "text-[10px] tracking-[0.18em]",
                 )}
               >
                 {author}
               </span>
             </div>
-            <span
-              className={cn(
-                "truncate text-white/65",
-                compact ? "text-[7px]" : "text-[9px] tracking-wide",
-              )}
-            >
-              {[camera, params].filter(Boolean).join("  ·  ") || "TRAILOG FILM 400"}
-            </span>
+            {!micro && (
+              <span
+                className={cn(
+                  "truncate text-white/65",
+                  compact ? "text-[7px]" : "text-[9px] tracking-wide",
+                )}
+              >
+                {[camera, params].filter(Boolean).join("  ·  ") || "TRAILOG FILM 400"}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -121,18 +138,19 @@ export function Watermark({
     return (
       <div
         className={cn(
-          "pointer-events-none absolute left-3 top-3 z-10 flex flex-col items-center",
+          "pointer-events-none absolute z-10 flex flex-col items-center",
+          micro ? "left-1 top-1" : "left-3 top-3",
           className,
         )}
       >
         <div
           className={cn(
             "flex items-center justify-center rounded-full border border-white/60 bg-[#E4572E]/90 text-center font-semibold text-white shadow-lg backdrop-blur-sm",
-            compact ? "h-8 w-8" : "h-16 w-16",
+            micro ? "h-5 w-5" : compact ? "h-8 w-8" : "h-16 w-16",
           )}
         >
           <div className="leading-none">
-            <div className={cn("display", compact ? "text-[9px]" : "text-lg")}>行迹</div>
+            <div className={cn("display", micro ? "text-[5px]" : compact ? "text-[9px]" : "text-lg")}>行迹</div>
             {!compact && (
               <div className="mt-1 text-[7px] uppercase tracking-[0.2em] text-white/80">
                 TRAILOG
@@ -142,8 +160,10 @@ export function Watermark({
         </div>
         <span
           className={cn(
-            "mt-1 max-w-[120px] truncate rounded-full bg-black/30 px-2 py-0.5 text-white backdrop-blur-sm",
-            compact ? "text-[7px]" : "text-[10px]",
+            "truncate rounded-full bg-black/30 text-white backdrop-blur-sm",
+            micro
+              ? "mt-0.5 max-w-[40px] px-1 py-0 text-[4px]"
+              : cn("mt-1 max-w-[120px] px-2 py-0.5", compact ? "text-[7px]" : "text-[10px]"),
           )}
         >
           {author}

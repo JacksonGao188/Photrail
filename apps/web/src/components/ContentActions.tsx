@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Bookmark, Heart, MessageCircle, Share2 } from "lucide-react";
 import type { Post } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
+import { useSharePost } from "@/components/SharePost";
 import { useToast } from "@/components/Toast";
 import { cn } from "@/lib/utils";
 import * as api from "@/lib/api";
@@ -28,6 +29,7 @@ interface ContentActionsProps {
 export function ContentActions({ post, shareHref, className, showSave = true }: ContentActionsProps) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { openShare } = useSharePost();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [liked, setLiked] = useState(post.liked);
@@ -69,23 +71,12 @@ export function ContentActions({ post, shareHref, className, showSave = true }: 
     }
   }
 
-  async function share() {
-    const path = shareHref || `/posts/${post.id}`;
-    const url = `${window.location.origin}${path}`;
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ title: post.title || "行迹 Trailog", url });
-        return;
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      toast("链接已复制，转发给同行的朋友吧");
-    } catch {
-      toast(url, "info");
-    }
+  function share() {
+    openShare({
+      id: post.id,
+      title: post.title,
+      href: shareHref || `/posts/${post.id}`,
+    });
   }
 
   return (

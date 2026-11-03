@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { Compass } from "lucide-react";
 import { Layout } from "@/components/Layout";
+import { SharePostProvider } from "@/components/SharePost";
 import { FeedPage } from "@/pages/FeedPage";
 import { ExplorePage } from "@/pages/ExplorePage";
 import { POIPage } from "@/pages/POIPage";
@@ -15,6 +16,7 @@ import { ProfilePage } from "@/pages/ProfilePage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { AuthPage } from "@/pages/AuthPage";
 import { SearchPage } from "@/pages/SearchPage";
+import { MessagesPage } from "@/pages/MessagesPage";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -26,13 +28,15 @@ function ScrollToTop() {
 
 export function App() {
   return (
-    <>
+    <SharePostProvider>
       <ScrollToTop />
       <Layout>
         <Routes>
           <Route path="/" element={<FeedPage />} />
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/search" element={<SearchPage />} />
+          <Route path="/messages" element={<MessagesPage />} />
+          <Route path="/messages/:conversationId" element={<MessagesPage />} />
           <Route path="/pois/:id" element={<POIPage />} />
           <Route path="/posts/:id" element={<PostDetailPage />} />
           <Route path="/create" element={<CreatePage />} />
@@ -46,7 +50,7 @@ export function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Layout>
-    </>
+    </SharePostProvider>
   );
 }
 

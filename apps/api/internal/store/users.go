@@ -12,7 +12,7 @@ import (
 	"trailog/internal/model"
 )
 
-const userColumns = `id, username, display_name, avatar_url, bio, home_city, watermark_template, watermark_enabled, created_at`
+const userColumns = `id, username, display_name, avatar_url, bio, home_city, watermark_template, watermark_enabled, follow_lists_public, created_at`
 
 type scanner interface {
 	Scan(dest ...any) error
@@ -21,7 +21,7 @@ type scanner interface {
 func scanUser(row scanner) (*model.User, error) {
 	var u model.User
 	err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.HomeCity,
-		&u.WatermarkTemplate, &u.WatermarkEnabled, &u.CreatedAt)
+		&u.WatermarkTemplate, &u.WatermarkEnabled, &u.FollowListsPublic, &u.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -48,11 +48,11 @@ func (s *Store) CreateUser(ctx context.Context, u *model.User) error {
 func (s *Store) GetUserByEmail(ctx context.Context, email string) (*model.User, error) {
 	row := s.Pool.QueryRow(ctx, `
 		SELECT id, email, username, password_hash, display_name, avatar_url, bio, home_city,
-		       watermark_template, watermark_enabled, created_at
+		       watermark_template, watermark_enabled, follow_lists_public, created_at
 		FROM users WHERE email=$1`, strings.ToLower(strings.TrimSpace(email)))
 	var u model.User
 	err := row.Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.DisplayName, &u.AvatarURL,
-		&u.Bio, &u.HomeCity, &u.WatermarkTemplate, &u.WatermarkEnabled, &u.CreatedAt)
+		&u.Bio, &u.HomeCity, &u.WatermarkTemplate, &u.WatermarkEnabled, &u.FollowListsPublic, &u.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -79,6 +79,7 @@ type ProfileUpdate struct {
 	AvatarURL         *string
 	WatermarkTemplate *string
 	WatermarkEnabled  *bool
+	FollowListsPublic *bool
 }
 
 func (s *Store) UpdateProfile(ctx context.Context, id string, p ProfileUpdate) (*model.User, error) {
@@ -90,9 +91,10 @@ func (s *Store) UpdateProfile(ctx context.Context, id string, p ProfileUpdate) (
 			avatar_url = COALESCE($5, avatar_url),
 			watermark_template = COALESCE($6, watermark_template),
 			watermark_enabled = COALESCE($7, watermark_enabled),
+			follow_lists_public = COALESCE($8, follow_lists_public),
 			updated_at = now()
 		WHERE id=$1
-		RETURNING `+userColumns, id, p.DisplayName, p.Bio, p.HomeCity, p.AvatarURL, p.WatermarkTemplate, p.WatermarkEnabled)
+		RETURNING `+userColumns, id, p.DisplayName, p.Bio, p.HomeCity, p.AvatarURL, p.WatermarkTemplate, p.WatermarkEnabled, p.FollowListsPublic)
 	return scanUser(row)
 }
 
@@ -139,6 +141,40 @@ func (s *Store) ToggleFollow(ctx context.Context, followerID, followeeID string)
 		following = true
 	}
 	return following, tx.Commit(ctx)
+}
+
+// ListFollows 返回 userID 的关注者（following=false）或 TA 正在关注的人（following=true）。
+// viewerID 用于给每一项标记 isFollowing，列表里可以直接关注/取关。
+func (s *Store) ListFollows(ctx context.Context, userID, viewerID string, following bool, limit int) ([]model.User, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+	join := `f.follower_id = u.id WHERE f.followee_id = $1`
+	if following {
+		join = `f.followee_id = u.id WHERE f.follower_id = $1`
+	}
+	rows, err := s.Pool.Query(ctx, `
+		SELECT u.id, u.username, u.display_name, u.avatar_url, u.bio, u.home_city,
+		       u.watermark_template, u.watermark_enabled, u.created_at,
+		       EXISTS(SELECT 1 FROM follows vf WHERE vf.follower_id = $2 AND vf.followee_id = u.id)
+		FROM follows f JOIN users u ON `+join+`
+		ORDER BY f.created_at DESC, u.username ASC
+		LIMIT $3`, userID, viewerID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	users := []model.User{}
+	for rows.Next() {
+		var u model.User
+		if err := rows.Scan(&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.HomeCity,
+			&u.WatermarkTemplate, &u.WatermarkEnabled, &u.CreatedAt, &u.IsFollowing); err != nil {
+			return nil, err
+		}
+		users = append(users, u)
+	}
+	return users, rows.Err()
 }
 
 func (s *Store) RecentCities(ctx context.Context, userID string) ([]string, error) {

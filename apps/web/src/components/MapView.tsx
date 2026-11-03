@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, Navigation } from "lucide-react";
 import { cn, gradientFor, parsePolyline } from "@/lib/utils";
 import { useTheme } from "@/theme/ThemeContext";
@@ -17,12 +17,158 @@ interface MapViewProps {
   /** 单点地图时的缩放级别 */
   zoom?: number;
   showRoute?: boolean;
+  /** 交通方式；提供时会在缺少真实路线折线的情况下调用高德路径规划绘制道路线路 */
+  routeMode?: string;
+  /** 城市名，公交/地铁规划需要 */
+  city?: string;
   /** 点击编号标记时触发，用于展示地点详情与导航操作 */
   onPointClick?: (index: number) => void;
 }
 
 const AMAP_KEY = import.meta.env.VITE_AMAP_KEY as string | undefined;
 const AMAP_SECURITY = import.meta.env.VITE_AMAP_SECURITY_CODE as string | undefined;
+
+type LngLat = [number, number];
+type RouteServiceKind = "driving" | "walking" | "riding" | "transfer";
+
+/** 与后端 amapDirectionMode 保持一致：只有这些方式有真实道路/公共交通线路。 */
+const ROUTE_SERVICES: Record<string, { kind: RouteServiceKind; plugin: string }> = {
+  walking: { kind: "walking", plugin: "AMap.Walking" },
+  cycling: { kind: "riding", plugin: "AMap.Riding" },
+  bus: { kind: "transfer", plugin: "AMap.Transfer" },
+  transit: { kind: "transfer", plugin: "AMap.Transfer" },
+  motorcycle: { kind: "driving", plugin: "AMap.Driving" },
+  taxi: { kind: "driving", plugin: "AMap.Driving" },
+  car: { kind: "driving", plugin: "AMap.Driving" },
+  driving: { kind: "driving", plugin: "AMap.Driving" },
+};
+
+function routeServiceFor(mode?: string): { kind: RouteServiceKind; plugin: string } | null {
+  return (mode && ROUTE_SERVICES[mode]) || null;
+}
+
+interface RouteServiceResult {
+  routes?: { steps?: { path?: unknown }[] }[];
+  plans?: {
+    path?: unknown;
+    segments?: {
+      walking?: { steps?: { path?: unknown }[] };
+      transit?: { lines?: { path?: unknown }[] };
+      bus?: { buslines?: { path?: unknown }[] };
+    }[];
+  }[];
+}
+
+/** 高德返回的 path 可能是 [lng, lat] 数组、LngLat 对象或 {lng, lat}，统一成 [lng, lat]。 */
+function normalizePath(raw: unknown): LngLat[] {
+  if (!Array.isArray(raw)) return [];
+  const out: LngLat[] = [];
+  for (const item of raw) {
+    if (Array.isArray(item) && item.length >= 2) {
+      const lng = Number(item[0]);
+      const lat = Number(item[1]);
+      if (Number.isFinite(lng) && Number.isFinite(lat)) out.push([lng, lat]);
+      continue;
+    }
+    if (!item || typeof item !== "object") continue;
+    const candidate = item as { getLng?: () => number; getLat?: () => number; lng?: number; lat?: number };
+    const lng = typeof candidate.getLng === "function" ? candidate.getLng() : Number(candidate.lng);
+    const lat = typeof candidate.getLat === "function" ? candidate.getLat() : Number(candidate.lat);
+    if (Number.isFinite(lng) && Number.isFinite(lat)) out.push([lng, lat]);
+  }
+  return out;
+}
+
+function dedupePath(path: LngLat[]): LngLat[] {
+  const out: LngLat[] = [];
+  for (const coord of path) {
+    const last = out[out.length - 1];
+    if (!last || last[0] !== coord[0] || last[1] !== coord[1]) out.push(coord);
+  }
+  return out;
+}
+
+function extractRoutePath(result: unknown, kind: RouteServiceKind): LngLat[] {
+  const data = result as RouteServiceResult | null;
+  const out: LngLat[] = [];
+  if (kind === "transfer") {
+    const plan = data?.plans?.[0];
+    for (const segment of plan?.segments ?? []) {
+      for (const step of segment.walking?.steps ?? []) out.push(...normalizePath(step.path));
+      for (const line of segment.transit?.lines ?? []) out.push(...normalizePath(line.path));
+      for (const line of segment.bus?.buslines ?? []) out.push(...normalizePath(line.path));
+    }
+    if (out.length === 0) out.push(...normalizePath(plan?.path));
+    return dedupePath(out);
+  }
+  for (const step of data?.routes?.[0]?.steps ?? []) out.push(...normalizePath(step.path));
+  return dedupePath(out);
+}
+
+/** 直接调用高德 JS API 的路径规划（不渲染服务自带覆盖物），只取回线路坐标。 */
+function searchRouteLeg(
+  AMap: AmapNamespace,
+  kind: RouteServiceKind,
+  from: MapPoint,
+  to: MapPoint,
+  city?: string,
+): Promise<LngLat[] | null> {
+  return new Promise((resolve) => {
+    if (kind === "transfer" && !city) {
+      resolve(null);
+      return;
+    }
+    const constructorName = `${kind[0].toUpperCase()}${kind.slice(1)}`;
+    const namespace = AMap as unknown as Record<string, new (opts: Record<string, unknown>) => unknown>;
+    let service: { search: (...args: unknown[]) => void };
+    try {
+      const options: Record<string, unknown> = { hideMarkers: true, policy: 0 };
+      if (kind === "transfer") {
+        options.city = city;
+        options.cityd = city;
+      }
+      service = new namespace[constructorName](options) as { search: (...args: unknown[]) => void };
+      if (typeof service.search !== "function") throw new Error("route service unavailable");
+    } catch {
+      resolve(null);
+      return;
+    }
+    const timer = window.setTimeout(() => resolve(null), 6000);
+    try {
+      service.search([from.lng, from.lat], [to.lng, to.lat], (status: string, result: unknown) => {
+        window.clearTimeout(timer);
+        if (status !== "complete") {
+          resolve(null);
+          return;
+        }
+        const path = extractRoutePath(result, kind);
+        resolve(path.length > 1 ? path : null);
+      });
+    } catch {
+      window.clearTimeout(timer);
+      resolve(null);
+    }
+  });
+}
+
+/** 逐段规划后拼接成一条完整线路；任一段失败时该段回退为直线连接。 */
+async function resolveRoutePath(
+  AMap: AmapNamespace,
+  kind: RouteServiceKind,
+  points: MapPoint[],
+  city?: string,
+): Promise<LngLat[] | null> {
+  const legs = await Promise.all(
+    points.slice(1).map((to, i) => searchRouteLeg(AMap, kind, points[i], to, city)),
+  );
+  let realLegs = 0;
+  const path: LngLat[] = [];
+  legs.forEach((leg, i) => {
+    if (leg) realLegs += 1;
+    path.push(...(leg ?? [[points[i].lng, points[i].lat], [points[i + 1].lng, points[i + 1].lat]]));
+  });
+  return realLegs > 0 ? dedupePath(path) : null;
+}
 
 declare global {
   interface Window {
@@ -35,12 +181,14 @@ declare global {
  * 高德地图容器。未配置 Key 时自动降级为手绘地图预览，
  * 路线与站点仍然可读（离线可用）。
  */
-export function MapView({
+function MapViewImpl({
   points,
   polyline,
   className,
   zoom = 13,
   showRoute = true,
+  routeMode,
+  city,
   onPointClick,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -49,6 +197,21 @@ export function MapView({
   const isDark = theme === "dark";
   const clickRef = useRef(onPointClick);
   clickRef.current = onPointClick;
+
+  // 用数据签名而不是数组引用做依赖：父组件重渲染但地图数据没变时，不销毁重建地图实例。
+  const dataKey = useMemo(
+    () =>
+      JSON.stringify([
+        points.map((p) => [p.lng, p.lat, p.label]),
+        polyline,
+        zoom,
+        showRoute,
+        isDark,
+        routeMode,
+        city,
+      ]),
+    [points, polyline, zoom, showRoute, isDark, routeMode, city],
+  );
 
   useEffect(() => {
     const container = containerRef.current;
@@ -73,14 +236,18 @@ export function MapView({
     let map: AnyMap | null = null;
     let overlays: { setMap: (m: unknown) => void }[] = [];
 
+    const service = routeServiceFor(routeMode);
+
     async function init() {
       try {
         window._AMapSecurityConfig = { securityJsCode: AMAP_SECURITY || "" };
         const { default: AMapLoader } = await import("@amap/amap-jsapi-loader");
+        const plugins = ["AMap.Scale", "AMap.ToolBar"];
+        if (service && showRoute && points.length > 1) plugins.push(service.plugin);
         const AMap = (await AMapLoader.load({
           key: AMAP_KEY as string,
           version: "2.0",
-          plugins: ["AMap.Scale", "AMap.ToolBar"],
+          plugins,
         })) as AmapNamespace;
 
         if (cancelled || !containerRef.current) return;
@@ -105,25 +272,41 @@ export function MapView({
           return marker;
         });
 
-        const fitTargets: unknown[] = [...markers];
-        if (showRoute && points.length > 1) {
-          const path = polyline ? parsePolyline(polyline).map((p) => [p.lng, p.lat]) : points.map((p) => [p.lng, p.lat]);
-          const line = new AMap.Polyline({
-            path,
-            strokeColor: accent,
-            strokeWeight: 5,
-            strokeOpacity: 0.85,
-            lineJoin: "round",
-            lineCap: "round",
-            showDir: true,
-          });
-          line.setMap(map);
-          fitTargets.push(line);
-        }
-        overlays = fitTargets as { setMap: (m: unknown) => void }[];
-
-        map.setFitView(fitTargets);
+        overlays = [...markers] as { setMap: (m: unknown) => void }[];
         map.addControl(new AMap.Scale());
+
+        if (!showRoute || points.length < 2) {
+          map.setFitView(markers);
+          return;
+        }
+
+        // 后端已返回真实折线（点数多于站点数）时直接使用；否则用高德路径规划补全道路线路。
+        const parsed = polyline ? parsePolyline(polyline) : [];
+        const fallbackPath: LngLat[] = (parsed.length > 0 ? parsed : points).map((p) => [p.lng, p.lat]);
+        const needsRealRoute = Boolean(service) && parsed.length <= points.length;
+
+        // 先按站点定位，路线返回后再整体适配一次视野
+        map.setFitView(markers);
+        let path = fallbackPath;
+        if (needsRealRoute && service) {
+          const realPath = await resolveRoutePath(AMap, service.kind, points, city);
+          if (cancelled || !map) return;
+          if (realPath) path = realPath;
+        }
+        if (cancelled || !map) return;
+
+        const line = new AMap.Polyline({
+          path,
+          strokeColor: accent,
+          strokeWeight: 5,
+          strokeOpacity: 0.85,
+          lineJoin: "round",
+          lineCap: "round",
+          showDir: true,
+        });
+        line.setMap(map);
+        overlays.push(line);
+        map.setFitView([...markers, line]);
       } catch {
         if (!cancelled) setFailed(true);
       }
@@ -136,7 +319,8 @@ export function MapView({
       overlays.forEach((o) => o.setMap(null));
       map?.destroy();
     };
-  }, [points, polyline, zoom, showRoute, isDark]);
+    // 依赖 dataKey 而非 points 等原始 prop：数据等价时跳过重建地图。
+  }, [dataKey]);
 
   if (!AMAP_KEY || failed) {
     return (
@@ -156,6 +340,12 @@ export function MapView({
     </div>
   );
 }
+
+/**
+ * props 相等时跳过渲染，避免父组件（如路线详情页的站点选中态）的无关键渲染
+ * 触发地图副作用。
+ */
+export const MapView = memo(MapViewImpl);
 
 /* ------------------------- 离线手绘地图 ------------------------- */
 

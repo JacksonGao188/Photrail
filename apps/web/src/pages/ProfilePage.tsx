@@ -16,7 +16,9 @@ import {
 import type { Guide, Post } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { EditPostDialog } from "@/components/EditPostDialog";
+import { FollowListDialog, type FollowListMode } from "@/components/FollowListDialog";
 import { PostGrid } from "@/components/PostGrid";
 import { GuideArtwork, PostManageActions, getGuidePoints } from "@/components/PostVisual";
 import { Watermark } from "@/components/Watermark";
@@ -32,10 +34,12 @@ export function ProfilePage() {
   const { username = "" } = useParams();
   const { user: me } = useAuth();
   const { toast } = useToast();
+  const { confirm } = useConfirm();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>("posts");
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [editLoadingId, setEditLoadingId] = useState<string | null>(null);
+  const [followList, setFollowList] = useState<FollowListMode | null>(null);
   const isMe = me?.username === username;
 
   const profile = useQuery({
@@ -97,11 +101,16 @@ export function ProfilePage() {
     }
   }
 
-  function confirmDelete(work: WorkRef) {
+  async function confirmDelete(work: WorkRef) {
     const linked = work.type === "guide" ? "关联的 AI 攻略 / 路线也会一起删除。" : "";
     const label = work.title ? `「${work.title}」` : "这篇旅记";
-    if (!window.confirm(`确定删除${label}吗？${linked}删除后无法恢复。`)) return;
-    deleteWork.mutate(work);
+    const ok = await confirm({
+      title: `删除${label}？`,
+      description: `${linked}删除后无法恢复。`,
+      confirmText: "删除",
+      tone: "danger",
+    });
+    if (ok) deleteWork.mutate(work);
   }
 
   async function openGuideEdit(guide: Guide) {
@@ -149,6 +158,8 @@ export function ProfilePage() {
 
   const p = profile.data.user;
   const counts = p.counts;
+  // 本人始终可以查看；他人只有在开启了「公开粉丝与关注列表」后才可点开。
+  const canViewFollowLists = isMe || Boolean(p.followListsPublic);
   const list = tab === "posts" ? posts.data?.items ?? [] : tab === "saved" ? saved.data?.items ?? [] : [];
   const watermarkPreview = posts.data?.items
     .flatMap((post) => post.media ?? [])
@@ -165,7 +176,8 @@ export function ProfilePage() {
       {/* 资料头部 */}
       <header className="flex items-start gap-5 sm:gap-12">
         <span className="shrink-0 rounded-full bg-brand p-[3px]">
-          <span className="block rounded-full border-[3px] border-cream">
+          {/* flex 而非 block：避免行内基线的下沿留白把圆撑高、让头像偏心 */}
+          <span className="flex rounded-full border-[3px] border-cream">
             <Avatar name={p.displayName} src={p.avatarUrl} size="2xl" />
           </span>
         </span>
@@ -211,14 +223,27 @@ export function ProfilePage() {
             {[
               { label: "旅记", value: counts?.posts ?? 0 },
               { label: "攻略", value: counts?.guides ?? 0 },
-              { label: "关注者", value: counts?.followers ?? 0 },
-              { label: "正在关注", value: counts?.following ?? 0 },
-            ].map((s) => (
-              <span key={s.label}>
-                <b className="font-semibold text-ink tabular-nums">{s.value}</b>{" "}
-                <span className="text-stone">{s.label}</span>
-              </span>
-            ))}
+              { label: "粉丝", value: counts?.followers ?? 0, list: "followers" as const },
+              { label: "关注", value: counts?.following ?? 0, list: "following" as const },
+            ].map((s) =>
+              s.list && canViewFollowLists ? (
+                <button
+                  key={s.label}
+                  type="button"
+                  onClick={() => setFollowList(s.list)}
+                  className="group text-left transition"
+                  aria-label={`查看${s.label}列表`}
+                >
+                  <b className="font-semibold text-ink tabular-nums">{s.value}</b>{" "}
+                  <span className="text-stone transition group-hover:text-ink">{s.label}</span>
+                </button>
+              ) : (
+                <span key={s.label} title={s.list ? "对方没有公开粉丝与关注列表" : undefined}>
+                  <b className="font-semibold text-ink tabular-nums">{s.value}</b>{" "}
+                  <span className="text-stone">{s.label}</span>
+                </span>
+              ),
+            )}
           </div>
 
           <div className="mt-4 space-y-1.5 text-[13px] leading-relaxed">
@@ -248,7 +273,7 @@ export function ProfilePage() {
           <span className="relative block h-[58px] w-[44px] shrink-0 overflow-hidden rounded-[5px] bg-mist shadow-[0_1px_5px_rgba(0,0,0,0.14)] ring-1 ring-black/5 dark:ring-white/10">
             {watermarkPreview ? (
               <SmartImage
-                src={watermarkPreview.url}
+                src={watermarkPreview.thumbUrl || watermarkPreview.url}
                 alt="水印样式预览"
                 seed={p.username}
                 className="h-full w-full"
@@ -268,6 +293,7 @@ export function ProfilePage() {
               city={p.homeCity || "在路上"}
               date={formatDate(new Date().toISOString())}
               compact
+              micro
             />
           </span>
           <div className="min-w-0 flex-1">
@@ -420,6 +446,13 @@ export function ProfilePage() {
           setEditingPost(null);
           invalidateWorkViews(updated);
         }}
+      />
+
+      <FollowListDialog
+        open={followList !== null}
+        mode={followList ?? "followers"}
+        username={username}
+        onClose={() => setFollowList(null)}
       />
     </div>
   );

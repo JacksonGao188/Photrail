@@ -8,6 +8,7 @@ import {
   PlusSquare,
   Route as RouteIcon,
   Search,
+  Send,
   Settings,
   Sparkles,
   Sun,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
+import { useUnreadCount } from "@/lib/chatHooks";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/theme/ThemeContext";
 
@@ -22,6 +24,7 @@ const NAV = [
   { to: "/", label: "首页", icon: Home, end: true },
   { to: "/explore", label: "发现", icon: Compass },
   { to: "/search", label: "搜索", icon: Search },
+  { to: "/messages", label: "消息", icon: Send },
   { to: "/ai", label: "AI 攻略", icon: Sparkles },
   { to: "/routes", label: "AI 路线", icon: RouteIcon },
   { to: "/create", label: "发布", icon: PlusSquare },
@@ -30,6 +33,7 @@ const NAV = [
 const MOBILE_NAV = [
   { to: "/", label: "首页", icon: Home, end: true },
   { to: "/explore", label: "发现", icon: Compass },
+  { to: "/messages", label: "消息", icon: Send },
   { to: "/create", label: "发布", icon: PlusSquare },
   { to: "/ai", label: "攻略", icon: Sparkles },
 ];
@@ -52,8 +56,10 @@ export function Layout({ children }: { children: ReactNode }) {
   const { theme, toggle } = useTheme();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const unread = useUnreadCount();
 
-  const hideFooter = pathname === "/auth" || pathname === "/create";
+  const hideFooter =
+    pathname === "/auth" || pathname === "/create" || pathname.startsWith("/messages");
   const ThemeIcon = theme === "dark" ? Sun : Moon;
   const themeLabel = theme === "dark" ? "浅色模式" : "暗夜模式";
 
@@ -84,6 +90,11 @@ export function Layout({ children }: { children: ReactNode }) {
                   <>
                     <Icon size={24} strokeWidth={isActive ? 2.5 : 1.8} />
                     <span>{item.label}</span>
+                    {item.to === "/messages" && unread > 0 && (
+                      <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[10px] font-bold text-white">
+                        {unread > 9 ? "9+" : unread}
+                      </span>
+                    )}
                   </>
                 )}
               </NavLink>
@@ -198,7 +209,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {/* -------------------------- 移动端底部导航 -------------------------- */}
       <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <div className="mx-auto grid h-14 max-w-md grid-cols-5">
+        <div className="mx-auto grid h-14 max-w-md grid-cols-6">
           {[
             ...MOBILE_NAV,
             user
@@ -220,7 +231,12 @@ export function Layout({ children }: { children: ReactNode }) {
               >
                 {({ isActive }) => (
                   <>
-                    <Icon size={23} strokeWidth={isActive ? 2.5 : 1.8} />
+                    <span className="relative">
+                      <Icon size={22} strokeWidth={isActive ? 2.5 : 1.8} />
+                      {item.to === "/messages" && unread > 0 && (
+                        <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-like ring-2 ring-paper" />
+                      )}
+                    </span>
                     {item.label}
                   </>
                 )}

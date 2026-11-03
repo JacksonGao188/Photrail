@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
@@ -76,10 +77,21 @@ func (s *Server) upload(c *gin.Context) {
 		filterID = "original"
 	}
 	originalURL := ""
+	thumbURL := ""
 	liveVideoURL := ""
 
 	if kind == "image" {
 		width, height = media.ImageSize(data)
+		// 列表卡片只需要 1280px 以内的缩略图，避免把几 MB 的原图塞进信息流。
+		if thumb, _, _, err := media.Thumbnail(data, media.ThumbMaxEdge, 82); err == nil {
+			if u, err := s.storage.Put(c.Request.Context(), media.ThumbKey(key), thumb, "image/jpeg"); err == nil {
+				thumbURL = u
+			} else {
+				log.Printf("[upload] 保存缩略图失败: %v", err)
+			}
+		} else {
+			log.Printf("[upload] 生成缩略图失败（回退原图）: %v", err)
+		}
 		exifSource := data
 		if originalHeader, err := c.FormFile("original"); err == nil && originalHeader.Size > 0 && originalHeader.Size <= maxImageBytes {
 			if originalData, err := readFile(originalHeader); err == nil {
@@ -139,6 +151,7 @@ func (s *Server) upload(c *gin.Context) {
 		"media": gin.H{
 			"kind":         kind,
 			"url":          publicURL,
+			"thumbUrl":     thumbURL,
 			"originalUrl":  originalURL,
 			"liveVideoUrl": liveVideoURL,
 			"width":        width,
