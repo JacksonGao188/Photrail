@@ -40,7 +40,7 @@ import {
 import { findSticker, isEmojiOnly } from "@/lib/stickers";
 import type { Sticker } from "@/lib/stickers";
 import { cn } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 interface MessagePage {
   items: ChatMessage[];

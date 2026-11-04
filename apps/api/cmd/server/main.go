@@ -60,6 +60,7 @@ func main() {
 
 	srv := server.New(cfg, st, ca, storage, engine)
 	go srv.BackfillMediaThumbs(context.Background())
+	go srv.StartAssistantQueue(ctx)
 	httpServer := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           srv.Handler(),

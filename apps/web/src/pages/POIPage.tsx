@@ -4,7 +4,7 @@ import { ArrowLeft, Camera, Clock, MapPin, Sparkles, Star, Ticket, Trees } from 
 import { MapView } from "@/components/MapView";
 import { PostCard } from "@/components/PostCard";
 import { SmartImage } from "@/components/SmartImage";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 export function POIPage() {
   const { id = "" } = useParams();

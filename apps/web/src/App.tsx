@@ -17,6 +17,8 @@ import { SettingsPage } from "@/pages/SettingsPage";
 import { AuthPage } from "@/pages/AuthPage";
 import { SearchPage } from "@/pages/SearchPage";
 import { MessagesPage } from "@/pages/MessagesPage";
+import { AssistantPage } from "@/pages/AssistantPage";
+import { AssistantSharePage } from "@/pages/AssistantSharePage";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -37,6 +39,9 @@ export function App() {
           <Route path="/search" element={<SearchPage />} />
           <Route path="/messages" element={<MessagesPage />} />
           <Route path="/messages/:conversationId" element={<MessagesPage />} />
+          <Route path="/assistant" element={<AssistantPage />} />
+          <Route path="/assistant/share/:token" element={<AssistantSharePage />} />
+          <Route path="/assistant/:conversationId" element={<AssistantPage />} />
           <Route path="/pois/:id" element={<POIPage />} />
           <Route path="/posts/:id" element={<PostDetailPage />} />
           <Route path="/create" element={<CreatePage />} />

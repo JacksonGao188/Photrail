@@ -3,10 +3,13 @@ dist/
 .env
 .env.local
 data/
+backups/
 bin/
 *.log
 .DS_Store
 apps/api/trailog-api
 apps/api/uploads/
+# 从仓库根目录启动 API 时 LOCAL_UPLOAD_DIR=./uploads 会落在这里
+/uploads/
 .turbo/
 coverage/

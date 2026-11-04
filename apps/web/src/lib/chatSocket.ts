@@ -1,5 +1,5 @@
 import type { ChatMessage, Conversation } from "@trailog/shared";
-import { chatSocketUrl, getToken } from "@/lib/api";
+import { chatSocketUrl, getToken } from "@/api";
 
 export type ChatEvent =
   | { type: "ready"; userIds: string[] }
@@ -10,6 +10,7 @@ export type ChatEvent =
   | { type: "read"; conversationId: string; userId: string; readAt: string }
   | { type: "conversation"; conversationId: string; conversation?: Conversation }
   | { type: "presence"; userId: string; online: boolean }
+  | { type: "assistant_done"; userId: string; conversationId: string; taskId: string }
   | { type: "pong" };
 
 export type ChatStatus = "idle" | "connecting" | "open" | "closed";

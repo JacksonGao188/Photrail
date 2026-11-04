@@ -1,6 +1,7 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
 import {
+  Bot,
   Compass,
   Home,
   LogIn,
@@ -15,6 +16,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
+import { AssistantCompletions } from "@/components/AssistantCompletions";
 import { Avatar } from "@/components/Avatar";
 import { useUnreadCount } from "@/lib/chatHooks";
 import { cn } from "@/lib/utils";
@@ -26,6 +28,7 @@ const NAV = [
   { to: "/search", label: "搜索", icon: Search },
   { to: "/messages", label: "消息", icon: Send },
   { to: "/ai", label: "AI 攻略", icon: Sparkles },
+  { to: "/assistant", label: "AI 助手", icon: Bot },
   { to: "/routes", label: "AI 路线", icon: RouteIcon },
   { to: "/create", label: "发布", icon: PlusSquare },
 ];
@@ -36,6 +39,7 @@ const MOBILE_NAV = [
   { to: "/messages", label: "消息", icon: Send },
   { to: "/create", label: "发布", icon: PlusSquare },
   { to: "/ai", label: "攻略", icon: Sparkles },
+  { to: "/assistant", label: "助手", icon: Bot },
 ];
 
 function Wordmark({ compact = false }: { compact?: boolean }) {
@@ -59,7 +63,10 @@ export function Layout({ children }: { children: ReactNode }) {
   const unread = useUnreadCount();
 
   const hideFooter =
-    pathname === "/auth" || pathname === "/create" || pathname.startsWith("/messages");
+    pathname === "/auth" ||
+    pathname === "/create" ||
+    pathname.startsWith("/messages") ||
+    pathname.startsWith("/assistant");
   const ThemeIcon = theme === "dark" ? Sun : Moon;
   const themeLabel = theme === "dark" ? "浅色模式" : "暗夜模式";
 
@@ -209,7 +216,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {/* -------------------------- 移动端底部导航 -------------------------- */}
       <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <div className="mx-auto grid h-14 max-w-md grid-cols-6">
+        <div className="mx-auto grid h-14 max-w-md grid-cols-7">
           {[
             ...MOBILE_NAV,
             user
@@ -245,6 +252,9 @@ export function Layout({ children }: { children: ReactNode }) {
           })}
         </div>
       </nav>
+
+      {/* AI 长任务完成提醒：用户不在对应对话时从右下角弹出 */}
+      <AssistantCompletions />
     </div>
   );
 }

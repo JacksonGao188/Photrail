@@ -80,6 +80,13 @@ export function PostVisual({
             variant={variant}
           />
 
+          {/* 右上角张数角标，与详情页保持一致 */}
+          {media.kind !== "video" && (
+            <span className="absolute right-3 top-3 z-20 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium tabular-nums text-white backdrop-blur">
+              {active + 1} / {mediaList.length}
+            </span>
+          )}
+
           <button
             type="button"
             onClick={go(-1)}
@@ -103,8 +110,10 @@ export function PostVisual({
                 <span
                   key={`${item.url}-${i}`}
                   className={cn(
-                    "rounded-full shadow-[0_0_2px_rgba(0,0,0,0.45)] transition",
-                    i === active ? "h-2 w-2 bg-white" : "h-1.5 w-1.5 bg-white/60",
+                    "h-1.5 w-1.5 rounded-full transition",
+                    i === active
+                      ? "bg-white shadow-[0_0_3px_rgba(0,0,0,0.5)]"
+                      : "bg-white/45",
                   )}
                 />
               ))}

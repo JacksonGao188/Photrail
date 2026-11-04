@@ -15,7 +15,7 @@ import { PostCard } from "@/components/PostCard";
 import { SmartImage } from "@/components/SmartImage";
 import { cn } from "@/lib/utils";
 import { useWheelScroll } from "@/lib/useWheelScroll";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 const TABS = [
   { id: "latest", label: "推荐" },

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Me } from "@trailog/shared";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 type AuthMode = "login" | "register";
 

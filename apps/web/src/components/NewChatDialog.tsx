@@ -4,7 +4,7 @@ import { Loader2, Search, X } from "lucide-react";
 import type { Conversation } from "@trailog/shared";
 import { Avatar } from "@/components/Avatar";
 import { useToast } from "@/components/Toast";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 interface NewChatDialogProps {
   open: boolean;

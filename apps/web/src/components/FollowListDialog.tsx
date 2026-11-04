@@ -7,7 +7,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { useToast } from "@/components/Toast";
 import { cn } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 export type FollowListMode = "followers" | "following";
 

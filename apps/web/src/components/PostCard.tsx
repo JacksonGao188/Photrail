@@ -17,7 +17,7 @@ import { Watermark } from "@/components/Watermark";
 import { useSharePost } from "@/components/SharePost";
 import { useToast } from "@/components/Toast";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 interface PostCardProps {
   post: Post;

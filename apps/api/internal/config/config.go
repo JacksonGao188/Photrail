@@ -11,24 +11,28 @@ import (
 )
 
 type Config struct {
-	Port            string
-	PublicAPIURL    string
-	DatabaseURL     string
-	RedisURL        string
-	JWTSecret       string
-	StorageDriver   string
-	S3Endpoint      string
-	S3AccessKey     string
-	S3SecretKey     string
-	S3Bucket        string
-	S3UseSSL        bool
-	LocalUploadDir  string
-	AIKey           string
-	AIModel         string
-	AIBase          string
-	AMapWebKey      string
-	SeedDemo        bool
-	AllowedOrigins  []string
+	Port           string
+	PublicAPIURL   string
+	DatabaseURL    string
+	RedisURL       string
+	JWTSecret      string
+	StorageDriver  string
+	S3Endpoint     string
+	S3AccessKey    string
+	S3SecretKey    string
+	S3Bucket       string
+	S3UseSSL       bool
+	LocalUploadDir string
+	AIKey          string
+	AIModel        string
+	AIBase         string
+	AMapWebKey     string
+	SeedDemo       bool
+	AllowedOrigins []string
+
+	// AI 助手任务队列
+	AssistantWorkers         int
+	AssistantUserConcurrency int
 }
 
 func Load() Config {
@@ -52,6 +56,9 @@ func Load() Config {
 		AMapWebKey:     os.Getenv("AMAP_WEB_KEY"),
 		SeedDemo:       envBool("SEED_DEMO", true),
 		AllowedOrigins: strings.Split(env("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"), ","),
+
+		AssistantWorkers:         envInt("AI_ASSISTANT_WORKERS", 32),
+		AssistantUserConcurrency: envInt("AI_ASSISTANT_USER_CONCURRENCY", 10),
 	}
 }
 
@@ -70,6 +77,18 @@ func envFirst(keys ...string) string {
 		}
 	}
 	return ""
+}
+
+func envInt(key string, fallback int) int {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n <= 0 {
+		return fallback
+	}
+	return n
 }
 
 func envBool(key string, fallback bool) bool {

@@ -41,6 +41,15 @@ func (c *Cache) Close() {
 
 func (c *Cache) Enabled() bool { return c != nil && c.enabled }
 
+// Redis 返回底层客户端，供任务队列等需要 List/Set 语义的模块使用。
+// Redis 未启用时返回 nil，调用方必须自行降级或报错。
+func (c *Cache) Redis() *redis.Client {
+	if c == nil || !c.enabled {
+		return nil
+	}
+	return c.rdb
+}
+
 func (c *Cache) GetJSON(ctx context.Context, key string, dst any) bool {
 	if !c.Enabled() {
 		return false

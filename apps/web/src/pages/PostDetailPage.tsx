@@ -29,12 +29,13 @@ import { Avatar } from "@/components/Avatar";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { ContentActions } from "@/components/ContentActions";
 import { EditPostDialog } from "@/components/EditPostDialog";
+import { ImageLightbox } from "@/components/ImageLightbox";
 import { LivePhotoView } from "@/components/LivePhotoView";
 import { SmartImage } from "@/components/SmartImage";
 import { Watermark } from "@/components/Watermark";
 import { useToast } from "@/components/Toast";
 import { cn, filterClass, formatDate, gradientFor, timeAgo } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 export function PostDetailPage() {
   const { id = "" } = useParams();
@@ -45,7 +46,10 @@ export function PostDetailPage() {
   const queryClient = useQueryClient();
   const [mediaIndex, setMediaIndex] = useState(0);
   const [slideDir, setSlideDir] = useState<1 | -1>(1);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+  /** 横向滑动切图后浏览器仍会补发 click，短暂抑制以免误开大图 */
+  const suppressClick = useRef(false);
   const [comment, setComment] = useState("");
   const [editing, setEditing] = useState(false);
   const [replyTo, setReplyTo] = useState<{ parentId: string; username: string; displayName: string } | null>(null);
@@ -113,6 +117,7 @@ export function PostDetailPage() {
   useEffect(() => {
     setMediaIndex(0);
     setSlideDir(1);
+    setLightboxOpen(false);
     setComment("");
     setReplyTo(null);
     setMentionOpen(false);
@@ -140,7 +145,7 @@ export function PostDetailPage() {
   }, [postQuery.data]);
 
   useEffect(() => {
-    if (totalMedia < 2) return;
+    if (totalMedia < 2 || lightboxOpen) return;
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
@@ -156,7 +161,7 @@ export function PostDetailPage() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [totalMedia]);
+  }, [totalMedia, lightboxOpen]);
 
   function applyMention(person: { username: string }) {
     const input = commentInputRef.current;
@@ -267,6 +272,10 @@ export function PostDetailPage() {
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      suppressClick.current = true;
+      window.setTimeout(() => {
+        suppressClick.current = false;
+      }, 350);
       step(dx < 0 ? 1 : -1);
     }
   }
@@ -289,6 +298,20 @@ export function PostDetailPage() {
   const guideId = post.metadata?.guideId as string | undefined;
   const routeId = post.metadata?.routeId as string | undefined;
   const filterName = PHOTO_FILTERS.find((f) => f.id === (media?.filter || "original"))?.name;
+
+  // 全屏预览只在图片之间切换，视频保留原地的播放器
+  const imageMedia = post.media.filter((item) => item.kind !== "video");
+  const lightboxIndex = Math.max(0, imageMedia.findIndex((item) => item.id === media?.id));
+  const canPreview = Boolean(media) && media.kind !== "video";
+
+  function handleLightboxIndex(next: number) {
+    const target = imageMedia[next];
+    if (!target) return;
+    const targetIndex = post.media.findIndex((item) => item.id === target.id);
+    if (targetIndex < 0 || targetIndex === mediaIndex) return;
+    setSlideDir(targetIndex > mediaIndex ? 1 : -1);
+    setMediaIndex(targetIndex);
+  }
 
   async function remove() {
     const linked = post.type === "guide" ? "关联的 AI 攻略 / 路线也会一起删除。" : "";
@@ -355,11 +378,26 @@ export function PostDetailPage() {
               className={cn(
                 "relative",
                 post.media.length > 1 && (slideDir === 1 ? "media-slide-next" : "media-slide-prev"),
+                canPreview && "cursor-zoom-in",
               )}
+              title={canPreview ? "点击查看大图" : undefined}
+              onClick={() => {
+                if (!canPreview || suppressClick.current) return;
+                setLightboxOpen(true);
+              }}
             >
               {post.media.length > 0 ? (
                 media.kind === "video" ? (
-                  <video src={media.url} controls playsInline className="max-h-[680px] w-full bg-black object-contain" />
+                  // 和图片共用 4:5 固定画框，横屏视频用 letterbox 居中，避免高度随比例塌陷。
+                  <div className="relative aspect-[4/5] max-h-[680px] w-full bg-black">
+                    <video
+                      src={media.url}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
                 ) : (
                   <>
                     {media.liveVideoUrl ? (
@@ -400,10 +438,10 @@ export function PostDetailPage() {
                 )
               ) : (
                 <div
-                  className="flex min-h-[380px] items-center justify-center p-10"
+                  className="flex aspect-[4/5] max-h-[680px] w-full items-center justify-center overflow-hidden p-10"
                   style={{ background: gradientFor(post.id) }}
                 >
-                  <p className="display max-w-lg text-center text-3xl leading-snug text-white/95">
+                  <p className="display line-clamp-6 max-w-lg text-center text-3xl leading-snug text-white/95">
                     {post.content || post.title}
                   </p>
                 </div>
@@ -431,6 +469,22 @@ export function PostDetailPage() {
                 <span className="absolute right-3 top-3 z-20 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium tabular-nums text-white backdrop-blur">
                   {mediaIndex + 1} / {post.media.length}
                 </span>
+                {/* 底部圆点：与首页卡片一致，当前项只高亮不放大 */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-20 flex justify-center">
+                  <div className="flex items-center gap-1.5 rounded-full bg-black/25 px-2 py-1 backdrop-blur-sm">
+                    {post.media.map((item, i) => (
+                      <span
+                        key={item.id}
+                        className={cn(
+                          "h-1.5 w-1.5 rounded-full transition",
+                          i === mediaIndex
+                            ? "bg-white shadow-[0_0_3px_rgba(0,0,0,0.5)]"
+                            : "bg-white/45",
+                        )}
+                      />
+                    ))}
+                  </div>
+                </div>
               </>
             )}
           </div>
@@ -654,6 +708,16 @@ export function PostDetailPage() {
           </div>
         </div>
       </div>
+
+      {lightboxOpen && imageMedia.length > 0 && (
+        <ImageLightbox
+          images={imageMedia}
+          index={lightboxIndex}
+          title={post.title || "旅记照片"}
+          onIndexChange={handleLightboxIndex}
+          onClose={() => setLightboxOpen(false)}
+        />
+      )}
 
       <EditPostDialog
         post={editing ? post : null}

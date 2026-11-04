@@ -124,7 +124,27 @@ pnpm dev
 | `pnpm infra:up` / `infra:down` | 启停 Docker 基础设施 |
 | `pnpm infra:reset` | 清空数据卷并重建 |
 | `pnpm db:seed` | 以幂等方式写入演示数据 |
+| `pnpm db:backup` | 备份 PostgreSQL 到 `backups/`（默认保留 14 份） |
+| `pnpm db:restore` | 从备份恢复，必须加 `--force`（会删除并重建数据库） |
 | `pnpm logs` | 查看基础设施日志 |
+
+### 数据持久化与备份
+
+PostgreSQL / Redis 使用 Docker 命名卷（`trailog_pgdata`、`trailog_redisdata`），
+`pnpm infra:down`、重启容器、升级镜像都不会清空数据。会删数据的只有：
+
+- `pnpm infra:reset`（即 `infra-down.sh --volumes`，脚本带明确警告）
+- Docker Desktop 卸载 / 排障时选择 "Reset to factory defaults" 或 "Delete data"
+
+备份文件写在宿主机仓库的 `backups/` 目录，位于 Docker 数据卷之外，所以即使
+Docker Desktop 被重置也能恢复：
+
+```bash
+pnpm db:backup                     # 生成 backups/trailog-<时间>.sql.gz
+./scripts/db-restore.sh --force    # 用最新备份覆盖恢复
+```
+
+需要定时备份时，可以把 `./scripts/db-backup.sh` 加进 cron / launchd。
 
 ### 端口
 
@@ -152,6 +172,8 @@ pnpm dev
 | `AI_API_KEY` | 空 | 填写后启用在线模型生成攻略 |
 | `AI_MODEL` | `claude-opus-5-5` | 模型 ID（DeepSeek 填 `deepseek-flash`） |
 | `AI_BASE_URL` | 空（Claude 官方） | 兼容 Anthropic Messages 协议的接口地址，如 `https://api.deepseek.com/anthropic` |
+| `AI_ASSISTANT_WORKERS` | `32` | 单个实例消费 AI 助手任务的 worker 数；多 pod 部署时总量为实例数 × 该值 |
+| `AI_ASSISTANT_USER_CONCURRENCY` | `10` | 单个用户同时排队或执行的对话任务上限 |
 | `VITE_API_URL` | `http://localhost:8080/api` | 前端接口地址 |
 | `VITE_AMAP_KEY` / `VITE_AMAP_SECURITY_CODE` | 空 | 高德 JS API Key 与安全密钥 |
 | `AMAP_WEB_KEY` | 空 | 服务端路线规划 Key |
@@ -194,6 +216,10 @@ pnpm dev
 | GET/POST | `/guides` · `/guides/:id` | 攻略列表 / 保存 / 详情 | 保存需登录 |
 | POST | `/ai/route` | 规划路线 | ✓ |
 | GET/POST | `/routes` · `/routes/:id` | 路线列表 / 保存 / 详情 | 保存需登录 |
+| GET/POST | `/ai/assistant/conversations` | 会话列表（置顶优先） / 新建会话 | ✓ |
+| PATCH/DELETE | `/ai/assistant/conversations/:id` | 重命名、置顶 / 删除会话 | ✓ |
+| POST/DELETE | `/ai/assistant/conversations/:id/share` | 开启 / 停止只读分享 | ✓ |
+| GET | `/ai/assistant/share/:token` | 只读分享页内容 | |
 
 上传接口为 `multipart/form-data`：`file`（展示文件）、`original`（可选原图，用于解析 EXIF）、`kind=image|video`、`filter`、`durationSec`。
 
@@ -209,6 +235,17 @@ pnpm dev
 
 ### 缓存与限流
 攻略按请求参数哈希缓存 30 分钟；AI 生成按用户每小时限流。Redis 不可用时缓存与限流自动降级，不影响主流程。
+
+### AI 助手任务队列
+- 每个会话严格串行：同一会话内一次只执行一条问答；不同会话可以并行，单用户默认最多 10 条同时排队或执行（`AI_ASSISTANT_USER_CONCURRENCY`）
+- 任务只存在 Redis 中，模型与工具执行完成后再把「用户提问 + 助手回复」一次性写入 PostgreSQL，随后删除 Redis 数据；历史消息只存在 PG，重启不丢
+- 完成事件通过 Redis Pub/Sub 广播到所有实例，再由各实例推给本机 WebSocket；前端用 WS 推送替代轮询，断线重连后会补查一次进行中的任务
+- 多 pod 部署：执行租约（2 分钟 TTL，worker 每 30 秒续租）保证同一条任务只会被一个实例执行；实例崩溃后租约自然过期，其他实例的恢复循环会把它重新入队，不会重复调用工具
+
+### AI 助手会话管理
+- 会话列表按「置顶 → 最近更新」排序，前端再按今天 / 最近 7 天 / 更早分组；重命名只改标题，不会改变会话在列表中的时间位置
+- 置顶与分享信息保存在 `ai_conversations`（`pinned_at`、`share_token`），随会话删除一并消失
+- 分享是只读的：开启后生成随机 token，任何持有链接的人都能查看完整对话；再次复制返回同一链接，停止分享后立即失效
 
 ### 安全
 - 密码 bcrypt 哈希，JWT HS256，默认 7 天有效期

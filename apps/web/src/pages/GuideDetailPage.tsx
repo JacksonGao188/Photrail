@@ -17,7 +17,7 @@ import { ContentActions } from "@/components/ContentActions";
 import { MapView } from "@/components/MapView";
 import { SmartImage } from "@/components/SmartImage";
 import { formatDate } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 export function GuideDetailPage() {
   const { id = "" } = useParams();

@@ -12,7 +12,7 @@ import { useToast } from "@/components/Toast";
 import { useChatEvents, useOnlineUsers } from "@/lib/chatHooks";
 import { conversationName, conversationPreview } from "@/lib/chat";
 import { cn, timeAgo } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 export function MessagesPage() {
   const { user } = useAuth();

@@ -305,6 +305,121 @@ html.dark {
   }
 }
 
+/* 文本超出容器时，悬停整张卡片 / 会话头部循环滚动播放全文 */
+@keyframes hover-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.hover-marquee-track {
+  width: max-content;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.group:hover .hover-marquee-track {
+  animation: hover-marquee 8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .hover-marquee-track {
+    animation: none;
+  }
+}
+
+/* 思考中：状态文字流光、头像呼吸光圈、占位骨架条 */
+@keyframes thinking-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.thinking-shimmer {
+  --thinking-dim: #a39c94;
+  --thinking-bright: #47423d;
+  background-image: linear-gradient(
+    90deg,
+    var(--thinking-dim) 0%,
+    var(--thinking-dim) 35%,
+    var(--thinking-bright) 50%,
+    var(--thinking-dim) 65%,
+    var(--thinking-dim) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: thinking-shimmer 2.6s linear infinite;
+}
+
+.dark .thinking-shimmer {
+  --thinking-dim: #8f8981;
+  --thinking-bright: #f5f1ec;
+}
+
+@keyframes thinking-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.thinking-line {
+  display: inline-block;
+  animation: thinking-line-in 320ms ease-out;
+}
+
+@keyframes thinking-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(0 149 246 / 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgb(0 149 246 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(0 149 246 / 0);
+  }
+}
+
+.thinking-ring {
+  animation: thinking-ring 2.2s ease-out infinite;
+}
+
+.thinking-bar {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-mist) 25%,
+    var(--color-line) 50%,
+    var(--color-mist) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thinking-shimmer {
+    animation: none;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+  .thinking-line,
+  .thinking-ring,
+  .thinking-bar {
+    animation: none;
+  }
+}
+
 @keyframes floatSlow {
   0%,
   100% {

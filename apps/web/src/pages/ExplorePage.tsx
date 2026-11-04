@@ -13,7 +13,7 @@ import { MapView } from "@/components/MapView";
 import { PostTile } from "@/components/PostGrid";
 import { SmartImage } from "@/components/SmartImage";
 import { cn } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 export function ExplorePage() {
   const cities = useQuery({ queryKey: ["cities"], queryFn: api.fetchCities });

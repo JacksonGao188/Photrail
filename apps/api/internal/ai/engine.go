@@ -15,13 +15,21 @@ import (
 )
 
 type Engine struct {
-	apiKey string
-	model  string
-	base   string
+	apiKey   string
+	model    string
+	base     string
+	protocol string
 }
 
 func New(apiKey, modelName, baseURL string) *Engine {
 	return &Engine{apiKey: apiKey, model: modelName, base: baseURL}
+}
+
+// WithProtocol 显式指定协议（"openai" 或 "anthropic"）。用户自定义的
+// OpenAI 兼容服务地址不一定包含 openai/deepseek 字样，必须由调用方声明。
+func (e *Engine) WithProtocol(protocol string) *Engine {
+	e.protocol = protocol
+	return e
 }
 
 func (e *Engine) Available() bool { return strings.TrimSpace(e.apiKey) != "" }
@@ -30,8 +38,13 @@ func (e *Engine) ProviderName() string {
 	if !e.Available() {
 		return "builtin"
 	}
-	if strings.Contains(strings.ToLower(e.base), "deepseek") || strings.Contains(strings.ToLower(e.model), "deepseek") {
+	base := strings.ToLower(e.base)
+	model := strings.ToLower(e.model)
+	if strings.Contains(base, "deepseek") || strings.Contains(model, "deepseek") {
 		return "deepseek"
+	}
+	if e.protocol == "openai" {
+		return "openai-compatible"
 	}
 	return "claude"
 }

@@ -23,7 +23,7 @@ import { GuideArtwork, getGuidePoints } from "@/components/PostVisual";
 import { SmartImage } from "@/components/SmartImage";
 import { useToast } from "@/components/Toast";
 import { cn, formatDate } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 const LOADING_LINES = [
   "正在翻阅这座城市的景点档案…",

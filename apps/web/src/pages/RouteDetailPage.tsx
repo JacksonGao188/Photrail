@@ -18,7 +18,7 @@ import { RouteMap } from "@/components/RouteMap";
 import { useToast } from "@/components/Toast";
 import { formatDate } from "@/lib/utils";
 import { amapNavigationUrl, copyText, modeMeta, waypointAddress } from "@/lib/route";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 const GENERATED_LABEL: Record<string, string> = {
   deepseek: "DeepSeek 规划",

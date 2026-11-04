@@ -7,7 +7,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { useSharePost } from "@/components/SharePost";
 import { useToast } from "@/components/Toast";
 import { cn } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 type SocialPost = Pick<
   Post,

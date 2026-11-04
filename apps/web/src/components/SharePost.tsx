@@ -17,7 +17,7 @@ import { SmartImage } from "@/components/SmartImage";
 import { useToast } from "@/components/Toast";
 import { conversationName } from "@/lib/chat";
 import { cn } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 export interface ShareTarget {
   id: string;

@@ -6,7 +6,7 @@ import { CITY_OPTIONS } from "@trailog/shared";
 import { PostGrid } from "@/components/PostGrid";
 import { SmartImage } from "@/components/SmartImage";
 import { cn } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 const SUGGESTIONS = ["西湖", "日落", "故宫", "成都", "骑行", "咖啡"];
 

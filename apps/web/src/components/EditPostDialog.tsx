@@ -4,7 +4,7 @@ import { CITY_OPTIONS } from "@trailog/shared";
 import type { Post } from "@trailog/shared";
 import { useToast } from "@/components/Toast";
 import { cn } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 interface EditPostDialogProps {
   post: Post | null;

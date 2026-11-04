@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -28,6 +29,10 @@ type Server struct {
 	planner *geo.Planner
 	hub     *realtime.Hub
 	router  *gin.Engine
+
+	// AI 助手任务队列：taskID -> cancel，用于删除会话时中止正在执行的任务。
+	assistantCancelMu sync.Mutex
+	assistantCancels  map[string]context.CancelFunc
 }
 
 func New(cfg config.Config, st *store.Store, ca *cache.Cache, storage media.Storage, engine *ai.Engine) *Server {
@@ -39,6 +44,8 @@ func New(cfg config.Config, st *store.Store, ca *cache.Cache, storage media.Stor
 		ai:      engine,
 		planner: geo.NewPlanner(cfg.AMapWebKey),
 		hub:     realtime.NewHub(),
+
+		assistantCancels: map[string]context.CancelFunc{},
 	}
 	s.hub.OnClientMessage = s.handleChatClientMessage
 	s.router = gin.New()
@@ -102,6 +109,24 @@ func (s *Server) routes() {
 
 	api.POST("/ai/guide", s.authRequired, s.generateGuide)
 	api.POST("/ai/route", s.authRequired, s.planRoute)
+
+	// AI 助手：会话历史 + 带工具调用的一轮对话。工具只能操作当前登录用户的数据。
+	api.GET("/ai/assistant/settings", s.authRequired, s.getAIAssistantSettings)
+	api.PUT("/ai/assistant/settings", s.authRequired, s.saveAIAssistantSettings)
+	api.POST("/ai/assistant/settings/test", s.authRequired, s.testAIAssistantSettings)
+	api.DELETE("/ai/assistant/settings", s.authRequired, s.deleteAIAssistantSettings)
+	api.GET("/ai/assistant/conversations", s.authRequired, s.listAIAssistantConversations)
+	api.POST("/ai/assistant/conversations", s.authRequired, s.createAIAssistantConversation)
+	api.POST("/ai/assistant/chat", s.authRequired, s.aiAssistantChat)
+	api.GET("/ai/assistant/tasks", s.authRequired, s.listAIAssistantTasks)
+	api.GET("/ai/assistant/tasks/:id", s.authRequired, s.getAIAssistantTask)
+	api.GET("/ai/assistant/conversations/:id/messages", s.authRequired, s.listAIAssistantMessages)
+	api.PATCH("/ai/assistant/conversations/:id", s.authRequired, s.updateAIAssistantConversation)
+	api.DELETE("/ai/assistant/conversations/:id", s.authRequired, s.deleteAIAssistantConversation)
+	api.POST("/ai/assistant/conversations/:id/share", s.authRequired, s.shareAIAssistantConversation)
+	api.DELETE("/ai/assistant/conversations/:id/share", s.authRequired, s.unshareAIAssistantConversation)
+	// 分享页由持有链接的访客访问，不需要登录。
+	api.GET("/ai/assistant/share/:token", s.getAIAssistantSharedConversation)
 	api.GET("/guides", s.listGuides)
 	api.POST("/guides", s.authRequired, s.saveGuide)
 	api.GET("/guides/:id", s.getGuide)
@@ -175,7 +200,7 @@ func (s *Server) corsMiddleware(c *gin.Context) {
 		c.Header("Vary", "Origin")
 		c.Header("Access-Control-Allow-Credentials", "true")
 		c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Requested-With")
-		c.Header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+		c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		c.Header("Access-Control-Max-Age", "86400")
 	}
 	if c.Request.Method == http.MethodOptions {

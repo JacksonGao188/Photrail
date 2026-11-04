@@ -11,7 +11,7 @@ import { Watermark } from "@/components/Watermark";
 import { useToast } from "@/components/Toast";
 import { convertHeicToJpeg, isHeicFile } from "@/lib/heic";
 import { cn, formatDate, squareAvatar } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 const SAMPLE = "https://picsum.photos/seed/trailog-watermark-sample/900/1120";
 

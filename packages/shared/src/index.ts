@@ -469,3 +469,71 @@ export interface Conversation {
   createdAt: string;
   updatedAt: string;
 }
+
+/* ------------------------------ AI 助手 ------------------------------ */
+
+/** 一次工具调用摘要，用于展示 AI 做了什么。 */
+export interface AIAssistantToolCall {
+  name: string;
+  input?: unknown;
+  output?: string;
+  error?: string;
+}
+
+export interface AIAssistantMessage {
+  id: string;
+  conversationId: string;
+  role: "user" | "assistant";
+  content: string;
+  metadata?: {
+    provider?: "claude" | "deepseek" | "builtin" | string;
+    toolCalls?: AIAssistantToolCall[];
+    /** 任务失败时写入的错误说明，用于前端区分成功/失败通知 */
+    error?: string;
+  };
+  createdAt: string;
+}
+
+export interface AIAssistantConversation {
+  id: string;
+  title: string;
+  preview?: string;
+  /** 置顶的会话排在列表最前 */
+  pinned: boolean;
+  /** 已开启只读分享 */
+  shared: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 分享页返回的内容：只有标题与消息，不包含任何账号信息。 */
+export interface AIAssistantSharedConversation {
+  conversation: {
+    title: string;
+    createdAt: string;
+    updatedAt: string;
+  };
+  items: AIAssistantMessage[];
+}
+
+/** 队列中的一次 AI 问答任务；完成后 Redis 数据删除，问答写入消息表。 */
+export interface AIAssistantTask {
+  id: string;
+  conversationId: string;
+  message: string;
+  status: "queued" | "running";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AIAssistantProvider = "deepseek" | "anthropic" | "compatible";
+
+/** 平台不提供 API Key；这里只返回配置状态与掩码，永远不返回明文 Key。 */
+export interface AIAssistantSettings {
+  configured: boolean;
+  provider: AIAssistantProvider | "";
+  baseUrl: string;
+  model: string;
+  keyHint: string;
+  updatedAt?: string;
+}

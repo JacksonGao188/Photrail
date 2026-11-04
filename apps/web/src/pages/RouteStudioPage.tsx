@@ -50,7 +50,7 @@ import {
   modeMeta,
   waypointAddress,
 } from "@/lib/route";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 const NEW_MODES = TRAVEL_MODES.filter(
   (m) => m.id !== "auto" && m.id !== "driving" && m.id !== "transit",

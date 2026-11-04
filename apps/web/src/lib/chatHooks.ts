@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/auth/AuthContext";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 import { chatSocket } from "@/lib/chatSocket";
 import type { ChatEvent } from "@/lib/chatSocket";
 

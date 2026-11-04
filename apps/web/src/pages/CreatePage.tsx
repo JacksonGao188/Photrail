@@ -18,7 +18,7 @@ import {
   looksLikeLivePhoto,
 } from "@/lib/heic";
 import { bakeFilter, cn, downscaleImage, fileToFile, filterCss, formatDate, readVideoDuration } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 type Mode = "photo" | "video" | "text";
 

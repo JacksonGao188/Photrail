@@ -18,6 +18,7 @@ type Event struct {
 	Username       string   `json:"username,omitempty"`
 	Message        any      `json:"message,omitempty"`
 	MessageID      string   `json:"messageId,omitempty"`
+	TaskID         string   `json:"taskId,omitempty"`
 	Conversation   any      `json:"conversation,omitempty"`
 	ReadAt         string   `json:"readAt,omitempty"`
 	Online         bool     `json:"online,omitempty"`

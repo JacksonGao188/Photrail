@@ -25,7 +25,7 @@ import { Watermark } from "@/components/Watermark";
 import { SmartImage } from "@/components/SmartImage";
 import { useToast } from "@/components/Toast";
 import { cn, filterClass, formatDate, gradientFor } from "@/lib/utils";
-import * as api from "@/lib/api";
+import * as api from "@/api";
 
 type Tab = "posts" | "guides" | "saved";
 type WorkRef = Pick<Post, "id" | "title" | "type" | "metadata">;
