@@ -9,6 +9,7 @@ import {
 import type { Post } from "@trailog/shared";
 import { postHref } from "@/components/PostCard";
 import {
+  getRoutePoints,
   isRoutePost,
   PostManageActions,
   PostVisual,
@@ -56,7 +57,11 @@ export function PostTile({
   onDelete,
 }: PostTileProps) {
   const isRoute = isRoutePost(post);
-  const isGuide = post.type === "guide" && !isRoute;
+  // 带逐日坐标的 AI 攻略，封面 GuideArtwork 左上角已自带「AI 攻略」角标，
+  // 外层再叠一次会重复。
+  const guideArtworkHasBadge =
+    post.type === "guide" && getRoutePoints(post.metadata?.waypoints).length > 1;
+  const isGuide = post.type === "guide" && !isRoute && !guideArtworkHasBadge;
 
   return (
     <div className="group relative aspect-square overflow-hidden bg-mist">
