@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Film, Globe2, Loader2, Lock, MapPin, PenLine, Sparkles, Tag } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
@@ -31,6 +31,7 @@ export function CreatePage() {
   const { user, loading } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const initialCity = params.get("city") || "";
@@ -60,6 +61,14 @@ export function CreatePage() {
     queryKey: ["pois", country, province, city, "create"],
     queryFn: () => api.fetchPOIs({ country, province, city, limit: 30 }),
     enabled: Boolean(city) && mode !== "text",
+  });
+
+  // 从景点详情页跳转过来时，直接按 id 取回该景点，不依赖当前城市的前 30 条列表，
+  // 否则城市未同步时景点查不到，地址信息就带不过来。
+  const initialPoiQuery = useQuery({
+    queryKey: ["poi", initialPoi],
+    queryFn: () => api.fetchPOI(initialPoi),
+    enabled: Boolean(initialPoi) && mode !== "text",
   });
 
   // 国家 → 省/州 → 城市 三级树由后端按景点数聚合，发布页据此做级联选择。
@@ -118,13 +127,19 @@ export function CreatePage() {
     setLocationName("");
   }
 
+  // 景点详情页带来的城市、省份与地点描述一次性回填，用户不用再手动选填。
+  // 只回填一次：后台刷新返回新对象时不能覆盖用户随后手动改的选择。
+  const initialPoiData = initialPoiQuery.data?.poi;
+  const appliedInitialPoiRef = useRef<string | null>(null);
   useEffect(() => {
-    const poi = pois.data?.items.find((p) => p.id === initialPoi);
-    if (poi) {
-      setCity(poi.city);
-      setLocationName(poi.name);
-    }
-  }, [pois.data, initialPoi]);
+    if (!initialPoiData || appliedInitialPoiRef.current === initialPoiData.id) return;
+    appliedInitialPoiRef.current = initialPoiData.id;
+    if (initialPoiData.country) setCountry(initialPoiData.country);
+    if (initialPoiData.province) setProvince(initialPoiData.province);
+    setCity(initialPoiData.city);
+    setLocationName(initialPoiData.name);
+    setPoiId(initialPoiData.id);
+  }, [initialPoiData]);
 
   useEffect(() => {
     return () => {
@@ -135,13 +150,22 @@ export function CreatePage() {
     };
   }, []);
 
+  // 直接把详情页带来的景点并进下拉选项，避免它不在当前城市的前 30 条里时选中态空白。
+  const poiOptions = useMemo(() => {
+    const list = pois.data?.items ?? [];
+    if (!initialPoiData || list.some((p) => p.id === initialPoiData.id)) return list;
+    return [initialPoiData, ...list];
+  }, [pois.data, initialPoiData]);
+
   const selectedPoi = useMemo(
-    () => pois.data?.items.find((p) => p.id === poiId) ?? null,
-    [pois.data, poiId],
+    () => poiOptions.find((p) => p.id === poiId) ?? null,
+    [poiOptions, poiId],
   );
 
   if (!loading && !user) {
-    return <Navigate to="/auth?next=/create" replace />;
+    // 保留 poiId/city 参数，登录回来后仍能带回地址信息。
+    const next = encodeURIComponent(`${location.pathname}${location.search}`);
+    return <Navigate to={`/auth?next=${next}`} replace />;
   }
 
   async function addFiles(files: File[]) {
@@ -526,7 +550,7 @@ export function CreatePage() {
                 onChange={(e) => {
                   const id = e.target.value;
                   setPoiId(id);
-                  const poi = pois.data?.items.find((p) => p.id === id);
+                  const poi = poiOptions.find((p) => p.id === id);
                   setLocationName(poi?.name ?? "");
                   // 选景点时同步城市，避免景点和国家/城市对不上。
                   if (poi && poi.city !== city) setCity(poi.city);
@@ -535,7 +559,7 @@ export function CreatePage() {
                 disabled={!city}
               >
                 <option value="">{city ? "不关联具体景点" : "请先选择城市"}</option>
-                {(pois.data?.items ?? []).map((poi) => (
+                {poiOptions.map((poi) => (
                   <option key={poi.id} value={poi.id}>
                     {poi.name} · {poi.district}
                   </option>
