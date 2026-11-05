@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, Database, Sparkles } from "lucide-react";
+import { Check, Copy, Database, Sparkles, Square, Volume2 } from "lucide-react";
 import type { AIAssistantMessage, AIAssistantToolCall } from "@trailog/shared";
 import { MarkdownText } from "@/components/MarkdownText";
+import { useSpeech } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 
 const TOOL_LABELS: Record<string, string> = {
@@ -41,7 +42,13 @@ export function AssistantMessageRow({
               {message.content}
             </p>
           </div>
-          <MessageMeta createdAt={message.createdAt} content={message.content} align="right" />
+          <MessageMeta
+            speechKey={message.id}
+            createdAt={message.createdAt}
+            content={message.content}
+            align="right"
+            speakable
+          />
         </div>
       </div>
     );
@@ -62,24 +69,35 @@ export function AssistantMessageRow({
             <MarkdownText text={message.content} />
           )}
         </div>
-        <MessageMeta createdAt={message.createdAt} content={message.content} />
+        <MessageMeta
+          speechKey={message.id}
+          createdAt={message.createdAt}
+          content={message.content}
+          speakable
+        />
       </div>
     </div>
   );
 }
 
-/** 消息底部的时间与一键复制。 */
+/** 消息底部的时间、一键复制，以及语音朗读。 */
 function MessageMeta({
+  speechKey,
   createdAt,
   content,
   align = "left",
+  speakable = false,
 }: {
+  speechKey: string;
   createdAt?: string;
   content: string;
   align?: "left" | "right";
+  /** 是否展示朗读按钮。 */
+  speakable?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef(0);
+  const { speaking, toggle, supported } = useSpeech(speechKey);
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
@@ -113,6 +131,22 @@ function MessageMeta({
         {copied ? <Check size={11} className="text-pine" /> : <Copy size={11} />}
         <span>{copied ? "已复制" : "复制"}</span>
       </button>
+      {speakable && supported && (
+        <button
+          type="button"
+          onClick={() => toggle(content)}
+          title={speaking ? "停止朗读" : "朗读这条消息"}
+          aria-label={speaking ? "停止朗读" : "朗读这条消息"}
+          aria-pressed={speaking}
+          className={cn(
+            "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition hover:bg-cream hover:text-ink",
+            speaking && "text-coral",
+          )}
+        >
+          {speaking ? <Square size={11} /> : <Volume2 size={11} />}
+          <span>{speaking ? "停止" : "朗读"}</span>
+        </button>
+      )}
     </div>
   );
 }
