@@ -1,7 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, Navigation } from "lucide-react";
 import { cn, gradientFor, parsePolyline } from "@/lib/utils";
-import { isDarkTheme, useThemeChange } from "@/theme/ThemeContext";
 
 export interface MapPoint {
   lng: number;
@@ -28,10 +27,9 @@ interface MapViewProps {
 const AMAP_KEY = import.meta.env.VITE_AMAP_KEY as string | undefined;
 const AMAP_SECURITY = import.meta.env.VITE_AMAP_SECURITY_CODE as string | undefined;
 
+// 地图固定使用暗夜配色：无论明暗主题，底图与路线都保持暗色。
 const MAP_STYLE_DARK = "amap://styles/dark";
-const MAP_STYLE_LIGHT = "amap://styles/grey";
 const ACCENT_DARK = "#f472b6";
-const ACCENT_LIGHT = "#e1306c";
 
 type LngLat = [number, number];
 type RouteServiceKind = "driving" | "walking" | "riding" | "transfer";
@@ -197,15 +195,12 @@ function MapViewImpl({
   onPointClick,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<AnyMap | null>(null);
-  const lineRef = useRef<AmapPolyline | null>(null);
-  const isDarkRef = useRef(isDarkTheme());
   const [failed, setFailed] = useState(false);
   const clickRef = useRef(onPointClick);
   clickRef.current = onPointClick;
 
   // 用数据签名而不是数组引用做依赖：父组件重渲染但地图数据没变时，不销毁重建地图实例。
-  // 主题不参与签名：切换明暗只就地换肤，不重建地图。
+  // 主题不参与签名：地图固定暗色，切换明暗无需重建地图。
   const dataKey = useMemo(
     () =>
       JSON.stringify([
@@ -219,12 +214,7 @@ function MapViewImpl({
     [points, polyline, zoom, showRoute, routeMode, city],
   );
 
-  // 主题切换只更新底图样式与路线颜色，不触发重渲染，也不丢失缩放与位置。
-  useThemeChange((isDark) => {
-    isDarkRef.current = isDark;
-    mapRef.current?.setMapStyle(isDark ? MAP_STYLE_DARK : MAP_STYLE_LIGHT);
-    lineRef.current?.setOptions({ strokeColor: isDark ? ACCENT_DARK : ACCENT_LIGHT });
-  });
+  // 地图固定暗色，主题切换不需要换肤或换色，因此不必订阅主题变化。
 
   useEffect(() => {
     const container = containerRef.current;
@@ -262,13 +252,12 @@ function MapViewImpl({
         map = new AMap.Map(containerRef.current, {
           zoom,
           center: [points[0].lng, points[0].lat],
-          mapStyle: isDarkRef.current ? MAP_STYLE_DARK : MAP_STYLE_LIGHT,
+          mapStyle: MAP_STYLE_DARK,
           viewMode: "2D",
           resizeEnable: true,
         });
-        mapRef.current = map;
         const markers = points.map((p, i) => {
-          // 标记颜色全部取自 CSS 变量，主题切换时浏览器直接重绘，无需重建标记。
+          // 标记颜色全部取自 CSS 变量（固定暗夜配色），无需重建标记。
           const marker = new AMap.Marker({
             position: [p.lng, p.lat],
             anchor: "bottom-center",
@@ -307,7 +296,7 @@ function MapViewImpl({
 
         const line = new AMap.Polyline({
           path,
-          strokeColor: isDarkRef.current ? ACCENT_DARK : ACCENT_LIGHT,
+          strokeColor: ACCENT_DARK,
           strokeWeight: 5,
           strokeOpacity: 0.85,
           lineJoin: "round",
@@ -315,7 +304,6 @@ function MapViewImpl({
           showDir: true,
         });
         line.setMap(map);
-        lineRef.current = line;
         overlays.push(line);
         map.setFitView([...markers, line]);
       } catch {
@@ -328,8 +316,6 @@ function MapViewImpl({
       cancelled = true;
       container?.removeEventListener("click", handlePointClick);
       overlays.forEach((o) => o.setMap(null));
-      mapRef.current = null;
-      lineRef.current = null;
       map?.destroy();
     };
     // 依赖 dataKey 而非 points 等原始 prop：数据等价时跳过重建地图。

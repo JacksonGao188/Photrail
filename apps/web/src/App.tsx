@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Link,
   Route,
@@ -37,6 +37,10 @@ function ScrollRestoration() {
   const location = useLocation();
   const navigationType = useNavigationType();
   const positions = useRef<Record<string, number>>({});
+  // 当前真正激活的历史记录 key。导航提交时立刻更新（早于浏览器派发滚动事件），
+  // 这样晚到的滚动事件——新页面的 scrollTo(0)、首页被 display:none 后高度塌陷
+  // 导致的滚动钳制——就不会把已经离开的那一页的位置覆盖成 0。
+  const activeKey = useRef(location.key);
 
   // 交给下面的历史记录位置表统一接管，避免浏览器自带的恢复逻辑互相覆盖。
   useEffect(() => {
@@ -53,25 +57,28 @@ function ScrollRestoration() {
   useEffect(() => {
     const key = location.key;
     const save = () => {
+      // 只写当前激活的那一条；旧 key 的监听器可能还没被清理掉。
+      if (activeKey.current !== key) return;
       positions.current[key] = window.scrollY;
     };
-    save();
     window.addEventListener("scroll", save, { passive: true });
     return () => window.removeEventListener("scroll", save);
   }, [location.key]);
 
   useLayoutEffect(() => {
+    // 先切换 activeKey，再滚动：后续滚动事件不会写错 key。
+    activeKey.current = location.key;
     const saved =
       navigationType === "POP" ? positions.current[location.key] : undefined;
     const target = saved ?? 0;
     window.scrollTo({ top: target, behavior: "instant" as ScrollBehavior });
 
-    if (!saved) return;
+    if (saved === undefined) return;
     // 首帧列表可能还没撑满（缓存/图片尚未渲染），下一帧再校准一次。
     let raf2 = 0;
     const raf1 = requestAnimationFrame(() => {
       raf2 = requestAnimationFrame(() => {
-        if (window.scrollY === 0 && saved > 0) {
+        if (Math.abs(window.scrollY - saved) > 1) {
           window.scrollTo({ top: saved, behavior: "instant" as ScrollBehavior });
         }
       });
@@ -101,6 +108,10 @@ export function App() {
     if (feedVisited) setFeedLeft(true);
   }, [pathname, feedVisited]);
 
+  // 元素只创建一次：路由变化让 App 重渲染时，复用同一个 element，
+  // React 会直接跳过 FeedPage 子树，列表不会跟着重新渲染。
+  const feed = useMemo(() => <FeedPage />, []);
+
   return (
     <SharePostProvider>
       <ScrollRestoration />
@@ -110,7 +121,7 @@ export function App() {
             className={feedLeft ? "feed-static" : undefined}
             style={{ display: pathname === "/" ? undefined : "none" }}
           >
-            <FeedPage />
+            {feed}
           </div>
         )}
         {pathname !== "/" && (

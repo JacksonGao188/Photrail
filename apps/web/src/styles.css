@@ -251,51 +251,25 @@ html.dark {
 /*
  * 高德官方暗色底图需要在控制台单独开通，这里对瓦片与矢量层做反相处理，
  * 标记、路线与控件保持独立，避免被一起反转。
+ * 地图固定使用暗夜配色，因此反相不区分明暗主题。
  */
-.dark .amap-container .amap-layer-tile,
-.dark .amap-container .amap-layer-overlay {
+.amap-container .amap-layer-tile,
+.amap-container .amap-layer-overlay {
   filter: invert(1) hue-rotate(180deg) brightness(0.86) contrast(0.94) saturate(0.6);
 }
-.dark .amap-container .amap-logo,
-.dark .amap-container .amap-copyright {
+.amap-container .amap-logo,
+.amap-container .amap-copyright {
   filter: invert(1) hue-rotate(180deg);
 }
-.dark .amap-container .amap-controls {
+.amap-container .amap-controls {
   filter: invert(1) hue-rotate(180deg);
 }
 
 /*
  * 地图主题色：标记与离线手绘地图全部通过 CSS 变量取色。
- * 切换明暗时由浏览器直接重绘，不触发 React 重渲染，也不重建地图实例。
+ * 地图固定使用暗夜配色，因此这里只定义一套暗色值，不随明暗主题切换。
  */
 :root {
-  --map-accent: #e1306c;
-  --map-marker-fill: #1c1b18;
-  --map-marker-border: #fbfaf6;
-  --map-marker-text: #ffffff;
-  --map-marker-text-on-accent: #ffffff;
-  --map-label-bg: rgba(28, 27, 24, 0.82);
-  --map-label-text: #fbfaf6;
-
-  --map-fallback-grid: #d8d2c4;
-  --map-fallback-contour: #c8b998;
-  --map-fallback-water: #9cb9bd;
-  --map-fallback-casing: #fbfaf6;
-  --map-fallback-halo: #fbfaf6;
-  --map-fallback-accent: #e1306c;
-  --map-fallback-marker: #1b1917;
-  --map-fallback-marker-text: #fffcf6;
-  --map-fallback-first-marker-text: #fffcf6;
-  --map-fallback-label-bg: #1c1b18;
-  --map-fallback-label-text: #fbfaf6;
-  --map-fallback-compass-circle: #fbfaf6;
-  --map-fallback-compass-stroke: #d8d2c4;
-  --map-fallback-compass-text: #8a8479;
-  --map-fallback-shadow: #1b1917;
-  --map-fallback-overlay: rgba(243, 238, 227, 0.88);
-}
-
-.dark {
   --map-accent: #f472b6;
   --map-marker-fill: #35332c;
   --map-marker-border: #ece8df;

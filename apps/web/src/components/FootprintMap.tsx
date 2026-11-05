@@ -1,7 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Globe2, LocateFixed, MapPin, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { isDarkTheme, useThemeChange } from "@/theme/ThemeContext";
 
 export interface FootprintCluster {
   key: string;
@@ -24,6 +23,9 @@ interface FootprintMapProps {
 const AMAP_KEY = import.meta.env.VITE_AMAP_KEY as string | undefined;
 const AMAP_SECURITY = import.meta.env.VITE_AMAP_SECURITY_CODE as string | undefined;
 
+// 足迹地图固定使用暗夜配色：无论明暗主题，底图都保持暗色。
+const MAP_STYLE_DARK = "amap://styles/dark";
+
 /**
  * 世界足迹地图：把每篇带定位的旅记点亮成一个光点。
  * 同一坐标（约 100 米内）的旅记在前端聚合为一个可点击的光点。
@@ -36,7 +38,6 @@ function FootprintMapImpl({ clusters, className, onClusterClick }: FootprintMapP
   clickRef.current = onClusterClick;
   const clusterRef = useRef(clusters);
   clusterRef.current = clusters;
-  const isDarkRef = useRef(isDarkTheme());
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -45,7 +46,7 @@ function FootprintMapImpl({ clusters, className, onClusterClick }: FootprintMapP
     [clusters],
   );
 
-  // 只跟随足迹数据变化重建地图；主题切换用 setMapStyle 就地换肤。
+  // 只跟随足迹数据变化重建地图；地图固定暗色，主题切换无需换肤。
   const dataKey = useMemo(
     () => JSON.stringify(clusters.map((c) => [c.key, c.lat, c.lng, c.count, c.privateOnly])),
     [clusters],
@@ -75,7 +76,7 @@ function FootprintMapImpl({ clusters, className, onClusterClick }: FootprintMapP
         map = new AMap.Map(containerRef.current, {
           zoom: 3,
           center: [20, 25],
-          mapStyle: isDarkRef.current ? "amap://styles/dark" : "amap://styles/grey",
+          mapStyle: MAP_STYLE_DARK,
           viewMode: "2D",
           resizeEnable: true,
         });
@@ -117,12 +118,6 @@ function FootprintMapImpl({ clusters, className, onClusterClick }: FootprintMapP
     };
     // 足迹数据变化时重建地图；地图实例的销毁由清理函数负责。
   }, [dataKey]);
-
-  // 明暗主题切换只替换底图样式：不重渲染、不销毁重建，避免闪烁与缩放位置丢失。
-  useThemeChange((isDark) => {
-    isDarkRef.current = isDark;
-    mapRef.current?.setMapStyle(isDark ? "amap://styles/dark" : "amap://styles/grey");
-  });
 
   if (!AMAP_KEY || failed) {
     return (

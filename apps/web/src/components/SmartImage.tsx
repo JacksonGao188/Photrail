@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImageOff } from "lucide-react";
 import { cn, gradientFor } from "@/lib/utils";
 
@@ -18,10 +18,15 @@ interface SmartImageProps {
 export function SmartImage({ src, alt, seed, className, imgClassName, eager }: SmartImageProps) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
-    setFailed(false);
-    setLoaded(false);
+    const img = imgRef.current;
+    // 缓存命中时 load 事件可能在 effect 之前（甚至早于 React 挂载监听器）就触发，
+    // 若这里直接重置为 false，图片会永远停留在骨架屏。用 complete 状态兜底。
+    const done = Boolean(img?.complete);
+    setLoaded(done && (img?.naturalWidth ?? 0) > 0);
+    setFailed(done && (img?.naturalWidth ?? 0) === 0 && Boolean(src));
   }, [src]);
 
   const showImage = Boolean(src) && !failed;
@@ -34,6 +39,7 @@ export function SmartImage({ src, alt, seed, className, imgClassName, eager }: S
       {!loaded && showImage && <div className="skeleton absolute inset-0" />}
       {showImage && (
         <img
+          ref={imgRef}
           src={src ?? undefined}
           alt={alt}
           loading={eager ? "eager" : "lazy"}
