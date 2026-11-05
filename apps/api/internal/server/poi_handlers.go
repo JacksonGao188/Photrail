@@ -12,13 +12,25 @@ import (
 
 func (s *Server) listPOIs(c *gin.Context) {
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "60"))
-	pois, err := s.store.ListPOIs(c.Request.Context(), strings.TrimSpace(c.Query("city")),
-		strings.TrimSpace(c.Query("q")), strings.TrimSpace(c.Query("category")), limit)
+	pois, err := s.store.ListPOIs(c.Request.Context(),
+		strings.TrimSpace(c.Query("country")), strings.TrimSpace(c.Query("province")),
+		strings.TrimSpace(c.Query("city")), strings.TrimSpace(c.Query("q")),
+		strings.TrimSpace(c.Query("category")), limit)
 	if err != nil {
 		fail(c, http.StatusInternalServerError, "internal", "获取景点失败")
 		return
 	}
 	ok(c, gin.H{"items": pois})
+}
+
+// listRegions 返回「国家 → 省/州 → 城市」三级树，发布页据此做级联选择。
+func (s *Server) listRegions(c *gin.Context) {
+	regions, err := s.store.Regions(c.Request.Context())
+	if err != nil {
+		fail(c, http.StatusInternalServerError, "internal", "获取地区失败")
+		return
+	}
+	ok(c, gin.H{"items": regions})
 }
 
 func (s *Server) getPOI(c *gin.Context) {

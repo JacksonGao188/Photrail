@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, Navigation } from "lucide-react";
 import { cn, gradientFor, parsePolyline } from "@/lib/utils";
-import { useTheme } from "@/theme/ThemeContext";
+import { isDarkTheme, useThemeChange } from "@/theme/ThemeContext";
 
 export interface MapPoint {
   lng: number;
@@ -27,6 +27,11 @@ interface MapViewProps {
 
 const AMAP_KEY = import.meta.env.VITE_AMAP_KEY as string | undefined;
 const AMAP_SECURITY = import.meta.env.VITE_AMAP_SECURITY_CODE as string | undefined;
+
+const MAP_STYLE_DARK = "amap://styles/dark";
+const MAP_STYLE_LIGHT = "amap://styles/grey";
+const ACCENT_DARK = "#f472b6";
+const ACCENT_LIGHT = "#e1306c";
 
 type LngLat = [number, number];
 type RouteServiceKind = "driving" | "walking" | "riding" | "transfer";
@@ -192,13 +197,15 @@ function MapViewImpl({
   onPointClick,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<AnyMap | null>(null);
+  const lineRef = useRef<AmapPolyline | null>(null);
+  const isDarkRef = useRef(isDarkTheme());
   const [failed, setFailed] = useState(false);
-  const { theme } = useTheme();
-  const isDark = theme === "dark";
   const clickRef = useRef(onPointClick);
   clickRef.current = onPointClick;
 
   // 用数据签名而不是数组引用做依赖：父组件重渲染但地图数据没变时，不销毁重建地图实例。
+  // 主题不参与签名：切换明暗只就地换肤，不重建地图。
   const dataKey = useMemo(
     () =>
       JSON.stringify([
@@ -206,12 +213,18 @@ function MapViewImpl({
         polyline,
         zoom,
         showRoute,
-        isDark,
         routeMode,
         city,
       ]),
-    [points, polyline, zoom, showRoute, isDark, routeMode, city],
+    [points, polyline, zoom, showRoute, routeMode, city],
   );
+
+  // 主题切换只更新底图样式与路线颜色，不触发重渲染，也不丢失缩放与位置。
+  useThemeChange((isDark) => {
+    isDarkRef.current = isDark;
+    mapRef.current?.setMapStyle(isDark ? MAP_STYLE_DARK : MAP_STYLE_LIGHT);
+    lineRef.current?.setOptions({ strokeColor: isDark ? ACCENT_DARK : ACCENT_LIGHT });
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -227,11 +240,6 @@ function MapViewImpl({
     if (!AMAP_KEY || points.length === 0) {
       return () => container?.removeEventListener("click", handlePointClick);
     }
-    const accent = isDark ? "#f472b6" : "#e1306c";
-    const markerFill = isDark ? "#35332c" : "#1c1b18";
-    const markerBorder = isDark ? "#ece8df" : "#fbfaf6";
-    const labelBackground = isDark ? "rgba(236,232,223,.92)" : "rgba(28,27,24,.82)";
-    const labelColor = isDark ? "#1c1b18" : "#fbfaf6";
     let cancelled = false;
     let map: AnyMap | null = null;
     let overlays: { setMap: (m: unknown) => void }[] = [];
@@ -254,17 +262,19 @@ function MapViewImpl({
         map = new AMap.Map(containerRef.current, {
           zoom,
           center: [points[0].lng, points[0].lat],
-          mapStyle: isDark ? "amap://styles/dark" : "amap://styles/whitesmoke",
+          mapStyle: isDarkRef.current ? MAP_STYLE_DARK : MAP_STYLE_LIGHT,
           viewMode: "2D",
           resizeEnable: true,
         });
+        mapRef.current = map;
         const markers = points.map((p, i) => {
+          // 标记颜色全部取自 CSS 变量，主题切换时浏览器直接重绘，无需重建标记。
           const marker = new AMap.Marker({
             position: [p.lng, p.lat],
             anchor: "bottom-center",
             content: `<div data-trailog-point="${i}" style="display:flex;flex-direction:column;align-items:center;transform:translateY(2px);cursor:pointer">
-              <div style="width:26px;height:26px;border-radius:999px;background:${i === 0 ? accent : markerFill};color:${i === 0 && isDark ? "#1c1b18" : "#fff"};display:flex;align-items:center;justify-content:center;font:600 12px/1 Inter,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25);border:2px solid ${markerBorder}">${i + 1}</div>
-              <div style="margin-top:4px;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:${labelBackground};color:${labelColor};padding:2px 8px;border-radius:999px;font:500 10px/1.5 Inter,sans-serif">${escapeHTML(p.label || "站点")}</div>
+              <div style="width:26px;height:26px;border-radius:999px;background:${i === 0 ? "var(--map-accent)" : "var(--map-marker-fill)"};color:${i === 0 ? "var(--map-marker-text-on-accent)" : "var(--map-marker-text)"};display:flex;align-items:center;justify-content:center;font:600 12px/1 Inter,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25);border:2px solid var(--map-marker-border)">${i + 1}</div>
+              <div style="margin-top:4px;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--map-label-bg);color:var(--map-label-text);padding:2px 8px;border-radius:999px;font:500 10px/1.5 Inter,sans-serif">${escapeHTML(p.label || "站点")}</div>
             </div>`,
           });
           marker.on("click", () => clickRef.current?.(i));
@@ -297,7 +307,7 @@ function MapViewImpl({
 
         const line = new AMap.Polyline({
           path,
-          strokeColor: accent,
+          strokeColor: isDarkRef.current ? ACCENT_DARK : ACCENT_LIGHT,
           strokeWeight: 5,
           strokeOpacity: 0.85,
           lineJoin: "round",
@@ -305,6 +315,7 @@ function MapViewImpl({
           showDir: true,
         });
         line.setMap(map);
+        lineRef.current = line;
         overlays.push(line);
         map.setFitView([...markers, line]);
       } catch {
@@ -317,6 +328,8 @@ function MapViewImpl({
       cancelled = true;
       container?.removeEventListener("click", handlePointClick);
       overlays.forEach((o) => o.setMap(null));
+      mapRef.current = null;
+      lineRef.current = null;
       map?.destroy();
     };
     // 依赖 dataKey 而非 points 等原始 prop：数据等价时跳过重建地图。
@@ -328,7 +341,6 @@ function MapViewImpl({
         points={points}
         className={className}
         showRoute={showRoute}
-        isDark={isDark}
         onPointClick={onPointClick}
       />
     );
@@ -353,44 +365,31 @@ function FallbackMap({
   points,
   className,
   showRoute,
-  isDark,
   onPointClick,
 }: {
   points: MapPoint[];
   className?: string;
   showRoute?: boolean;
-  isDark: boolean;
   onPointClick?: (index: number) => void;
 }) {
-  const tone = isDark
-    ? {
-        grid: "#35362f",
-        contour: "#3b3a30",
-        water: "#3d585c",
-        casing: "#141412",
-        halo: "#ece8df",
-        accent: "#f472b6",
-        labelBg: "#ece8df",
-        labelText: "#1c1b18",
-        compassCircle: "#1a1a17",
-        compassStroke: "#3b3933",
-        compassText: "#938d82",
-        shadow: "#000000",
-      }
-    : {
-        grid: "#d8d2c4",
-        contour: "#c8b998",
-        water: "#9cb9bd",
-        casing: "#fbfaf6",
-        halo: "#fbfaf6",
-        accent: "#e1306c",
-        labelBg: "#1c1b18",
-        labelText: "#fbfaf6",
-        compassCircle: "#fbfaf6",
-        compassStroke: "#d8d2c4",
-        compassText: "#8a8479",
-        shadow: "#1b1917",
-      };
+  // 全部走 CSS 变量：主题切换由浏览器重绘完成，组件本身无需重渲染。
+  const tone = {
+    grid: "var(--map-fallback-grid)",
+    contour: "var(--map-fallback-contour)",
+    water: "var(--map-fallback-water)",
+    casing: "var(--map-fallback-casing)",
+    halo: "var(--map-fallback-halo)",
+    accent: "var(--map-fallback-accent)",
+    marker: "var(--map-fallback-marker)",
+    markerText: "var(--map-fallback-marker-text)",
+    firstMarkerText: "var(--map-fallback-first-marker-text)",
+    labelBg: "var(--map-fallback-label-bg)",
+    labelText: "var(--map-fallback-label-text)",
+    compassCircle: "var(--map-fallback-compass-circle)",
+    compassStroke: "var(--map-fallback-compass-stroke)",
+    compassText: "var(--map-fallback-compass-text)",
+    shadow: "var(--map-fallback-shadow)",
+  };
   const W = 800;
   const H = 460;
   const pad = 110;
@@ -422,20 +421,26 @@ function FallbackMap({
       )}
       style={{ background: gradientFor(seed) }}
     >
-      <div className={cn("absolute inset-0", isDark ? "bg-[#151614]/90" : "bg-[#f3eee3]/88")} />
+      <div className="absolute inset-0" style={{ background: "var(--map-fallback-overlay)" }} />
       <svg viewBox={`0 0 ${W} ${H}`} className="relative h-full w-full" role="img" aria-label="路线地图预览">
         <defs>
           <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-            <path d="M 40 0 L 0 0 0 40" fill="none" stroke={tone.grid} strokeWidth="0.7" opacity="0.55" />
+            <path
+              d="M 40 0 L 0 0 0 40"
+              fill="none"
+              style={{ stroke: tone.grid }}
+              strokeWidth="0.7"
+              opacity="0.55"
+            />
           </pattern>
           <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor={tone.shadow} floodOpacity="0.18" />
+            <feDropShadow dx="0" dy="3" stdDeviation="3" style={{ floodColor: tone.shadow }} floodOpacity="0.18" />
           </filter>
         </defs>
         <rect width={W} height={H} fill="url(#grid)" />
 
         {/* 等高线装饰 */}
-        <g fill="none" stroke={tone.contour} strokeWidth="1" opacity="0.4">
+        <g fill="none" style={{ stroke: tone.contour }} strokeWidth="1" opacity="0.4">
           <path d="M-40 380 C 90 300, 120 210, 250 230 S 420 360, 560 300 760 130, 860 190" />
           <path d="M-40 420 C 110 350, 150 260, 280 280 S 440 400, 590 340 780 180, 880 240" />
           <path d="M60 -20 C 40 100, 120 160, 90 260 S 150 410, 250 470" />
@@ -446,7 +451,7 @@ function FallbackMap({
         <path
           d="M-20 330 C 120 300, 170 250, 250 285 S 360 380, 470 350 610 250, 830 300"
           fill="none"
-          stroke={tone.water}
+          style={{ stroke: tone.water }}
           strokeWidth="18"
           strokeLinecap="round"
           opacity="0.35"
@@ -454,11 +459,19 @@ function FallbackMap({
 
         {showRoute && coords.length > 1 && (
           <>
-            <path d={path} fill="none" stroke={tone.casing} strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" opacity="0.9" />
             <path
               d={path}
               fill="none"
-              stroke={tone.accent}
+              style={{ stroke: tone.casing }}
+              strokeWidth="9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity="0.9"
+            />
+            <path
+              d={path}
+              fill="none"
+              style={{ stroke: tone.accent }}
               strokeWidth="4"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -484,13 +497,18 @@ function FallbackMap({
             }}
           >
             <title>{`${c.label || "站点"} · 点击查看详情`}</title>
-            <circle cx={c.x} cy={c.y} r="21" fill={tone.halo} opacity="0.95" />
-            <circle cx={c.x} cy={c.y} r="14" fill={i === 0 ? tone.accent : isDark ? "#3a3831" : "#1b1917"} />
+            <circle cx={c.x} cy={c.y} r="21" style={{ fill: tone.halo }} opacity="0.95" />
+            <circle
+              cx={c.x}
+              cy={c.y}
+              r="14"
+              style={{ fill: i === 0 ? tone.accent : tone.marker }}
+            />
             <text
               x={c.x}
               y={c.y + 4}
               textAnchor="middle"
-              fill={i === 0 && isDark ? "#1c1b18" : "#fffcf6"}
+              style={{ fill: i === 0 ? tone.firstMarkerText : tone.markerText }}
               fontFamily="Inter, sans-serif"
               fontSize="11"
               fontWeight="600"
@@ -505,14 +523,14 @@ function FallbackMap({
                   width="96"
                   height="22"
                   rx="11"
-                  fill={tone.labelBg}
+                  style={{ fill: tone.labelBg }}
                   opacity="0.9"
                 />
                 <text
                   x={Math.min(Math.max(c.x, 56), W - 56)}
                   y={c.y + 42}
                   textAnchor="middle"
-                  fill={tone.labelText}
+                  style={{ fill: tone.labelText }}
                   fontFamily="Inter, PingFang SC, sans-serif"
                   fontSize="10"
                   fontWeight="500"
@@ -526,9 +544,15 @@ function FallbackMap({
 
         {/* 指北针 */}
         <g transform={`translate(${W - 62} 54)`} opacity="0.8">
-          <circle r="24" fill={tone.compassCircle} stroke={tone.compassStroke} />
-          <path d="M0 -14 L5 4 L0 0 L-5 4 Z" fill={tone.accent} />
-          <text y="19" textAnchor="middle" fontSize="8" fill={tone.compassText} fontFamily="Inter, sans-serif">
+          <circle r="24" style={{ fill: tone.compassCircle, stroke: tone.compassStroke }} />
+          <path d="M0 -14 L5 4 L0 0 L-5 4 Z" style={{ fill: tone.accent }} />
+          <text
+            y="19"
+            textAnchor="middle"
+            fontSize="8"
+            style={{ fill: tone.compassText }}
+            fontFamily="Inter, sans-serif"
+          >
             N
           </text>
         </g>
@@ -567,6 +591,12 @@ interface AnyMap {
   destroy: () => void;
   setFitView: (overlays: unknown[]) => void;
   addControl: (control: unknown) => void;
+  setMapStyle: (style: string) => void;
+}
+
+interface AmapPolyline {
+  setMap: (m: unknown) => void;
+  setOptions: (opts: { strokeColor: string }) => void;
 }
 
 interface AmapNamespace {
@@ -575,6 +605,6 @@ interface AmapNamespace {
     setMap: (m: unknown) => void;
     on: (event: string, handler: () => void) => void;
   };
-  Polyline: new (opts: Record<string, unknown>) => { setMap: (m: unknown) => void };
+  Polyline: new (opts: Record<string, unknown>) => AmapPolyline;
   Scale: new () => unknown;
 }

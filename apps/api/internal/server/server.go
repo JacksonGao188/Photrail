@@ -74,11 +74,13 @@ func (s *Server) routes() {
 	api.PATCH("/users/me", s.authRequired, s.updateProfile)
 	api.GET("/me/stats", s.authRequired, s.myStats)
 	api.GET("/users/:username", s.authOptional, s.getProfile)
+	api.GET("/users/:username/footprints", s.authOptional, s.getFootprints)
 	api.POST("/users/:username/follow", s.authRequired, s.toggleFollow)
 	api.GET("/users/:username/followers", s.authOptional, s.listFollowers)
 	api.GET("/users/:username/following", s.authOptional, s.listFollowing)
 
 	api.GET("/cities", s.listCities)
+	api.GET("/regions", s.listRegions)
 	api.GET("/pois", s.listPOIs)
 	api.GET("/pois/:id", s.getPOI)
 	api.GET("/search", s.search)

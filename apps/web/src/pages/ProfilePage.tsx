@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BadgeCheck,
   Bookmark,
   CalendarDays,
   ChevronRight,
+  Footprints,
   Grid3X3,
+  Loader2,
   MapPin,
   Settings2,
   Sparkles,
@@ -25,6 +27,7 @@ import { Watermark } from "@/components/Watermark";
 import { SmartImage } from "@/components/SmartImage";
 import { useToast } from "@/components/Toast";
 import { cn, filterClass, formatDate, gradientFor } from "@/lib/utils";
+import { useInfiniteScroll } from "@/lib/useInfiniteScroll";
 import * as api from "@/api";
 
 type Tab = "posts" | "guides" | "saved";
@@ -47,9 +50,12 @@ export function ProfilePage() {
     queryFn: () => api.fetchUser(username),
     enabled: Boolean(username),
   });
-  const posts = useQuery({
+  const posts = useInfiniteQuery({
     queryKey: ["user-posts", username],
-    queryFn: () => api.fetchPosts({ username, limit: 30 }),
+    queryFn: ({ pageParam }) =>
+      api.fetchPosts({ username, cursor: pageParam, limit: 30 }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor || undefined,
     enabled: Boolean(username),
   });
   const guides = useQuery({
@@ -57,11 +63,26 @@ export function ProfilePage() {
     queryFn: () => api.fetchGuides({ username, limit: 20 }),
     enabled: Boolean(username),
   });
-  const saved = useQuery({
+  const saved = useInfiniteQuery({
     queryKey: ["saved-posts", username],
-    queryFn: () => api.fetchPosts({ feed: "saved", limit: 30 }),
+    queryFn: ({ pageParam }) =>
+      api.fetchPosts({ feed: "saved", cursor: pageParam, limit: 30 }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor || undefined,
     enabled: isMe && tab === "saved",
   });
+
+  // 旅记 / 收藏都是游标分页：滚动到底部自动加载下一页。
+  const activePosts = tab === "saved" ? saved : posts;
+  const sentinelRef = useInfiniteScroll(
+    () => void activePosts.fetchNextPage(),
+    {
+      enabled:
+        (tab === "posts" || tab === "saved") &&
+        activePosts.hasNextPage &&
+        !activePosts.isFetchingNextPage,
+    },
+  );
 
   const follow = useMutation({
     mutationFn: () => api.toggleFollow(username),
@@ -160,8 +181,14 @@ export function ProfilePage() {
   const counts = p.counts;
   // 本人始终可以查看；他人只有在开启了「公开粉丝与关注列表」后才可点开。
   const canViewFollowLists = isMe || Boolean(p.followListsPublic);
-  const list = tab === "posts" ? posts.data?.items ?? [] : tab === "saved" ? saved.data?.items ?? [] : [];
-  const watermarkPreview = posts.data?.items
+  const list =
+    tab === "posts"
+      ? (posts.data?.pages.flatMap((page) => page.items) ?? [])
+      : tab === "saved"
+        ? (saved.data?.pages.flatMap((page) => page.items) ?? [])
+        : [];
+  const watermarkPreview = posts.data?.pages
+    .flatMap((page) => page.items)
     .flatMap((post) => post.media ?? [])
     .find((media) => media.kind === "image");
 
@@ -195,26 +222,36 @@ export function ProfilePage() {
                   <Link to="/create" className="btn-primary btn-sm">
                     发布
                   </Link>
+                  <Link to="/footprints" className="btn-outline btn-sm">
+                    <Footprints size={13} /> 我的足迹
+                  </Link>
                 </>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!me) {
-                      toast("登录后才能关注", "info");
-                      return;
-                    }
-                    follow.mutate();
-                  }}
-                  disabled={follow.isPending}
-                  className={cn(
-                    follow.isPending && "opacity-60",
-                    p.isFollowing ? "btn-outline btn-sm" : "btn-primary btn-sm",
+                <>
+                  {p.footprintsPublic && (
+                    <Link to={`/u/${p.username}/footprints`} className="btn-outline btn-sm">
+                      <Footprints size={13} /> 足迹
+                    </Link>
                   )}
-                >
-                  {p.isFollowing ? <UserCheck size={13} /> : <UserPlus size={13} />}
-                  {p.isFollowing ? "已关注" : "关注"}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!me) {
+                        toast("登录后才能关注", "info");
+                        return;
+                      }
+                      follow.mutate();
+                    }}
+                    disabled={follow.isPending}
+                    className={cn(
+                      follow.isPending && "opacity-60",
+                      p.isFollowing ? "btn-outline btn-sm" : "btn-primary btn-sm",
+                    )}
+                  >
+                    {p.isFollowing ? <UserCheck size={13} /> : <UserPlus size={13} />}
+                    {p.isFollowing ? "已关注" : "关注"}
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -223,6 +260,7 @@ export function ProfilePage() {
             {[
               { label: "旅记", value: counts?.posts ?? 0 },
               { label: "攻略", value: counts?.guides ?? 0 },
+              { label: "足迹", value: counts?.footprints ?? 0 },
               { label: "粉丝", value: counts?.followers ?? 0, list: "followers" as const },
               { label: "关注", value: counts?.following ?? 0, list: "following" as const },
             ].map((s) =>
@@ -417,12 +455,26 @@ export function ProfilePage() {
             ))}
           </div>
         ) : list.length > 0 ? (
-          <PostGrid
-            posts={list}
-            manageable={isMe && tab === "posts"}
-            onEdit={setEditingPost}
-            onDelete={confirmDelete}
-          />
+          <>
+            <PostGrid posts={list} />
+            {/* 滚动哨兵：进入视口即加载下一页 */}
+            <div ref={sentinelRef} aria-hidden className="h-px w-full" />
+            <div
+              role="status"
+              className="flex items-center justify-center gap-1.5 pb-2 pt-6 text-[11px] text-stone"
+            >
+              {activePosts.isFetchingNextPage ? (
+                <>
+                  <Loader2 size={12} className="animate-spin" />
+                  正在加载更多…
+                </>
+              ) : activePosts.hasNextPage ? (
+                <>继续下滑加载更多</>
+              ) : (
+                <>已经到底啦 · 共 {list.length} 篇</>
+              )}
+            </div>
+          </>
         ) : (
           <Empty
             text={tab === "saved" ? "收藏夹还是空的" : isMe ? "还没有发布旅记" : "TA 还没有公开旅记"}

@@ -6,6 +6,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -142,6 +143,9 @@ func Run(ctx context.Context, st *store.Store, cfg config.Config, storage media.
 	if err := seedPOIs(ctx, st); err != nil {
 		return fmt.Errorf("seed pois: %w", err)
 	}
+	if err := seedPOIGeo(ctx, st); err != nil {
+		return fmt.Errorf("seed poi geo: %w", err)
+	}
 
 	users, err := seedUsers(ctx, st)
 	if err != nil {
@@ -156,6 +160,11 @@ func Run(ctx context.Context, st *store.Store, cfg config.Config, storage media.
 		if err := seedPosts(ctx, st, users); err != nil {
 			return fmt.Errorf("seed posts: %w", err)
 		}
+	}
+
+	// 每个景点至少一条动态：老环境里已有部分景点没有动态，重启时按缺口补齐。
+	if err := seedPostsForPOIs(ctx, st); err != nil {
+		return fmt.Errorf("seed poi posts: %w", err)
 	}
 
 	if err := seedSocial(ctx, st, users); err != nil {
@@ -275,26 +284,84 @@ func mirrorOne(ctx context.Context, srcURL string, storage media.Storage) (strin
 }
 
 func seedPOIs(ctx context.Context, st *store.Store) error {
-	var count int
-	if err := st.Pool.QueryRow(ctx, `SELECT count(*) FROM pois`).Scan(&count); err != nil {
-		return err
-	}
-	if count > 0 {
-		return nil
-	}
+	// 逐条补齐而不是「表为空才写」：老测试环境已有中国景点，
+	// 新增的海外景点也能在重启后自动落库，同时不会重复插入。
+	inserted := 0
 	for _, p := range poiSeeds {
 		cover := fmt.Sprintf("https://picsum.photos/seed/trailog-%s/1200/1500", p.Slug)
-		_, err := st.Pool.Exec(ctx, `
+		tag, err := st.Pool.Exec(ctx, `
 			INSERT INTO pois (id, name, city, district, category, lat, lng, description, cover_url,
 			                  rating, ticket_price, opening_hours, best_season, tags)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+			SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
+			WHERE NOT EXISTS (SELECT 1 FROM pois WHERE name=$2 AND city=$3)`,
 			uuid.NewString(), p.Name, p.City, p.District, p.Category, p.Lat, p.Lng, p.Description, cover,
 			p.Rating, p.TicketPrice, p.OpeningHours, p.BestSeason, p.Tags)
 		if err != nil {
 			return err
 		}
+		inserted += int(tag.RowsAffected())
 	}
-	log.Printf("[seed] 已写入 %d 个景点", len(poiSeeds))
+
+	// 世界景点直接带上国家 / 省份，省去 cityRegions 的维护成本。
+	for _, p := range worldPOIs {
+		cover := fmt.Sprintf("https://picsum.photos/seed/trailog-%s/1200/1500", p.Slug)
+		rating := 4.5 + float64(len([]rune(p.Name))%5)/10
+		tag, err := st.Pool.Exec(ctx, `
+			INSERT INTO pois (id, name, city, district, category, lat, lng, description, cover_url,
+			                  rating, ticket_price, opening_hours, best_season, tags, country, province)
+			SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16
+			WHERE NOT EXISTS (SELECT 1 FROM pois WHERE name=$2 AND city=$3)`,
+			uuid.NewString(), p.Name, p.City, "", p.Category, p.Lat, p.Lng, p.Desc, cover,
+			rating, "以现场为准", "全天开放", "四季皆宜", p.Tags, p.Country, p.Province)
+		if err != nil {
+			return err
+		}
+		inserted += int(tag.RowsAffected())
+	}
+
+	if inserted > 0 {
+		log.Printf("[seed] 已写入 %d 个景点", inserted)
+	}
+	return nil
+}
+
+// seedPOIGeo 按城市补齐景点的国家 / 省份；逐条比对而不是整表重写，
+// 老环境重启后会自动迁移已有景点的层级数据。
+func seedPOIGeo(ctx context.Context, st *store.Store) error {
+	updated := 0
+	for city, region := range cityRegions {
+		tag, err := st.Pool.Exec(ctx, `
+			UPDATE pois SET country=$1, province=$2
+			WHERE city=$3 AND (country<>$1 OR province<>$2)
+			  AND (country='' OR country=$1)`,
+			region.Country, region.Province, city)
+		if err != nil {
+			return err
+		}
+		updated += int(tag.RowsAffected())
+	}
+
+	// 同名同城的老景点可能早于世界景点种子存在，只补空值，避免覆盖人工修正。
+	var missing int
+	if err := st.Pool.QueryRow(ctx, `SELECT count(*) FROM pois WHERE country=''`).Scan(&missing); err != nil {
+		return err
+	}
+	if missing > 0 {
+		for _, p := range worldPOIs {
+			tag, err := st.Pool.Exec(ctx, `
+				UPDATE pois SET country=$1, province=$2
+				WHERE name=$3 AND city=$4 AND country=''`,
+				p.Country, p.Province, p.Name, p.City)
+			if err != nil {
+				return err
+			}
+			updated += int(tag.RowsAffected())
+		}
+	}
+
+	if updated > 0 {
+		log.Printf("[seed] 已更新 %d 个景点的国家/省份", updated)
+	}
 	return nil
 }
 
@@ -407,6 +474,195 @@ func seedPosts(ctx context.Context, st *store.Store, users map[string]*model.Use
 		log.Printf("[seed] 动态「%s」", post.Title)
 	}
 	return nil
+}
+
+// poiPostSource 是补齐动态时用到的景点字段。
+type poiPostSource struct {
+	ID          string
+	Name        string
+	City        string
+	Country     string
+	Province    string
+	Category    string
+	Description string
+	CoverURL    string
+	Lat         float64
+	Lng         float64
+	Tags        []string
+}
+
+// seedPostsForPOIs 为每个还没有动态的景点补一条图文动态，作者在现有真实账号间轮转。
+// 只处理 poi_id 没有对应动态的景点，因此重复启动不会重复生成。
+func seedPostsForPOIs(ctx context.Context, st *store.Store) error {
+	var authorIDs []string
+	rows, err := st.Pool.Query(ctx, `
+		SELECT id FROM users
+		WHERE email NOT LIKE '%@test.local'
+		ORDER BY created_at, id`)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		authorIDs = append(authorIDs, id)
+	}
+	rows.Close()
+	if len(authorIDs) == 0 {
+		return nil
+	}
+
+	rows, err = st.Pool.Query(ctx, `
+		SELECT p.id, p.name, p.city, p.country, p.province, p.category, p.description,
+		       p.cover_url, p.lat, p.lng, p.tags
+		FROM pois p
+		LEFT JOIN posts po ON po.poi_id = p.id
+		WHERE po.id IS NULL
+		ORDER BY p.country, p.province, p.city, p.name`)
+	if err != nil {
+		return err
+	}
+	var pending []poiPostSource
+	for rows.Next() {
+		var p poiPostSource
+		if err := rows.Scan(&p.ID, &p.Name, &p.City, &p.Country, &p.Province, &p.Category,
+			&p.Description, &p.CoverURL, &p.Lat, &p.Lng, &p.Tags); err != nil {
+			rows.Close()
+			return err
+		}
+		pending = append(pending, p)
+	}
+	rows.Close()
+
+	companions := []string{"独自", "和朋友", "和家人", "和伴侣"}
+	created := 0
+	for i, p := range pending {
+		userID := authorIDs[i%len(authorIDs)]
+		title, content := generatedPostCopy(p, i)
+		lat, lng := p.Lat, p.Lng
+
+		media := make([]model.Media, 0, 1)
+		if p.CoverURL != "" {
+			media = append(media, model.Media{
+				Kind:   "image",
+				URL:    p.CoverURL,
+				Width:  1200,
+				Height: 1500,
+				Filter: "fade",
+				Exif: map[string]any{
+					"camera": "Fujifilm X-T5", "aperture": "f/2.8", "iso": "200",
+					"shutter": "1/500", "focalLength": "35", "width": 1200, "height": 1500,
+				},
+			})
+		}
+
+		// 错开到过去约一年内，避免上千条动态挤在启动那一刻。
+		hours := (i*17 + len([]rune(p.Name))*5) % (24 * 300)
+		travelTime := time.Now().Add(-time.Duration(hours) * time.Hour)
+
+		post, err := st.CreatePost(ctx, store.CreatePostInput{
+			UserID:       userID,
+			Type:         "photo",
+			Title:        title,
+			Content:      content,
+			City:         p.City,
+			LocationName: p.Name,
+			Lat:          &lat,
+			Lng:          &lng,
+			POIID:        p.ID,
+			Metadata: map[string]any{
+				"poiName":    p.Name,
+				"country":    p.Country,
+				"province":   p.Province,
+				"travelDate": travelTime.Format("2006-01-02"),
+				"companion":  companions[i%len(companions)],
+			},
+			Tags:       generatedPostTags(p),
+			Visibility: "public",
+			Media:      media,
+		})
+		if err != nil {
+			return err
+		}
+		if _, err := st.Pool.Exec(ctx, `
+			UPDATE posts
+			SET created_at = now() - make_interval(hours => $1::int),
+			    updated_at = now() - make_interval(hours => $1::int)
+			WHERE id=$2`, hours, post.ID); err != nil {
+			return err
+		}
+		created++
+	}
+
+	if created > 0 {
+		log.Printf("[seed] 为 %d 个景点补齐动态", created)
+	}
+	return nil
+}
+
+func generatedPostCopy(p poiPostSource, i int) (string, string) {
+	titles := []string{
+		"%s，比想象中更值得",
+		"在%s待了一个下午",
+		"%s的清晨与黄昏",
+		"%s：这次旅行最意外的一站",
+		"关于%s的一点点记录",
+		"%s，慢慢走就好",
+	}
+	title := fmt.Sprintf(titles[i%len(titles)], p.Name)
+
+	var b strings.Builder
+	if p.Description != "" {
+		b.WriteString(p.Description)
+		b.WriteString("\n\n")
+	}
+	switch i % 5 {
+	case 0:
+		fmt.Fprintf(&b, "从%s市区过去不算麻烦，适合安排半天到一天。%s周边步行就能逛完，不用急着赶下一站。", p.City, p.Name)
+	case 1:
+		fmt.Fprintf(&b, "建议早一点到，人少、光线也更柔和。%s这一带值得慢慢走，拍到的和眼睛看到的都不太一样。", p.Name)
+	case 2:
+		fmt.Fprintf(&b, "留到傍晚再走会更好。%s的日落和白天完全是两种气质，适合多带一块电池。", p.Name)
+	case 3:
+		fmt.Fprintf(&b, "门票和开放时间以现场为准，旺季最好提前查一下。%s附近吃饭不算难找，走累了随时能坐下来。", p.Name)
+	case 4:
+		fmt.Fprintf(&b, "没有做太多攻略，反而是这次最喜欢的一段。%s给人的第一印象很安静，待久了才看到细节。", p.Name)
+	}
+
+	if p.Country != "" {
+		b.WriteString("\n\n")
+		region := p.Country
+		if p.Province != "" {
+			region += " · " + p.Province
+		}
+		fmt.Fprintf(&b, "地点：%s，%s。", region, p.City)
+	}
+	return title, b.String()
+}
+
+func generatedPostTags(p poiPostSource) []string {
+	seen := map[string]bool{}
+	tags := make([]string, 0, 6)
+	add := func(s string) {
+		s = strings.TrimSpace(s)
+		if s == "" || seen[s] || len(tags) >= 6 {
+			return
+		}
+		seen[s] = true
+		tags = append(tags, s)
+	}
+	for _, t := range p.Tags {
+		if len(tags) >= 4 {
+			break
+		}
+		add(t)
+	}
+	add(p.City)
+	add(p.Country)
+	return tags
 }
 
 func seedSocial(ctx context.Context, st *store.Store, users map[string]*model.User) error {

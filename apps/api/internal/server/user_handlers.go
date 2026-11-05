@@ -38,6 +38,7 @@ type updateProfileRequest struct {
 	WatermarkTemplate *string `json:"watermarkTemplate"`
 	WatermarkEnabled  *bool   `json:"watermarkEnabled"`
 	FollowListsPublic *bool   `json:"followListsPublic"`
+	FootprintsPublic  *bool   `json:"footprintsPublic"`
 }
 
 func (s *Server) updateProfile(c *gin.Context) {
@@ -79,6 +80,7 @@ func (s *Server) updateProfile(c *gin.Context) {
 		WatermarkTemplate: req.WatermarkTemplate,
 		WatermarkEnabled:  req.WatermarkEnabled,
 		FollowListsPublic: req.FollowListsPublic,
+		FootprintsPublic:  req.FootprintsPublic,
 	})
 	if err != nil || user == nil {
 		fail(c, http.StatusInternalServerError, "internal", "更新资料失败")
@@ -137,6 +139,38 @@ func (s *Server) listFollows(c *gin.Context, following bool) {
 		items = append(items, publicUser(&users[i]))
 	}
 	ok(c, gin.H{"items": items})
+}
+
+// getFootprints 返回用户的公开足迹地图。本人始终可以查看（含私人手记），
+// 其他人只有在用户开启「公开我的足迹」后才能访问。
+func (s *Server) getFootprints(c *gin.Context) {
+	user, err := s.store.GetUserByUsername(c.Request.Context(), c.Param("username"))
+	if err != nil {
+		fail(c, http.StatusInternalServerError, "internal", "获取用户失败")
+		return
+	}
+	if user == nil {
+		fail(c, http.StatusNotFound, "not_found", "用户不存在")
+		return
+	}
+	isOwner := currentUserID(c) == user.ID
+	if !isOwner && !user.FootprintsPublic {
+		fail(c, http.StatusForbidden, "footprints_private", "对方没有公开足迹地图")
+		return
+	}
+
+	items, stats, err := s.store.ListFootprints(c.Request.Context(), user.ID, isOwner)
+	if err != nil {
+		fail(c, http.StatusInternalServerError, "internal", "获取足迹失败")
+		return
+	}
+	ok(c, gin.H{
+		"user":             publicUser(user),
+		"isOwner":          isOwner,
+		"footprintsPublic": user.FootprintsPublic,
+		"stats":            stats,
+		"items":            items,
+	})
 }
 
 func (s *Server) myStats(c *gin.Context) {

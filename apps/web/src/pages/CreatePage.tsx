@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Film, Globe2, Loader2, Lock, MapPin, PenLine, Sparkles, Tag } from "lucide-react";
-import { CITY_OPTIONS } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { CoverTemplatePicker } from "@/components/CoverTemplate";
 import { PhotoEditor } from "@/components/PhotoEditor";
@@ -42,6 +41,8 @@ export function CreatePage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [country, setCountry] = useState("");
+  const [province, setProvince] = useState("");
   const [city, setCity] = useState(initialCity || "杭州");
   const [locationName, setLocationName] = useState("");
   const [poiId, setPoiId] = useState(initialPoi);
@@ -56,10 +57,66 @@ export function CreatePage() {
   itemsRef.current = items;
 
   const pois = useQuery({
-    queryKey: ["pois", city, "create"],
-    queryFn: () => api.fetchPOIs({ city, limit: 30 }),
+    queryKey: ["pois", country, province, city, "create"],
+    queryFn: () => api.fetchPOIs({ country, province, city, limit: 30 }),
     enabled: Boolean(city) && mode !== "text",
   });
+
+  // 国家 → 省/州 → 城市 三级树由后端按景点数聚合，发布页据此做级联选择。
+  const regions = useQuery({
+    queryKey: ["regions"],
+    queryFn: api.fetchRegions,
+    enabled: mode !== "text",
+  });
+
+  const selectedCountry = useMemo(
+    () => regions.data?.items.find((r) => r.name === country) ?? null,
+    [regions.data, country],
+  );
+  const provinceOptions = selectedCountry?.provinces ?? [];
+  const selectedProvince = provinceOptions.find((p) => p.name === province) ?? null;
+  const cityOptions = selectedProvince?.cities ?? [];
+
+  // 城市可能来自 URL 或关联景点，而级联选择需要国家/省份；
+  // 归属明确时自动补齐上级，找不到归属的旧城市保持原值。
+  useEffect(() => {
+    const items = regions.data?.items;
+    if (!items || !city) return;
+    const current = items.find((r) => r.name === country);
+    if (current?.provinces.some((p) => p.name === province && p.cities.some((x) => x.name === city))) {
+      return;
+    }
+    for (const r of items) {
+      for (const p of r.provinces) {
+        if (p.cities.some((x) => x.name === city)) {
+          setCountry(r.name);
+          setProvince(p.name);
+          return;
+        }
+      }
+    }
+  }, [regions.data, country, province, city]);
+
+  function chooseCountry(name: string) {
+    setCountry(name);
+    setProvince("");
+    setCity("");
+    setPoiId("");
+    setLocationName("");
+  }
+
+  function chooseProvince(name: string) {
+    setProvince(name);
+    setCity("");
+    setPoiId("");
+    setLocationName("");
+  }
+
+  function chooseCity(name: string) {
+    setCity(name);
+    setPoiId("");
+    setLocationName("");
+  }
 
   useEffect(() => {
     const poi = pois.data?.items.find((p) => p.id === initialPoi);
@@ -178,6 +235,10 @@ export function CreatePage() {
     }
     if (mode !== "text" && items.length === 0) {
       toast("请先选择照片或视频", "error");
+      return;
+    }
+    if (mode !== "text" && !city) {
+      toast("请选择国家、省份和城市", "error");
       return;
     }
     if (!text && !heading) {
@@ -406,23 +467,57 @@ export function CreatePage() {
 
           {mode !== "text" && (
             <>
-              <label className="label mt-4" htmlFor="post-city">城市</label>
-              <div className="grid grid-cols-3 gap-2">
-                {CITY_OPTIONS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => {
-                      setCity(c);
-                      setPoiId("");
-                      setLocationName("");
-                    }}
-                    className={cn("chip justify-center", city === c && "chip-active")}
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <div>
+                  <label className="label" htmlFor="post-country">国家 / 地区</label>
+                  <select
+                    id="post-country"
+                    value={country}
+                    onChange={(e) => chooseCountry(e.target.value)}
+                    className="field"
                   >
-                    {c}
-                  </button>
-                ))}
+                    <option value="">请选择</option>
+                    {(regions.data?.items ?? []).map((r) => (
+                      <option key={r.name} value={r.name}>
+                        {r.name}（{r.poiCount}）
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="label" htmlFor="post-province">省份 / 州</label>
+                  <select
+                    id="post-province"
+                    value={province}
+                    onChange={(e) => chooseProvince(e.target.value)}
+                    className="field"
+                    disabled={!country}
+                  >
+                    <option value="">{country ? "请选择" : "先选国家"}</option>
+                    {provinceOptions.map((p) => (
+                      <option key={p.name} value={p.name}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
+
+              <label className="label mt-4" htmlFor="post-city-select">城市</label>
+              <select
+                id="post-city-select"
+                value={city}
+                onChange={(e) => chooseCity(e.target.value)}
+                className="field"
+                disabled={!province}
+              >
+                <option value="">{province ? "请选择城市" : "先选省份 / 州"}</option>
+                {cityOptions.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.name}（{c.poiCount} 个景点）
+                  </option>
+                ))}
+              </select>
 
               <label className="label mt-5" htmlFor="post-poi">关联景点（可选）</label>
               <select
@@ -433,16 +528,33 @@ export function CreatePage() {
                   setPoiId(id);
                   const poi = pois.data?.items.find((p) => p.id === id);
                   setLocationName(poi?.name ?? "");
+                  // 选景点时同步城市，避免景点和国家/城市对不上。
+                  if (poi && poi.city !== city) setCity(poi.city);
                 }}
                 className="field"
+                disabled={!city}
               >
-                <option value="">不关联具体景点</option>
+                <option value="">{city ? "不关联具体景点" : "请先选择城市"}</option>
                 {(pois.data?.items ?? []).map((poi) => (
                   <option key={poi.id} value={poi.id}>
                     {poi.name} · {poi.district}
                   </option>
                 ))}
               </select>
+
+              <p className="mt-1.5 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-stone">
+                <MapPin size={12} className="mt-0.5 shrink-0 text-coral" />
+                {selectedPoi ? (
+                  <span>
+                    发布后会在地图上点亮「{selectedPoi.name}」的足迹。
+                    <Link to="/footprints" className="ml-1 font-medium text-coral hover:underline">
+                      看看我的足迹
+                    </Link>
+                  </span>
+                ) : (
+                  "关联景点后，这篇旅记会自动点亮「我的足迹」世界地图。只填地点描述不会生成坐标。"
+                )}
+              </p>
 
               <label className="label mt-5" htmlFor="post-location">地点描述</label>
               <div className="relative">

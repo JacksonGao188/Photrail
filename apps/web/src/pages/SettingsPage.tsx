@@ -30,6 +30,7 @@ export function SettingsPage() {
   const [template, setTemplate] = useState("classic");
   const [enabled, setEnabled] = useState(true);
   const [followListsPublic, setFollowListsPublic] = useState(false);
+  const [footprintsPublic, setFootprintsPublic] = useState(false);
   const [initialized, setInitialized] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
@@ -42,6 +43,7 @@ export function SettingsPage() {
     setTemplate(user.watermarkTemplate);
     setEnabled(user.watermarkEnabled);
     setFollowListsPublic(Boolean(user.followListsPublic));
+    setFootprintsPublic(Boolean(user.footprintsPublic));
     setInitialized(true);
   }, [user, initialized]);
 
@@ -55,6 +57,7 @@ export function SettingsPage() {
         watermarkTemplate: template,
         watermarkEnabled: enabled,
         followListsPublic,
+        footprintsPublic,
       }),
     onSuccess: (res) => {
       setUser(res.user as Me);
@@ -64,6 +67,7 @@ export function SettingsPage() {
       void queryClient.invalidateQueries({ queryKey: ["posts"] });
       void queryClient.invalidateQueries({ queryKey: ["guides"] });
       void queryClient.invalidateQueries({ queryKey: ["routes"] });
+      void queryClient.invalidateQueries({ queryKey: ["footprints", res.user.username] });
       toast("资料与水印设置已保存");
     },
     onError: (err) => toast(err instanceof Error ? err.message : "保存失败", "error"),
@@ -310,6 +314,28 @@ export function SettingsPage() {
                     checked={followListsPublic}
                     onChange={(e) => setFollowListsPublic(e.target.checked)}
                     aria-label="公开粉丝与关注列表"
+                    className="peer sr-only"
+                  />
+                  <span className="block h-6 w-10 rounded-full bg-line transition peer-checked:bg-pine" />
+                  <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-4" />
+                </span>
+              </label>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-ink-soft">公开我的足迹</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-stone">
+                  开启后，其他旅行者可以从你的主页打开「我的足迹」世界地图，查看你点亮过的坐标；仅自己可见的旅记不会出现。
+                </p>
+              </div>
+              <label className="flex cursor-pointer items-center gap-2.5 text-xs text-stone">
+                <span className="relative">
+                  <input
+                    type="checkbox"
+                    checked={footprintsPublic}
+                    onChange={(e) => setFootprintsPublic(e.target.checked)}
+                    aria-label="公开我的足迹"
                     className="peer sr-only"
                   />
                   <span className="block h-6 w-10 rounded-full bg-line transition peer-checked:bg-pine" />

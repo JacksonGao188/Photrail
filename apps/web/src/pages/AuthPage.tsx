@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Compass, Loader2, Mail, Lock, UserRound, Sparkles } from "lucide-react";
+import { ArrowRight, Footprints, Loader2, Mail, Lock, UserRound, Sparkles } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
 import { SmartImage } from "@/components/SmartImage";
 import { useToast } from "@/components/Toast";
@@ -93,7 +93,7 @@ export function AuthPage() {
         <div className="rounded-lg border border-line bg-paper px-6 py-8 sm:px-8">
           <div className="flex flex-col items-center text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink text-paper">
-              <Compass size={27} strokeWidth={1.8} />
+              <Footprints size={27} strokeWidth={1.8} />
             </span>
             <p className="display mt-3 text-[28px] font-semibold tracking-tight">行迹</p>
             <p className="mt-1 text-[12px] leading-relaxed text-stone">

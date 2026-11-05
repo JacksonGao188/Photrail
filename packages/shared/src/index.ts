@@ -41,6 +41,8 @@ export interface PublicUser {
   watermarkTemplate: string;
   watermarkEnabled: boolean;
   followListsPublic?: boolean;
+  /** 是否允许其他旅行者查看自己的足迹地图 */
+  footprintsPublic?: boolean;
   createdAt: string;
   counts?: UserCounts;
   isFollowing?: boolean;
@@ -56,11 +58,49 @@ export interface UserCounts {
   following: number;
   likesReceived: number;
   guides: number;
+  /** 带定位的公开旅记数量，也就是足迹地图上的打卡数 */
+  footprints: number;
+}
+
+/** 足迹地图上的一个光点；点开后再按 id 拉取完整旅记。 */
+export interface FootprintPoint {
+  id: string;
+  type: PostType;
+  title: string;
+  city: string;
+  locationName: string;
+  lat: number;
+  lng: number;
+  visibility: Visibility;
+  coverUrl: string;
+  mediaKind: "image" | "video" | "";
+  likeCount: number;
+  commentCount: number;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface FootprintStats {
+  posts: number;
+  cities: number;
+  places: number;
+  firstAt: string | null;
+  lastAt: string | null;
+}
+
+export interface FootprintsResponse {
+  user: PublicUser;
+  isOwner: boolean;
+  footprintsPublic: boolean;
+  stats: FootprintStats;
+  items: FootprintPoint[];
 }
 
 export interface POI {
   id: string;
   name: string;
+  country: string;
+  province: string;
   city: string;
   district: string;
   category: string;
@@ -271,6 +311,24 @@ export interface CitySummary {
   poiCount: number;
   postCount: number;
   coverUrl: string;
+}
+
+/** 景点选择器的地理树：国家 → 省/州 → 城市。 */
+export interface RegionCity {
+  name: string;
+  poiCount: number;
+}
+
+export interface RegionProvince {
+  name: string;
+  poiCount: number;
+  cities: RegionCity[];
+}
+
+export interface RegionCountry {
+  name: string;
+  poiCount: number;
+  provinces: RegionProvince[];
 }
 
 export interface WatermarkTemplate {

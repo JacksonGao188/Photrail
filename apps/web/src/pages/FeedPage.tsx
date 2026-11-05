@@ -14,6 +14,7 @@ import { Avatar } from "@/components/Avatar";
 import { PostCard } from "@/components/PostCard";
 import { SmartImage } from "@/components/SmartImage";
 import { cn } from "@/lib/utils";
+import { useInfiniteScroll } from "@/lib/useInfiniteScroll";
 import { useWheelScroll } from "@/lib/useWheelScroll";
 import * as api from "@/api";
 
@@ -66,6 +67,12 @@ export function FeedPage() {
 
   const items = posts.data?.pages.flatMap((p) => p.items) ?? [];
   const cityItems = cities.data?.items ?? [];
+
+  // 滚动到列表底部自动加载下一页，不用再点按钮。
+  const sentinelRef = useInfiniteScroll(
+    () => void posts.fetchNextPage(),
+    { enabled: posts.hasNextPage && !posts.isFetchingNextPage },
+  );
 
   return (
     <div className="mx-auto w-full max-w-[935px] lg:pt-6">
@@ -192,18 +199,26 @@ export function FeedPage() {
             </div>
           )}
 
-          {posts.hasNextPage && (
-            <div className="flex justify-center px-4 pt-6">
-              <button
-                type="button"
-                onClick={() => void posts.fetchNextPage()}
-                disabled={posts.isFetchingNextPage}
-                className="flex items-center gap-2 text-[12px] font-semibold text-coral transition hover:opacity-70 disabled:opacity-50"
+          {items.length > 0 && (
+            <>
+              {/* 滚动哨兵：进入视口即加载下一页 */}
+              <div ref={sentinelRef} aria-hidden className="h-px w-full" />
+              <div
+                role="status"
+                className="flex items-center justify-center gap-1.5 px-4 pb-2 pt-6 text-[12px] text-stone"
               >
-                {posts.isFetchingNextPage && <Loader2 size={13} className="animate-spin" />}
-                {posts.isFetchingNextPage ? "加载中…" : "继续翻阅"}
-              </button>
-            </div>
+                {posts.isFetchingNextPage ? (
+                  <>
+                    <Loader2 size={13} className="animate-spin" />
+                    正在加载更多…
+                  </>
+                ) : posts.hasNextPage ? (
+                  <>继续下滑加载更多</>
+                ) : (
+                  <>已经到底啦 · 共 {items.length} 篇旅记</>
+                )}
+              </div>
+            </>
           )}
         </div>
 

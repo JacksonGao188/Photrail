@@ -139,13 +139,14 @@ func (s *Store) attachPOIs(ctx context.Context, posts []model.Post, idsByPost ma
 	defer rows.Close()
 	poiMap := map[string]*model.POI{}
 	for rows.Next() {
-		var p model.POI
-		if err := rows.Scan(&p.ID, &p.Name, &p.City, &p.District, &p.Category, &p.Lat, &p.Lng,
-			&p.Description, &p.CoverURL, &p.Rating, &p.TicketPrice, &p.OpeningHours, &p.BestSeason, &p.Tags); err != nil {
+		// 复用 scanPOI，避免 poiColumns 增删字段时这里的手写 Scan 漏改。
+		p, err := scanPOI(rows)
+		if err != nil {
 			return err
 		}
-		cp := p
-		poiMap[p.ID] = &cp
+		if p != nil {
+			poiMap[p.ID] = p
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return err

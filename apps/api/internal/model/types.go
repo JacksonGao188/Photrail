@@ -14,6 +14,7 @@ type User struct {
 	WatermarkTemplate string    `json:"watermarkTemplate"`
 	WatermarkEnabled  bool      `json:"watermarkEnabled"`
 	FollowListsPublic bool      `json:"followListsPublic"`
+	FootprintsPublic  bool      `json:"footprintsPublic"`
 	CreatedAt         time.Time `json:"createdAt"`
 	Counts            *Counts   `json:"counts,omitempty"`
 	IsFollowing       bool      `json:"isFollowing,omitempty"`
@@ -25,11 +26,41 @@ type Counts struct {
 	Following     int `json:"following"`
 	LikesReceived int `json:"likesReceived"`
 	Guides        int `json:"guides"`
+	Footprints    int `json:"footprints"`
+}
+
+// Footprint 是足迹地图上的一个光点。只保留地图与时间线需要的字段，
+// 点开光点后再按 id 拉取完整动态，避免一次返回几百篇动态的全部媒体与正文。
+type Footprint struct {
+	ID           string         `json:"id"`
+	Type         string         `json:"type"`
+	Title        string         `json:"title"`
+	City         string         `json:"city"`
+	LocationName string         `json:"locationName"`
+	Lat          float64        `json:"lat"`
+	Lng          float64        `json:"lng"`
+	Visibility   string         `json:"visibility"`
+	CoverURL     string         `json:"coverUrl"`
+	MediaKind    string         `json:"mediaKind"`
+	LikeCount    int            `json:"likeCount"`
+	CommentCount int            `json:"commentCount"`
+	Metadata     map[string]any `json:"metadata"`
+	CreatedAt    time.Time      `json:"createdAt"`
+}
+
+type FootprintStats struct {
+	Posts   int        `json:"posts"`
+	Cities  int        `json:"cities"`
+	Places  int        `json:"places"`
+	FirstAt *time.Time `json:"firstAt"`
+	LastAt  *time.Time `json:"lastAt"`
 }
 
 type POI struct {
 	ID           string   `json:"id"`
 	Name         string   `json:"name"`
+	Country      string   `json:"country"`
+	Province     string   `json:"province"`
 	City         string   `json:"city"`
 	District     string   `json:"district"`
 	Category     string   `json:"category"`
@@ -277,4 +308,23 @@ type CitySummary struct {
 	POICount  int    `json:"poiCount"`
 	PostCount int    `json:"postCount"`
 	CoverURL  string `json:"coverUrl"`
+}
+
+// RegionCountry / RegionProvince / RegionCity 组成景点选择器的地理树，
+// 层级固定为 国家 → 省/州 → 城市 → 景点。
+type RegionCountry struct {
+	Name      string           `json:"name"`
+	POICount  int              `json:"poiCount"`
+	Provinces []RegionProvince `json:"provinces"`
+}
+
+type RegionProvince struct {
+	Name     string       `json:"name"`
+	POICount int          `json:"poiCount"`
+	Cities   []RegionCity `json:"cities"`
+}
+
+type RegionCity struct {
+	Name     string `json:"name"`
+	POICount int    `json:"poiCount"`
 }

@@ -1,12 +1,24 @@
-import type { CitySummary, POI, Post } from "@trailog/shared";
+import type { CitySummary, POI, Post, RegionCountry } from "@trailog/shared";
 import { qs, request } from "@/api/client";
 
 export function fetchCities() {
   return request<{ items: CitySummary[] }>("/cities");
 }
 
+/** 国家 → 省/州 → 城市 三级树，供级联选择器使用。 */
+export function fetchRegions() {
+  return request<{ items: RegionCountry[] }>("/regions");
+}
+
 export function fetchPOIs(
-  params: { city?: string; category?: string; q?: string; limit?: number } = {},
+  params: {
+    country?: string;
+    province?: string;
+    city?: string;
+    category?: string;
+    q?: string;
+    limit?: number;
+  } = {},
 ) {
   return request<{ items: POI[] }>(`/pois${qs(params)}`);
 }

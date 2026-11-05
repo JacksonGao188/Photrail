@@ -1,4 +1,4 @@
-import type { Me, PublicUser, UserCounts } from "@trailog/shared";
+import type { FootprintsResponse, Me, PublicUser, UserCounts } from "@trailog/shared";
 import { request } from "@/api/client";
 
 export interface ProfilePatch {
@@ -9,6 +9,7 @@ export interface ProfilePatch {
   watermarkTemplate?: string;
   watermarkEnabled?: boolean;
   followListsPublic?: boolean;
+  footprintsPublic?: boolean;
 }
 
 export function updateProfile(patch: ProfilePatch) {
@@ -32,6 +33,10 @@ export function fetchFollowers(username: string) {
 
 export function fetchFollowing(username: string) {
   return request<{ items: PublicUser[] }>(`/users/${encodeURIComponent(username)}/following`);
+}
+
+export function fetchFootprints(username: string) {
+  return request<FootprintsResponse>(`/users/${encodeURIComponent(username)}/footprints`);
 }
 
 export function fetchMyStats() {

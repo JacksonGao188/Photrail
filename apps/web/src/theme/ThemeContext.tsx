@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
 
 export type Theme = "light" | "dark";
@@ -81,4 +89,34 @@ export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error("useTheme 必须在 ThemeProvider 内使用");
   return ctx;
+}
+
+/** 以 <html class="dark"> 为准读取当前主题；不订阅 context，因此不会触发重渲染。 */
+export function isDarkTheme(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.documentElement.classList.contains("dark");
+}
+
+/**
+ * 监听明暗主题切换，但不会让调用组件重渲染。
+ * 回调在 <html class="dark"> 变化后执行，适合就地换肤（地图实例、SVG 等）。
+ */
+export function useThemeChange(onChange: (isDark: boolean) => void) {
+  const callbackRef = useRef(onChange);
+  callbackRef.current = onChange;
+
+  useEffect(() => {
+    let last = isDarkTheme();
+    const observer = new MutationObserver(() => {
+      const next = isDarkTheme();
+      if (next === last) return;
+      last = next;
+      callbackRef.current(next);
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, []);
 }

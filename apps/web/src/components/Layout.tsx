@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import {
   Bot,
   Compass,
+  Footprints,
   Home,
   LogIn,
   Moon,
@@ -46,7 +47,7 @@ function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
       <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper">
-        <Compass size={19} strokeWidth={1.9} />
+        <Footprints size={19} strokeWidth={1.9} />
       </span>
       {!compact && (
         <span className="display text-[22px] font-semibold tracking-tight">行迹</span>
@@ -107,6 +108,23 @@ export function Layout({ children }: { children: ReactNode }) {
               </NavLink>
             );
           })}
+
+          <NavLink
+            to="/footprints"
+            className={({ isActive }) =>
+              cn(
+                "flex items-center gap-4 rounded-lg px-3 py-3 text-[15px] transition hover:bg-cream",
+                isActive ? "font-semibold text-ink" : "text-ink-soft",
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <Footprints size={24} strokeWidth={isActive ? 2.5 : 1.8} />
+                <span>我的足迹</span>
+              </>
+            )}
+          </NavLink>
 
           <NavLink
             to={user ? `/u/${user.username}` : "/auth"}
