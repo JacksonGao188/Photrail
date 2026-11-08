@@ -112,7 +112,7 @@ export function EditPostDialog({ post, onClose, onSaved }: EditPostDialogProps) 
             <p className="kicker flex items-center gap-1.5">
               <Pencil size={11} /> Edit Entry
             </p>
-            <h2 id="edit-post-title" className="display mt-2 text-lg font-semibold">
+            <h2 id="edit-post-title" className="display mt-2 text-lg font-medium">
               编辑这篇旅记
             </h2>
           </div>

@@ -118,8 +118,8 @@ export function SettingsPage() {
     <div className="mx-auto w-full max-w-[935px] px-4 py-5 sm:px-6 sm:py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="kicker">Personal Space</p>
-          <h1 className="display mt-2 text-[26px] font-semibold tracking-tight">个人空间设置</h1>
+          <p className="kicker">个人空间</p>
+          <h1 className="display mt-2 text-[26px] font-medium tracking-tight">个人空间设置</h1>
           <p className="mt-2 text-xs leading-relaxed text-stone">
             选择对外展示时使用的照片水印模版。原图与 EXIF 元数据不会被修改。
           </p>
@@ -145,7 +145,7 @@ export function SettingsPage() {
               <span className="relative inline-flex">
                 <Avatar name={displayName || user.username} src={avatarUrl} size="lg" />
                 {avatarUploading && (
-                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-ink/45 text-[10px] font-medium text-white">
+                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-ink/45 text-[10px] font-medium text-paper">
                     {avatarProgress > 0 ? `${avatarProgress}%` : <Loader2 size={15} className="animate-spin" />}
                   </span>
                 )}
@@ -232,7 +232,7 @@ export function SettingsPage() {
           <section className="surface p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="flex items-center gap-2 text-sm font-medium">
-                <Wand2 size={15} className="text-coral" /> 照片水印模版
+                <Wand2 size={15} className="text-ink-soft" /> 照片水印模版
               </h2>
               <label className="flex cursor-pointer items-center gap-2.5 text-xs text-stone">
                 对外展示时启用水印
@@ -243,7 +243,7 @@ export function SettingsPage() {
                     onChange={(e) => setEnabled(e.target.checked)}
                     className="peer sr-only"
                   />
-                  <span className="block h-6 w-10 rounded-full bg-line transition peer-checked:bg-pine" />
+                  <span className="block h-6 w-10 rounded-full bg-line transition peer-checked:bg-ink" />
                   <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-4" />
                 </span>
               </label>
@@ -258,7 +258,7 @@ export function SettingsPage() {
                   onClick={() => setTemplate(t.id)}
                   className={cn(
                     "group relative overflow-hidden rounded-lg border text-left transition",
-                    template === t.id ? "border-coral ring-2 ring-coral/15" : "border-line hover:border-ink/30",
+                    template === t.id ? "border-ink ring-2 ring-ink/10" : "border-line hover:border-ink/30",
                   )}
                 >
                   <div className="relative aspect-[4/3] overflow-hidden">
@@ -273,7 +273,7 @@ export function SettingsPage() {
                       compact
                     />
                     {template === t.id && enabled && (
-                      <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-coral text-paper shadow">
+                      <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-paper shadow">
                         <Check size={13} />
                       </span>
                     )}
@@ -290,7 +290,7 @@ export function SettingsPage() {
             </div>
 
             <p className="mt-4 flex items-start gap-1.5 rounded-xl bg-cream/70 px-3 py-2.5 text-[10px] leading-relaxed text-stone">
-              <ShieldCheck size={13} className="mt-0.5 shrink-0 text-pine" />
+              <ShieldCheck size={13} className="mt-0.5 shrink-0 text-ink-soft" />
               水印只影响平台内的展示效果与导出图片；服务器始终保留未加水印的原图与完整 EXIF。
             </p>
           </section>
@@ -298,7 +298,7 @@ export function SettingsPage() {
           {/* 隐私 */}
           <section className="surface p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-sm font-medium">
-              <Lock size={15} className="text-coral" /> 隐私
+              <Lock size={15} className="text-ink-soft" /> 隐私
             </h2>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
@@ -316,7 +316,7 @@ export function SettingsPage() {
                     aria-label="公开粉丝与关注列表"
                     className="peer sr-only"
                   />
-                  <span className="block h-6 w-10 rounded-full bg-line transition peer-checked:bg-pine" />
+                  <span className="block h-6 w-10 rounded-full bg-line transition peer-checked:bg-ink" />
                   <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-4" />
                 </span>
               </label>
@@ -338,7 +338,7 @@ export function SettingsPage() {
                     aria-label="公开我的足迹"
                     className="peer sr-only"
                   />
-                  <span className="block h-6 w-10 rounded-full bg-line transition peer-checked:bg-pine" />
+                  <span className="block h-6 w-10 rounded-full bg-line transition peer-checked:bg-ink" />
                   <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-4" />
                 </span>
               </label>

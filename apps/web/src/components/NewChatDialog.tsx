@@ -73,8 +73,8 @@ export function NewChatDialog({ open, onClose, onSelect }: NewChatDialogProps) {
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="kicker">New Message</p>
-            <h2 id="new-chat-title" className="display mt-1.5 text-lg font-semibold">
+            <p className="kicker">新消息</p>
+            <h2 id="new-chat-title" className="display mt-1.5 text-lg font-medium">
               新消息
             </h2>
           </div>
@@ -120,13 +120,13 @@ export function NewChatDialog({ open, onClose, onSelect }: NewChatDialogProps) {
                   >
                     <Avatar name={user.displayName} src={user.avatarUrl} size="md" ring={false} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold">{user.displayName}</span>
+                      <span className="block truncate text-[13px] font-medium">{user.displayName}</span>
                       <span className="block truncate text-[11px] text-stone">
                         @{user.username}
                         {user.homeCity ? ` · ${user.homeCity}` : ""}
                       </span>
                     </span>
-                    {busy === user.username && <Loader2 size={16} className="animate-spin text-coral" />}
+                    {busy === user.username && <Loader2 size={16} className="animate-spin text-ink-soft" />}
                   </button>
                 </li>
               ))}

@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
-  CalendarRange,
   Check,
   Copy,
   Flag,
@@ -15,7 +14,6 @@ import {
   Search,
   Settings2,
   Share2,
-  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import type { FootprintPoint } from "@trailog/shared";
@@ -178,7 +176,7 @@ export function FootprintsPage() {
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-cream text-stone">
           <Lock size={26} strokeWidth={1.5} />
         </span>
-        <p className="display mt-6 text-2xl font-semibold">这张足迹地图是私密的</p>
+        <p className="display mt-6 text-2xl font-medium">这张足迹地图是私密的</p>
         <p className="mt-2 text-xs leading-relaxed text-stone">
           @{username} 还没有公开旅行足迹。等 TA 在设置里打开后，就能看到点亮过的世界。
         </p>
@@ -192,7 +190,7 @@ export function FootprintsPage() {
   if (notFound || (footprintsQuery.isError && !data)) {
     return (
       <div className="mx-auto max-w-lg px-5 py-24 text-center">
-        <p className="display text-2xl font-semibold">找不到这位旅行者</p>
+        <p className="display text-2xl font-medium">找不到这位旅行者</p>
         <p className="mt-2 text-xs text-stone">也许用户名写错了，或者 TA 已经离开了行迹。</p>
         <Link to="/" className="btn-primary btn-sm mt-6">
           回到首页
@@ -274,33 +272,31 @@ export function FootprintsPage() {
       </div>
 
       <header className="mt-6 flex flex-col items-start gap-5 sm:flex-row sm:items-end sm:gap-7">
-        <span className="shrink-0 rounded-full bg-brand p-[3px]">
-          <span className="flex rounded-full border-[3px] border-cream">
+        <span className="shrink-0 rounded-full border border-line bg-paper p-[3px]">
+          <span className="flex rounded-full">
             <Avatar name={user.displayName} src={user.avatarUrl} size="xl" />
           </span>
         </span>
         <div className="min-w-0 flex-1">
-          <p className="kicker flex items-center gap-1.5">
-            <FootprintsIcon size={11} /> Travel Footprints
-          </p>
-          <h1 className="display mt-2 text-[28px] font-semibold leading-tight sm:text-[34px]">
+          <p className="kicker">旅行足迹</p>
+          <h1 className="display mt-2 text-[30px] font-medium leading-tight sm:text-[34px]">
             {isOwner ? "我的旅行足迹" : `${user.displayName} 的旅行足迹`}
           </h1>
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-stone">
-            <span>@{user.username}</span>
+            <span className="font-mono">@{user.username}</span>
             {user.homeCity && (
               <span className="flex items-center gap-1">
-                <MapPin size={11} /> 常驻 {user.homeCity}
+                <MapPin size={12} strokeWidth={1.5} /> 常驻 {user.homeCity}
               </span>
             )}
             {stats.firstAt && <span>从 {formatDate(stats.firstAt)} 开始记录</span>}
             <span
               className={cn(
-                "flex items-center gap-1 rounded-full px-2 py-0.5 font-medium",
-                isPublic ? "bg-pine-soft text-pine" : "bg-cream text-stone",
+                "flex items-center gap-1",
+                isPublic ? "text-ink-soft" : "text-stone",
               )}
             >
-              {isPublic ? <Globe2 size={10} /> : <Lock size={10} />}
+              {isPublic ? <Globe2 size={12} strokeWidth={1.5} /> : <Lock size={12} strokeWidth={1.5} />}
               {isPublic ? "对所有人公开" : "仅自己可见"}
             </span>
           </div>
@@ -310,21 +306,20 @@ export function FootprintsPage() {
         </div>
       </header>
 
-      <div className="mt-7 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-        <StatCard icon={MapPin} label="点亮坐标" value={stats.places} suffix="处" />
+      <div className="mt-7 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-5">
+        <StatCard label="点亮坐标" value={stats.places} suffix="处" />
         <StatCard
-          icon={Flag}
           label="走过国家"
           value={countryShapes ? countryStats.length : "…"}
           suffix="个"
         />
-        <StatCard icon={Globe2} label="走过城市" value={stats.cities} suffix="座" />
-        <StatCard icon={FootprintsIcon} label="定位旅记" value={stats.posts} suffix="篇" />
-        <StatCard icon={CalendarRange} label="足迹跨度" value={spanLabel(stats.firstAt, stats.lastAt)} />
+        <StatCard label="走过城市" value={stats.cities} suffix="座" />
+        <StatCard label="定位旅记" value={stats.posts} suffix="篇" />
+        <StatCard label="足迹跨度" value={spanLabel(stats.firstAt, stats.lastAt)} />
       </div>
 
       {stats.firstAt && stats.lastAt && (
-        <p className="mt-2 text-right text-[10px] text-stone">
+        <p className="mt-2 text-right text-[11px] text-stone">
           第一束光 {formatDate(stats.firstAt)} · 最近一次 {formatDate(stats.lastAt)}
         </p>
       )}
@@ -332,8 +327,8 @@ export function FootprintsPage() {
       <section className="mt-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="kicker">World Map</p>
-            <h2 className="display mt-1 text-xl font-semibold">把去过的世界点亮</h2>
+            <p className="kicker">世界地图</p>
+            <h2 className="display mt-1 text-[22px] font-medium">把去过的世界点亮</h2>
           </div>
           <div className="flex items-center gap-2">
             <div className="relative">
@@ -356,7 +351,7 @@ export function FootprintsPage() {
 
         {countryStats.length > 0 && (
           <div className="mt-3 flex items-center gap-2">
-            <span className="w-7 shrink-0 text-[10px] font-medium text-stone">国家</span>
+            <span className="w-7 shrink-0 text-[11px] text-stone">国家</span>
             <div className="hide-scrollbar flex flex-1 gap-1.5 overflow-x-auto pb-1">
               <button
                 type="button"
@@ -391,7 +386,7 @@ export function FootprintsPage() {
         )}
 
         <div className="mt-1.5 flex items-center gap-2">
-          <span className="w-7 shrink-0 text-[10px] font-medium text-stone">城市</span>
+          <span className="w-7 shrink-0 text-[11px] text-stone">城市</span>
           <div className="hide-scrollbar flex flex-1 gap-1.5 overflow-x-auto pb-1">
             <button
               type="button"
@@ -427,8 +422,8 @@ export function FootprintsPage() {
         <section>
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="kicker">Timeline</p>
-              <h2 className="display mt-1 text-xl font-semibold">足迹时间线</h2>
+              <p className="kicker">时间线</p>
+              <h2 className="display mt-1 text-[22px] font-medium">足迹时间线</h2>
             </div>
             <span className="text-[11px] text-stone">{filteredItems.length} 次停留</span>
           </div>
@@ -444,11 +439,11 @@ export function FootprintsPage() {
             groups.map((group) => (
               <div key={group.key} className="mt-6">
                 <div className="flex items-center gap-3">
-                  <h3 className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone">
+                  <h3 className="shrink-0 font-mono text-[11px] tabular-nums text-stone">
                     {group.label}
                   </h3>
                   <span className="h-px flex-1 bg-line" />
-                  <span className="shrink-0 text-[10px] text-stone">{group.items.length} 次点亮</span>
+                  <span className="shrink-0 text-[11px] tabular-nums text-stone">{group.items.length} 次点亮</span>
                 </div>
                 <div className="mt-1 divide-y divide-line">
                   {group.items.map((item) => (
@@ -468,9 +463,9 @@ export function FootprintsPage() {
         <aside className="space-y-4 lg:sticky lg:top-6">
           {countryStats.length > 0 && (
             <section className="surface p-4">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold">
-                <Flag size={13} /> 走过的国家
-                <span className="ml-auto text-[10px] font-normal text-stone">
+              <h3 className="flex items-center gap-1.5 text-xs font-medium">
+                <Flag size={13} strokeWidth={1.5} /> 走过的国家
+                <span className="ml-auto text-[11px] font-normal tabular-nums text-stone">
                   {countryStats.length} 个
                 </span>
               </h3>
@@ -502,8 +497,8 @@ export function FootprintsPage() {
                         <span className="flex items-center justify-between gap-2 text-[11px]">
                           <span
                             className={cn(
-                              "truncate font-medium transition group-hover:text-coral",
-                              countryFilter === country.name ? "text-coral" : "text-ink-soft",
+                              "truncate font-medium transition-colors duration-150 group-hover:text-ink",
+                              countryFilter === country.name ? "text-ink" : "text-ink-soft",
                             )}
                           >
                             {country.name}
@@ -515,8 +510,8 @@ export function FootprintsPage() {
                             className={cn(
                               "block h-full rounded-full transition",
                               countryFilter === country.name
-                                ? "bg-coral"
-                                : "bg-ink/25 group-hover:bg-coral/70",
+                                ? "bg-ink"
+                                : "bg-ink/20 group-hover:bg-ink/45",
                             )}
                             style={{ width: `${percent}%` }}
                           />
@@ -531,8 +526,8 @@ export function FootprintsPage() {
 
           {cityStats.length > 0 && (
             <section className="surface p-4">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold">
-                <TrendingUp size={13} /> 去得最多的城市
+              <h3 className="flex items-center gap-1.5 text-xs font-medium">
+                <TrendingUp size={13} strokeWidth={1.5} /> 去得最多的城市
               </h3>
               <div className="mt-3 space-y-3">
                 {cityStats.slice(0, 6).map((city) => {
@@ -547,8 +542,8 @@ export function FootprintsPage() {
                       <span className="flex items-center justify-between gap-2 text-[11px]">
                         <span
                           className={cn(
-                            "truncate font-medium transition group-hover:text-coral",
-                            cityFilter === city.name ? "text-coral" : "text-ink-soft",
+                            "truncate font-medium transition-colors duration-150 group-hover:text-ink",
+                            cityFilter === city.name ? "text-ink" : "text-ink-soft",
                           )}
                         >
                           {city.name}
@@ -559,7 +554,7 @@ export function FootprintsPage() {
                         <span
                           className={cn(
                             "block h-full rounded-full transition",
-                            cityFilter === city.name ? "bg-coral" : "bg-ink/25 group-hover:bg-coral/70",
+                            cityFilter === city.name ? "bg-ink" : "bg-ink/20 group-hover:bg-ink/45",
                           )}
                           style={{ width: `${percent}%` }}
                         />
@@ -572,8 +567,8 @@ export function FootprintsPage() {
           )}
 
           <section className="surface p-4">
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold">
-              {isPublic ? <Globe2 size={13} className="text-pine" /> : <Lock size={13} />}
+            <h3 className="flex items-center gap-1.5 text-xs font-medium">
+              {isPublic ? <Globe2 size={13} strokeWidth={1.5} /> : <Lock size={13} strokeWidth={1.5} />}
               {isOwner ? "足迹可见性" : "公开足迹"}
             </h3>
             <p className="mt-2 text-[11px] leading-relaxed text-stone">
@@ -589,7 +584,7 @@ export function FootprintsPage() {
               </Link>
             ) : (
               <Link to="/create" className="btn-primary btn-sm mt-3 w-full">
-                <Sparkles size={13} /> 点亮我的地图
+                <MapPin size={13} strokeWidth={1.5} /> 点亮我的地图
               </Link>
             )}
             <button type="button" onClick={() => void copyLink()} className="btn-ghost btn-sm mt-1.5 w-full">
@@ -598,7 +593,7 @@ export function FootprintsPage() {
             </button>
           </section>
 
-          <p className="px-1 text-[10px] leading-relaxed text-stone/80">
+          <p className="px-1 text-[11px] leading-relaxed text-stone/80">
             {isOwner
               ? "发布时关联景点或填写定位，才会生成地图光点。私人手记不会出现在他人的地图上。"
               : "点击地图上的光点或时间线条目，可直接打开对应的旅记详情页。"}
@@ -616,27 +611,20 @@ export function FootprintsPage() {
 /* ------------------------------ 子组件 ------------------------------ */
 
 function StatCard({
-  icon: Icon,
   label,
   value,
   suffix,
 }: {
-  icon: typeof MapPin;
   label: string;
   value: number | string;
   suffix?: string;
 }) {
   return (
-    <div className="surface flex items-center gap-3 p-3.5">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cream text-ink-soft">
-        <Icon size={16} strokeWidth={1.8} />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-[10px] text-stone">{label}</span>
-        <span className="display mt-0.5 block truncate text-lg font-semibold tabular-nums">
-          {value}
-          {suffix && <span className="ml-0.5 text-[11px] font-normal text-stone">{suffix}</span>}
-        </span>
+    <div className="bg-paper px-4 py-4">
+      <span className="block text-[11px] text-stone">{label}</span>
+      <span className="display mt-1 block truncate text-[22px] font-medium leading-tight tabular-nums">
+        {value}
+        {suffix && <span className="ml-1 font-sans text-[11px] font-normal text-stone">{suffix}</span>}
       </span>
     </div>
   );
@@ -657,10 +645,10 @@ function TimelineItem({
       onClick={onClick}
       className="group flex w-full items-center gap-3 py-3 text-left transition"
     >
-      <span className="hidden w-12 shrink-0 text-right text-[10px] leading-tight text-stone sm:block">
+      <span className="hidden w-12 shrink-0 text-right font-mono text-[11px] leading-tight tabular-nums text-stone sm:block">
         {formatMonthDay(item.createdAt)}
         <br />
-        <span className="text-stone/70">{timeAgo(item.createdAt)}</span>
+        <span className="text-[10px] text-stone/70">{timeAgo(item.createdAt)}</span>
       </span>
 
       <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-mist">
@@ -670,7 +658,7 @@ function TimelineItem({
             alt={item.title || "旅记封面"}
             seed={item.id}
             className="h-full w-full"
-            imgClassName="transition duration-500 group-hover:scale-[1.06]"
+            imgClassName="transition-opacity duration-200 group-hover:opacity-90"
           />
         ) : (
           <span
@@ -681,7 +669,7 @@ function TimelineItem({
           </span>
         )}
         {item.mediaKind === "video" && (
-          <span className="absolute bottom-0.5 right-0.5 rounded bg-black/60 px-1 text-[8px] font-medium text-white">
+          <span className="absolute bottom-0.5 right-0.5 rounded bg-black/60 px-1 py-px text-[10px] font-medium text-white">
             视频
           </span>
         )}
@@ -689,7 +677,7 @@ function TimelineItem({
 
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
-          <span className="truncate text-[13px] font-semibold transition group-hover:text-coral">
+          <span className="truncate text-[13px] font-medium transition-colors duration-150 group-hover:text-ink-soft">
             {item.title || "无题旅记"}
           </span>
           {item.visibility === "private" && <Lock size={10} className="shrink-0 text-stone" />}
@@ -709,7 +697,7 @@ function TimelineItem({
         </span>
       </span>
 
-      <span className="shrink-0 text-[11px] text-stone transition group-hover:translate-x-0.5 group-hover:text-coral">
+      <span className="shrink-0 text-[11px] text-stone transition-colors duration-150 group-hover:text-ink">
         查看
       </span>
     </button>
@@ -730,8 +718,8 @@ function EmptyTimeline({
   if (hasFilter) {
     return (
       <div className="mt-6 rounded-lg border border-dashed border-line px-6 py-14 text-center">
-        <Search size={22} className="mx-auto text-stone" strokeWidth={1.4} />
-        <p className="mt-3 text-sm font-semibold">这个筛选下没有足迹</p>
+        <Search size={22} strokeWidth={1.5} className="mx-auto text-stone" />
+        <p className="mt-3 text-sm font-medium">这个筛选下没有足迹</p>
         <button type="button" onClick={onReset} className="btn-outline btn-sm mt-3">
           清除筛选
         </button>
@@ -741,15 +729,15 @@ function EmptyTimeline({
   if (hasAny) return null;
   return (
     <div className="mt-6 rounded-lg border border-dashed border-line px-6 py-14 text-center">
-      <FootprintsIcon size={24} className="mx-auto text-stone" strokeWidth={1.4} />
-      <p className="mt-3 text-sm font-semibold">{isOwner ? "你的世界地图还没有亮起" : "TA 还没有点亮足迹"}</p>
+      <FootprintsIcon size={24} strokeWidth={1.5} className="mx-auto text-stone" />
+      <p className="mt-3 text-sm font-medium">{isOwner ? "你的世界地图还没有亮起" : "TA 还没有点亮足迹"}</p>
       <p className="mt-1 text-[11px] leading-relaxed text-stone">
         {isOwner ? "发布一篇带定位的旅记，第一束光就会出现在地图上。" : "等 TA 下一次出发，这里就会亮起新的坐标。"}
       </p>
       {isOwner && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Link to="/create" className="btn-primary btn-sm">
-            <Sparkles size={13} /> 发布带定位的旅记
+            <MapPin size={13} strokeWidth={1.5} /> 发布带定位的旅记
           </Link>
           <Link to="/settings" className="btn-outline btn-sm">
             <Settings2 size={13} /> 公开我的足迹

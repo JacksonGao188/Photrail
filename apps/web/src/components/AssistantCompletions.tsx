@@ -117,8 +117,8 @@ export function AssistantCompletions() {
               >
                 <span
                   className={cn(
-                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white",
-                    item.ok ? "bg-gradient-to-br from-coral to-pine" : "bg-like",
+                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-paper",
+                    item.ok ? "bg-ink" : "bg-like",
                   )}
                 >
                   {item.ok ? <Sparkles size={15} /> : <XCircle size={15} />}
@@ -133,7 +133,7 @@ export function AssistantCompletions() {
                   <span className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-stone">
                     {item.preview}
                   </span>
-                  <span className="mt-1 block text-[10.5px] font-medium text-coral">
+                  <span className="mt-1 block text-[10.5px] font-medium text-ink-soft">
                     点击查看对话 →
                   </span>
                 </span>
@@ -147,7 +147,7 @@ export function AssistantCompletions() {
                 <X size={14} />
               </button>
             </div>
-            <div className={cn("h-0.5 w-full", item.ok ? "bg-pine/40" : "bg-like/40")} />
+            <div className={cn("h-0.5 w-full", item.ok ? "bg-ink/40" : "bg-like/40")} />
           </div>
         ))}
       </div>

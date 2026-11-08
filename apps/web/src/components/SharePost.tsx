@@ -185,7 +185,7 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
             <p className="kicker flex items-center gap-1.5">
               <Send size={11} /> Share to Direct
             </p>
-            <h2 id="share-post-title" className="display mt-1.5 text-lg font-semibold">
+            <h2 id="share-post-title" className="display mt-1.5 text-lg font-medium">
               转发到消息
             </h2>
           </div>
@@ -215,7 +215,7 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
             </div>
           )}
           <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-stone">
+            <p className="text-[10px] tracking-[0.02em] text-stone">
               {label}
               {target.city ? ` · ${target.city}` : ""}
             </p>
@@ -289,7 +289,7 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
                         </span>
                       </span>
                       {busyId === conversation.id ? (
-                        <Loader2 size={16} className="animate-spin text-coral" />
+                        <Loader2 size={16} className="animate-spin text-ink-soft" />
                       ) : (
                         <Send size={16} className="text-stone" />
                       )}

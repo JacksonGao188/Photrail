@@ -83,7 +83,7 @@ export function AmapSendDialog({ point, city, mode, onClose }: AmapSendDialogPro
             <p className="kicker flex items-center gap-1.5">
               <Smartphone size={11} /> Send to phone
             </p>
-            <h2 id="amap-send-title" className="display mt-2 text-lg font-semibold">
+            <h2 id="amap-send-title" className="display mt-2 text-lg font-medium">
               发送到手机高德
             </h2>
           </div>
@@ -120,7 +120,7 @@ export function AmapSendDialog({ point, city, mode, onClose }: AmapSendDialogPro
 
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button type="button" onClick={handleCopy} className="btn-outline btn-sm">
-            {copied ? <Check size={13} className="text-pine" /> : <Copy size={13} />}
+            {copied ? <Check size={13} className="text-ink-soft" /> : <Copy size={13} />}
             {copied ? "已复制" : "复制链接"}
           </button>
           <a href={url} target="_blank" rel="noreferrer" className="btn-coral btn-sm justify-center">

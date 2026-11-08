@@ -40,8 +40,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={item.id}
             className={cn(
               "reveal pointer-events-auto flex max-w-md items-center gap-2.5 rounded-full border px-4 py-2.5 text-sm shadow-lg backdrop-blur",
-              item.kind === "success" && "border-pine/20 bg-pine text-white",
-              item.kind === "error" && "border-red-900/20 bg-red-700 text-white",
+              item.kind === "success" && "border-line bg-ink text-paper",
+              item.kind === "error" && "border-like/20 bg-like text-paper",
               item.kind === "info" && "border-ink/10 bg-ink text-paper",
             )}
           >

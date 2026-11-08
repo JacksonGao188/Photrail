@@ -2,13 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { CitySummary } from "@trailog/shared";
-import {
-  ArrowRight,
-  Compass,
-  Loader2,
-  Plus,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, Compass, Loader2, Plus } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { PostCard } from "@/components/PostCard";
@@ -82,32 +76,32 @@ export function FeedPage() {
           {/* 故事圈 */}
           <div
             ref={storyRowRef}
-            className="hide-scrollbar flex gap-4 overflow-x-auto border-b border-line bg-paper px-4 pb-4 pt-3"
+            className="hide-scrollbar flex gap-4 overflow-x-auto border-b border-line bg-paper px-4 pb-4 pt-4"
           >
             <Link
               to={user ? "/create" : "/auth"}
-              className="group flex w-[66px] shrink-0 flex-col items-center gap-1.5"
+              className="group flex w-16 shrink-0 flex-col items-center gap-2"
             >
-              <span className="relative flex h-[62px] w-[62px] items-center justify-center rounded-full border border-dashed border-stone/50 bg-cream">
+              <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-mist">
                 {user ? (
                   <Avatar name={user.displayName} src={user.avatarUrl} size="md" />
                 ) : (
-                  <Compass size={24} className="text-stone" />
+                  <Compass size={18} strokeWidth={1.5} className="text-stone" />
                 )}
-                <span className="absolute -bottom-0.5 right-0 flex h-5 w-5 items-center justify-center rounded-full border-2 border-paper bg-ink text-paper">
-                  <Plus size={11} strokeWidth={3} />
+                <span className="absolute bottom-0 right-0 flex h-5 w-5 items-center justify-center rounded-full border-2 border-paper bg-ink text-paper">
+                  <Plus size={11} strokeWidth={1.5} />
                 </span>
               </span>
-              <span className="w-full truncate text-center text-[11px] text-ink-soft">
+              <span className="w-full truncate text-center text-xs text-ink-soft">
                 {user ? "你的故事" : "登录"}
               </span>
             </Link>
 
             {cities.isLoading
               ? Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="flex w-[66px] shrink-0 flex-col items-center gap-1.5">
-                    <div className="skeleton h-[62px] w-[62px] rounded-full" />
-                    <div className="skeleton h-2.5 w-9 rounded" />
+                  <div key={i} className="flex w-16 shrink-0 flex-col items-center gap-2">
+                    <div className="skeleton h-16 w-16 rounded-full" />
+                    <div className="skeleton h-2.5 w-10 rounded" />
                   </div>
                 ))
               : cityItems.slice(0, 8).map((city) => (
@@ -124,9 +118,9 @@ export function FeedPage() {
                   type="button"
                   onClick={() => setTab(t.id)}
                   className={cn(
-                    "relative py-3.5 text-[13px] transition",
+                    "relative py-3 text-[13px] transition-colors duration-150",
                     tab === t.id
-                      ? "font-semibold text-ink after:absolute after:inset-x-6 after:bottom-0 after:h-[1.5px] after:bg-ink"
+                      ? "font-medium text-ink after:absolute after:inset-x-6 after:bottom-0 after:h-px after:bg-ink"
                       : "text-stone hover:text-ink-soft",
                   )}
                 >
@@ -137,7 +131,7 @@ export function FeedPage() {
 
             <div
               ref={typeRowRef}
-              className="hide-scrollbar flex items-center gap-2 overflow-x-auto border-b border-line px-4 py-2.5"
+              className="hide-scrollbar flex items-center gap-2 overflow-x-auto border-b border-line px-4 py-3"
             >
               {TYPES.map((t) => (
                 <button
@@ -145,16 +139,16 @@ export function FeedPage() {
                   type="button"
                   onClick={() => setType(t.id)}
                   className={cn(
-                    "shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium transition",
+                    "shrink-0 rounded-md px-3 py-1.5 text-xs transition-colors duration-150",
                     type === t.id
-                      ? "border-ink bg-ink text-paper"
-                      : "border-line text-ink-soft hover:bg-cream",
+                      ? "bg-ink text-paper"
+                      : "text-ink-soft hover:bg-mist/70 hover:text-ink",
                   )}
                 >
                   {t.label}
                 </button>
               ))}
-              <span className="ml-auto hidden shrink-0 text-[10px] text-stone sm:block">
+              <span className="ml-auto hidden shrink-0 text-xs tabular-nums text-stone sm:block">
                 {items.length > 0 ? `${items.length} 篇` : "记录每一次出发"}
               </span>
             </div>
@@ -162,15 +156,15 @@ export function FeedPage() {
 
           {/* 帖子 */}
           {requiresAuth && !user ? (
-            <div className="mx-4 my-10 rounded-lg border border-line px-6 py-12 text-center">
-              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-line text-ink-soft">
-                <Compass size={26} strokeWidth={1.5} />
+            <div className="mx-4 my-10 rounded-xl border border-line px-6 py-12 text-center">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-line text-stone">
+                <Compass size={20} strokeWidth={1.5} />
               </span>
-              <p className="mt-4 text-[15px] font-semibold">登录后，收藏你的下一段旅程</p>
-              <p className="mx-auto mt-1.5 max-w-[280px] text-[12px] leading-relaxed text-stone">
+              <p className="mt-4 text-[15px] font-medium">登录后，收藏你的下一段旅程</p>
+              <p className="mx-auto mt-2 max-w-[280px] text-xs leading-relaxed text-stone">
                 关注喜欢的旅行者、同步收藏夹，并在个人空间设置照片水印。
               </p>
-              <Link to="/auth" className="btn-primary btn-sm mt-5">
+              <Link to="/auth" className="btn-primary btn-sm mt-6">
                 登录 / 注册
               </Link>
             </div>
@@ -182,12 +176,12 @@ export function FeedPage() {
             </div>
           ) : items.length === 0 ? (
             <div className="px-6 py-16 text-center">
-              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-line text-ink-soft">
-                <Compass size={26} strokeWidth={1.5} />
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-line text-stone">
+                <Compass size={20} strokeWidth={1.5} />
               </span>
-              <p className="mt-4 text-[15px] font-semibold">这里还很安静</p>
-              <p className="mt-1 text-[12px] text-stone">成为第一个留下足迹的人。</p>
-              <Link to="/create" className="btn-coral btn-sm mt-5">
+              <p className="mt-4 text-[15px] font-medium">这里还很安静</p>
+              <p className="mt-1 text-xs text-stone">成为第一个留下足迹的人</p>
+              <Link to="/create" className="btn-coral btn-sm mt-6">
                 发布一篇旅记
               </Link>
             </div>
@@ -205,11 +199,11 @@ export function FeedPage() {
               <div ref={sentinelRef} aria-hidden className="h-px w-full" />
               <div
                 role="status"
-                className="flex items-center justify-center gap-1.5 px-4 pb-2 pt-6 text-[12px] text-stone"
+                className="flex items-center justify-center gap-1.5 px-4 pb-2 pt-6 text-xs text-stone"
               >
                 {posts.isFetchingNextPage ? (
                   <>
-                    <Loader2 size={13} className="animate-spin" />
+                    <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
                     正在加载更多…
                   </>
                 ) : posts.hasNextPage ? (
@@ -224,28 +218,28 @@ export function FeedPage() {
 
         {/* ============================ 右侧栏 ============================ */}
         <aside className="hidden w-[320px] xl:block">
-          <div className="sticky top-6 space-y-7 pb-10">
+          <div className="sticky top-6 space-y-6 pb-10">
             {user ? (
               <div className="flex items-center gap-3">
                 <Avatar name={user.displayName} src={user.avatarUrl} size="md" />
                 <div className="min-w-0 flex-1 leading-tight">
-                  <p className="truncate text-[13px] font-semibold">{user.username}</p>
-                  <p className="mt-0.5 truncate text-[12px] text-stone">{user.displayName}</p>
+                  <p className="truncate text-[13px] font-medium">{user.username}</p>
+                  <p className="mt-0.5 truncate text-xs text-stone">{user.displayName}</p>
                 </div>
                 <Link
                   to="/settings"
-                  className="shrink-0 text-[12px] font-semibold text-coral hover:opacity-70"
+                  className="shrink-0 text-xs font-medium text-ink-soft transition-colors duration-150 hover:text-ink"
                 >
                   设置
                 </Link>
               </div>
             ) : (
-              <div className="rounded-lg border border-line bg-paper p-4">
-                <p className="text-[14px] font-semibold">登录行迹，记录在路上</p>
-                <p className="mt-1 text-[12px] leading-relaxed text-stone">
-                  生成 AI 攻略、保存路线，并把照片做成带水印的手记。
+              <div className="rounded-xl border border-line bg-paper p-5">
+                <p className="text-sm font-medium">登录行迹，记录在路上</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-stone">
+                  生成 AI 攻略、保存路线，并把照片做成带水印的手记
                 </p>
-                <div className="mt-3 flex gap-2">
+                <div className="mt-4 flex gap-2">
                   <Link to="/auth" className="btn-primary btn-sm flex-1">
                     登录
                   </Link>
@@ -258,8 +252,8 @@ export function FeedPage() {
 
             <section>
               <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-[13px] font-semibold text-stone">为你推荐</h2>
-                <Link to="/explore" className="text-[11px] font-semibold text-ink hover:text-coral">
+                <h2 className="text-[13px] font-medium text-ink">为你推荐</h2>
+                <Link to="/explore" className="text-xs font-medium text-stone transition-colors duration-150 hover:text-ink">
                   全部
                 </Link>
               </div>
@@ -278,7 +272,7 @@ export function FeedPage() {
                       <Link
                         key={city.name}
                         to={`/search?q=${encodeURIComponent(city.name)}`}
-                        className="group flex items-center gap-3 rounded-lg py-2"
+                        className="group flex items-center gap-3 rounded-lg py-2.5"
                       >
                         <SmartImage
                           src={city.coverUrl}
@@ -287,14 +281,14 @@ export function FeedPage() {
                           className="h-11 w-11 shrink-0 rounded-full"
                         />
                         <div className="min-w-0 flex-1 leading-tight">
-                          <p className="truncate text-[13px] font-semibold group-hover:text-coral">
+                          <p className="truncate text-[13px] font-medium group-hover:text-ink-soft">
                             {city.name}
                           </p>
-                          <p className="mt-0.5 truncate text-[11px] text-stone">
+                          <p className="mt-1 truncate text-xs text-stone">
                             {city.postCount} 篇旅记 · {city.poiCount} 处景点
                           </p>
                         </div>
-                        <span className="shrink-0 text-[12px] font-semibold text-coral">
+                        <span className="shrink-0 text-xs text-stone transition-colors duration-150 group-hover:text-ink">
                           查看
                         </span>
                       </Link>
@@ -302,26 +296,23 @@ export function FeedPage() {
               </div>
             </section>
 
-            <section className="rounded-lg border border-line bg-paper p-4">
-              <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-stone">
-                <Sparkles size={11} className="text-coral" />
-                AI Trip Planner
-              </p>
-              <p className="display mt-2 text-[18px] font-semibold leading-snug">
+            <section className="rounded-xl border border-line bg-paper p-5">
+              <p className="text-xs text-stone">AI 攻略</p>
+              <p className="display mt-2 text-[19px] leading-snug">
                 告诉 AI 几天、多少预算，
                 <br />
-                它替你排好整条路线。
+                它替你排好整条路线
               </p>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-stone">
-                基于高德的站点顺序、通勤时间与沿途景点，一键生成可编辑的多日攻略。
+              <p className="mt-2 text-xs leading-relaxed text-stone">
+                按地点顺序、通勤时间与沿途景点，生成可编辑的多日行程
               </p>
-              <Link to="/ai" className="btn-primary btn-sm mt-3 w-full">
-                生成我的攻略
-                <ArrowRight size={13} />
+              <Link to="/ai" className="btn-primary btn-sm mt-4 w-full">
+                生成攻略
+                <ArrowRight size={14} strokeWidth={1.5} />
               </Link>
             </section>
 
-            <div className="space-y-1.5 px-1 text-[10px] leading-relaxed text-stone">
+            <div className="space-y-1.5 px-1 text-[11px] leading-relaxed text-stone">
               <div className="flex flex-wrap gap-x-3 gap-y-1">
                 <Link to="/explore" className="hover:text-ink">目的地</Link>
                 <Link to="/routes" className="hover:text-ink">路线规划</Link>
@@ -341,20 +332,18 @@ function CityStory({ city }: { city: CitySummary }) {
   return (
     <Link
       to={`/search?q=${encodeURIComponent(city.name)}`}
-      className="group flex w-[66px] shrink-0 flex-col items-center gap-1.5"
+      className="group flex w-16 shrink-0 flex-col items-center gap-2"
     >
-      <span className="block rounded-full bg-brand p-[2px]">
-        <span className="block rounded-full border-2 border-paper">
-          <SmartImage
-            src={city.coverUrl}
-            alt={city.name}
-            seed={`feed-story-${city.name}`}
-            className="h-[58px] w-[58px] rounded-full"
-            imgClassName="transition duration-500 group-hover:scale-105"
-          />
-        </span>
+      <span className="block overflow-hidden rounded-full">
+        <SmartImage
+          src={city.coverUrl}
+          alt={city.name}
+          seed={`feed-story-${city.name}`}
+          className="h-14 w-14 rounded-full"
+          imgClassName="transition-opacity duration-200 group-hover:opacity-90"
+        />
       </span>
-      <span className="w-full truncate text-center text-[11px] text-ink-soft">{city.name}</span>
+      <span className="w-full truncate text-center text-xs text-ink-soft">{city.name}</span>
     </Link>
   );
 }

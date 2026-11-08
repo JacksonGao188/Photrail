@@ -4,72 +4,76 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Instagram 配色：白底黑字，功能蓝 + 品牌粉 + 点赞红 */
+  /*
+   * 纸与墨：中性灰底、墨色文字、极细分割线（参考 Instagram 的灰阶）。
+   * 颜色留给照片与地图；暗红只出现在一个小点、一个链接或一次收藏上。
+   */
   --color-cream: #fafafa;
   --color-paper: #ffffff;
-  --color-ink: #0a0a0a;
-  --color-ink-soft: #262626;
-  --color-stone: #737373;
+  --color-ink: #000000;
+  --color-ink-soft: #4b4b4b;
+  --color-stone: #6b6b6b;
   --color-line: #dbdbdb;
-  --color-coral: #0095f6;
-  --color-coral-dark: #0074cc;
-  --color-coral-soft: #e8f4fe;
-  --color-brand: #e1306c;
-  --color-brand-soft: #fce8f2;
-  --color-like: #ed4956;
-  --color-pine: #8134af;
-  --color-pine-soft: #f6ecfb;
-  --color-gold: #c2410c;
-  --color-gold-soft: #fff2e8;
-  --color-mist: #efefef;
+  --color-coral: #a3163c;
+  --color-coral-dark: #7c0f2d;
+  --color-coral-soft: #f7edef;
+  --color-brand: #a3163c;
+  --color-brand-soft: #f7edef;
+  --color-like: #c0392f;
+  --color-pine: #a3163c;
+  --color-pine-soft: #f7edef;
+  --color-gold: #8a6a3f;
+  --color-gold-soft: #f5f2ec;
+  --color-mist: #f2f2f2;
   --color-sand: #fafafa;
 
   --font-display:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", Georgia, serif;
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono:
+    "SF Mono", "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --shadow-lift: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-lift: 0 1px 2px rgba(31, 27, 22, 0.06), 0 8px 24px rgba(31, 27, 22, 0.06);
   --shadow-card: none;
 }
 
 /* 暗夜模式：覆盖同一组变量，所有工具类自动跟随 */
 .dark {
-  --color-cream: #000000;
-  --color-paper: #121212;
-  --color-ink: #f5f5f5;
-  --color-ink-soft: #d4d4d4;
-  --color-stone: #a8a8a8;
-  --color-line: #262626;
-  --color-coral: #0095f6;
-  --color-coral-dark: #1877f2;
-  --color-coral-soft: #0b2236;
-  --color-brand: #f472b6;
-  --color-brand-soft: #2a1420;
-  --color-like: #ff6b76;
-  --color-pine: #7c3aed;
-  --color-pine-soft: #1f1233;
-  --color-gold: #f0a35e;
-  --color-gold-soft: #261a0f;
-  --color-mist: #1a1a1a;
-  --color-sand: #000000;
+  --color-cream: #111110;
+  --color-paper: #181817;
+  --color-ink: #f3f1ec;
+  --color-ink-soft: #a9a59d;
+  --color-stone: #8b877f;
+  --color-line: #2a2926;
+  --color-coral: #e79ab0;
+  --color-coral-dark: #f3b3c5;
+  --color-coral-soft: #2b1a20;
+  --color-brand: #e79ab0;
+  --color-brand-soft: #2b1a20;
+  --color-like: #e06b60;
+  --color-pine: #e79ab0;
+  --color-pine-soft: #2b1a20;
+  --color-gold: #c9a06a;
+  --color-gold-soft: #262019;
+  --color-mist: #232220;
+  --color-sand: #111110;
 
-  --shadow-lift: 0 4px 16px rgba(0, 0, 0, 0.6);
+  --shadow-lift: 0 1px 0 rgba(255, 255, 255, 0.04), 0 16px 40px rgba(0, 0, 0, 0.5);
   --shadow-card: none;
 }
 
 :root {
   --scrollbar-thumb: #c7c7c7;
-  --skeleton-a: #efefef;
-  --skeleton-b: #fafafa;
+  --skeleton-a: #f0f0f0;
+  --skeleton-b: #f8f8f8;
 }
 
 .dark {
-  --scrollbar-thumb: #363636;
-  --skeleton-a: #1a1a1a;
-  --skeleton-b: #262626;
+  --scrollbar-thumb: #35312c;
+  --skeleton-a: #24211e;
+  --skeleton-b: #2e2a26;
 }
 
 html {
@@ -86,18 +90,31 @@ html.dark {
 
   body {
     @apply bg-cream font-sans text-ink antialiased;
-    font-feature-settings: "ss01" 1, "cv01" 1;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     body {
-      transition: background-color 0.35s ease, color 0.35s ease;
+      transition:
+        background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
   }
 
   ::selection {
-    background: var(--color-coral);
+    background: var(--color-ink);
     color: var(--color-paper);
+  }
+
+  /* 键盘焦点：全站统一的一圈细环，不靠浏览器默认描边 */
+  :focus-visible {
+    outline: 2px solid var(--color-coral);
+    outline-offset: 2px;
+  }
+
+  /* 数字统一用等宽数字，避免跳动 */
+  .tnum,
+  [data-num] {
+    font-variant-numeric: tabular-nums;
   }
 
   input,
@@ -124,57 +141,57 @@ html.dark {
   .display {
     font-family: var(--font-display);
     font-optical-sizing: auto;
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
   }
 
   .surface {
-    @apply rounded-lg border border-line bg-paper;
+    @apply rounded-xl border border-line bg-paper;
     box-shadow: var(--shadow-card);
   }
 
   .btn {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-[color,background-color,border-color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-primary {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-45 bg-coral text-white hover:bg-coral-dark active:opacity-80;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-[color,background-color,border-color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 bg-ink text-paper hover:opacity-90;
   }
   .btn-coral {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-45 bg-coral text-white hover:bg-coral-dark active:opacity-80;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-[color,background-color,border-color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 bg-ink text-paper hover:opacity-90;
   }
   .btn-outline {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-45 border border-line bg-paper text-ink hover:bg-cream;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-[color,background-color,border-color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 border border-line bg-transparent text-ink hover:border-stone/40 hover:bg-mist/50;
   }
   .btn-ghost {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-45 text-ink-soft hover:bg-cream hover:text-ink;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-[color,background-color,border-color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 text-ink-soft hover:bg-mist/60 hover:text-ink;
   }
   .btn-sm {
-    @apply px-3 py-1.5 text-xs;
+    @apply px-3 py-2 text-xs;
   }
 
   .field {
-    @apply w-full rounded-lg border border-line bg-cream px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-stone/70 focus:border-stone focus:ring-0;
+    @apply w-full rounded-lg border border-line bg-paper px-3.5 py-2.5 text-sm text-ink outline-none transition-[border-color,background-color] duration-150 placeholder:text-stone/60 focus:border-stone/60;
   }
 
   .label {
-    @apply mb-1.5 block text-[11px] font-medium text-stone;
+    @apply mb-2 block text-[11px] tracking-[0.04em] text-stone;
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-cream hover:text-ink;
+    @apply inline-flex items-center gap-1.5 rounded-md bg-mist/70 px-3 py-1.5 text-xs text-ink-soft transition-colors duration-150 hover:bg-mist hover:text-ink;
   }
   .chip-active {
-    @apply border-ink bg-ink text-paper hover:bg-ink hover:text-paper;
+    @apply bg-ink text-paper hover:bg-ink hover:text-paper;
   }
   .chip-coral {
-    @apply border-coral/25 bg-coral-soft text-coral-dark hover:bg-coral-soft hover:text-coral-dark;
+    @apply bg-ink text-paper hover:bg-ink hover:text-paper;
   }
 
   .tag {
-    @apply rounded-md bg-cream px-2.5 py-1 text-[11px] font-medium tracking-wide text-ink-soft;
+    @apply rounded bg-mist/70 px-2 py-1 text-[11px] text-ink-soft;
   }
 
   .kicker {
-    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-stone;
+    @apply text-[11px] font-medium tracking-[0.08em] text-stone;
   }
 
   .hairline {
@@ -212,7 +229,7 @@ html.dark {
   }
 
   .reveal {
-    animation: reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: reveal 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   /* 首页常驻挂载：从详情页返回时 display 切换会重放入场动画，这里关掉 */
@@ -236,16 +253,11 @@ html.dark {
   }
 }
 
-/* 暗色下需要单独处理的双重用途颜色 */
-.dark .text-pine {
-  color: #c4b5fd;
-}
-.dark .btn-coral,
-.dark .btn-primary {
-  color: #ffffff;
-}
-.dark .grain::after {
-  opacity: 0.18;
+/* 暗色下强调色是浅调，落在浅色底上时改用深墨文字保证对比度。 */
+.dark .bg-coral,
+.dark .bg-pine,
+.dark .bg-brand {
+  color: #0f0f0f;
 }
 
 /*
@@ -270,36 +282,36 @@ html.dark {
  * 地图固定使用暗夜配色，因此这里只定义一套暗色值，不随明暗主题切换。
  */
 :root {
-  --map-accent: #f472b6;
-  --map-marker-fill: #35332c;
-  --map-marker-border: #ece8df;
-  --map-marker-text: #ffffff;
-  --map-marker-text-on-accent: #1c1b18;
-  --map-label-bg: rgba(236, 232, 223, 0.92);
-  --map-label-text: #1c1b18;
+  --map-accent: #ededed;
+  --map-marker-fill: #2c2c2c;
+  --map-marker-border: #ededed;
+  --map-marker-text: #f5f5f5;
+  --map-marker-text-on-accent: #0f0f0f;
+  --map-label-bg: rgba(237, 237, 237, 0.92);
+  --map-label-text: #0f0f0f;
 
-  --map-fallback-grid: #35362f;
-  --map-fallback-contour: #3b3a30;
-  --map-fallback-water: #3d585c;
-  --map-fallback-casing: #141412;
-  --map-fallback-halo: #ece8df;
-  --map-fallback-accent: #f472b6;
-  --map-fallback-marker: #3a3831;
-  --map-fallback-marker-text: #fffcf6;
-  --map-fallback-first-marker-text: #1c1b18;
-  --map-fallback-label-bg: #ece8df;
-  --map-fallback-label-text: #1c1b18;
-  --map-fallback-compass-circle: #1a1a17;
-  --map-fallback-compass-stroke: #3b3933;
-  --map-fallback-compass-text: #938d82;
+  --map-fallback-grid: #333333;
+  --map-fallback-contour: #3a3a3a;
+  --map-fallback-water: #394045;
+  --map-fallback-casing: #141414;
+  --map-fallback-halo: #ededed;
+  --map-fallback-accent: #ededed;
+  --map-fallback-marker: #383838;
+  --map-fallback-marker-text: #fafafa;
+  --map-fallback-first-marker-text: #141414;
+  --map-fallback-label-bg: #ededed;
+  --map-fallback-label-text: #141414;
+  --map-fallback-compass-circle: #1a1a1a;
+  --map-fallback-compass-stroke: #3a3a3a;
+  --map-fallback-compass-text: #8f8f8f;
   --map-fallback-shadow: #000000;
-  --map-fallback-overlay: rgba(21, 22, 20, 0.9);
+  --map-fallback-overlay: rgba(18, 19, 18, 0.45);
 }
 
 @keyframes reveal {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -309,8 +321,8 @@ html.dark {
 
 @keyframes media-slide-next {
   from {
-    opacity: 0.35;
-    transform: translateX(30px);
+    opacity: 0.4;
+    transform: translateX(12px);
   }
   to {
     opacity: 1;
@@ -320,8 +332,8 @@ html.dark {
 
 @keyframes media-slide-prev {
   from {
-    opacity: 0.35;
-    transform: translateX(-30px);
+    opacity: 0.4;
+    transform: translateX(-12px);
   }
   to {
     opacity: 1;
@@ -379,8 +391,8 @@ html.dark {
 }
 
 .thinking-shimmer {
-  --thinking-dim: #a39c94;
-  --thinking-bright: #47423d;
+  --thinking-dim: #a3a3a3;
+  --thinking-bright: #3d3d3d;
   background-image: linear-gradient(
     90deg,
     var(--thinking-dim) 0%,
@@ -397,8 +409,8 @@ html.dark {
 }
 
 .dark .thinking-shimmer {
-  --thinking-dim: #8f8981;
-  --thinking-bright: #f5f1ec;
+  --thinking-dim: #8f8f8f;
+  --thinking-bright: #f5f5f5;
 }
 
 @keyframes thinking-line-in {
@@ -513,33 +525,24 @@ html.dark {
 }
 
 .fp-glow {
-  position: absolute;
-  width: 54px;
-  height: 54px;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgb(244 114 182 / 0.42) 0%, rgb(244 114 182 / 0) 70%);
-  animation: fp-breath 3.2s ease-in-out infinite;
+  display: none;
 }
 
 .fp-ring {
   position: absolute;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border-radius: 9999px;
-  border: 1.5px solid rgb(251 207 232 / 0.85);
-  animation: fp-pulse 2.8s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+  border: 1px solid rgb(237 237 237 / 0.28);
 }
 
 .fp-core {
-  width: 10px;
-  height: 10px;
+  width: 7px;
+  height: 7px;
   border-radius: 9999px;
-  border: 1.5px solid #fff;
-  background: #f472b6;
-  box-shadow:
-    0 0 10px rgb(244 114 182 / 0.9),
-    0 0 24px rgb(244 114 182 / 0.5);
-  transition: transform 0.18s ease;
+  border: 1px solid rgb(15 15 15 / 0.55);
+  background: #ededed;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .fp-marker:hover .fp-core {
@@ -549,39 +552,38 @@ html.dark {
 /* 私人手记：空心光点，提醒只有本人可见 */
 .fp-marker.is-private .fp-core {
   background: transparent;
-  border-color: #fbcfe8;
-  box-shadow: 0 0 8px rgb(244 114 182 / 0.45);
+  border-color: rgb(237 237 237 / 0.7);
 }
 
 .fp-count {
   position: absolute;
   top: 0;
   right: 0;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 3px;
-  border-radius: 9999px;
-  background: #f472b6;
-  color: #fff;
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 15px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #ededed;
+  color: #0f0f0f;
+  font-size: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
   text-align: center;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
 }
 
 .fp-label {
   position: absolute;
-  top: calc(100% + 2px);
+  top: calc(100% + 4px);
   left: 50%;
   transform: translateX(-50%);
   max-width: 168px;
   overflow: hidden;
-  padding: 2px 6px;
+  padding: 4px 8px;
   border-radius: 4px;
-  background: rgb(8 13 20 / 0.78);
-  color: #f8fafc;
-  font-size: 10px;
+  background: #ededed;
+  color: #0f0f0f;
+  font-size: 11px;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -605,35 +607,4 @@ html.dark {
   }
 }
 
-@keyframes fp-pulse {
-  0% {
-    transform: scale(0.55);
-    opacity: 0.9;
-  }
-  70% {
-    transform: scale(1.9);
-    opacity: 0;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes fp-breath {
-  0%,
-  100% {
-    transform: scale(0.9);
-    opacity: 0.55;
-  }
-  50% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fp-glow,
-  .fp-ring {
-    animation: none;
-  }
-}
+/* 地图光点是记录，不是实时状态：不做无限呼吸与脉冲，只在悬停时轻放大 */

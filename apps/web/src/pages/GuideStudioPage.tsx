@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
+  ArrowRight,
   Backpack,
   CalendarDays,
   Check,
@@ -12,8 +13,6 @@ import {
   MapPin,
   RefreshCw,
   Save,
-  Sparkles,
-  Wand2,
 } from "lucide-react";
 import type { Guide, GuideRequest, Pace } from "@trailog/shared";
 import { CITY_OPTIONS, INTEREST_OPTIONS, PACE_OPTIONS, TRAVELER_TYPES } from "@trailog/shared";
@@ -131,27 +130,21 @@ export function GuideStudioPage() {
       {/* 标题 */}
       <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
-          <p className="kicker flex items-center gap-2">
-            <span className="h-px w-8 bg-coral" /> AI Itinerary Studio
-          </p>
-          <h1 className="display mt-3 text-[26px] font-semibold leading-tight tracking-tight">
+          <p className="kicker">AI 攻略</p>
+          <h1 className="display mt-3 text-[30px] font-medium leading-[1.35] tracking-tight sm:text-[34px]">
             把想去的地方，
             <br />
-            交给 AI 排成<span className="text-coral">顺路的一天</span>。
+            交给 AI 排成顺路的一天
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-soft/85">
             基于真实景点坐标、开放时间与你的节奏偏好，生成可直接出发的多日行程。
             未配置模型 Key 时使用内置离线引擎，同样可以完整使用。
           </p>
         </div>
-        <div className="hidden items-center gap-3 rounded-lg border border-line bg-paper/70 p-4 lg:flex">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-pine-soft text-pine">
-            <Wand2 size={18} />
-          </span>
-          <div className="text-[11px] leading-relaxed text-stone">
-            <p className="font-medium text-ink">智能引擎</p>
-            <p>在线大模型生成 / 内置离线规划</p>
-          </div>
+        <div className="hidden flex-col items-end gap-1 text-right text-[11px] leading-relaxed text-stone lg:flex">
+          <span className="font-medium text-ink">智能引擎</span>
+          <span>在线大模型生成</span>
+          <span>内置离线规划</span>
         </div>
       </div>
 
@@ -226,7 +219,7 @@ export function GuideStudioPage() {
           <div className="mt-6">
             <div className="mb-2 flex items-end justify-between">
               <span className="label mb-0">兴趣偏好</span>
-              <span className="text-[10px] text-stone">最多 5 个 · 已选 {req.interests.length}</span>
+              <span className="text-[11px] text-stone">最多 5 个 · 已选 {req.interests.length}</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {INTEREST_OPTIONS.map((interest) => (
@@ -234,7 +227,7 @@ export function GuideStudioPage() {
                   key={interest}
                   type="button"
                   onClick={() => toggleInterest(interest)}
-                  className={cn("chip", req.interests.includes(interest) && "chip-coral")}
+                  className={cn("chip", req.interests.includes(interest) && "chip-active")}
                 >
                   {interest}
                 </button>
@@ -252,13 +245,11 @@ export function GuideStudioPage() {
                   onClick={() => setReq((p) => ({ ...p, pace: pace.id as Pace }))}
                   className={cn(
                     "rounded-lg border p-3.5 text-left transition",
-                    req.pace === pace.id ? "border-coral bg-coral-soft/60" : "border-line hover:border-ink/30",
+                    req.pace === pace.id ? "border-ink bg-mist/60" : "border-line hover:border-ink/30",
                   )}
                 >
-                  <span className={cn("text-sm font-medium", req.pace === pace.id ? "text-coral-dark" : "text-ink")}>
-                    {pace.label}
-                  </span>
-                  <span className="mt-1 block text-[10px] leading-relaxed text-stone">{pace.hint}</span>
+                  <span className="text-sm font-medium text-ink">{pace.label}</span>
+                  <span className="mt-1 block text-[11px] leading-relaxed text-stone">{pace.hint}</span>
                 </button>
               ))}
             </div>
@@ -293,9 +284,10 @@ export function GuideStudioPage() {
             />
           </div>
 
-          <button type="submit" disabled={generate.isPending} className="btn-coral mt-6 w-full py-3.5">
-            {generate.isPending ? <Loader2 size={17} className="animate-spin" /> : <Sparkles size={17} />}
+          <button type="submit" disabled={generate.isPending} className="btn-primary mt-6 w-full py-3.5">
+            {generate.isPending ? <Loader2 size={16} strokeWidth={1.5} className="animate-spin" /> : null}
             {generate.isPending ? "正在规划…" : guide ? "重新生成攻略" : "生成我的旅行攻略"}
+            {!generate.isPending && <ArrowRight size={15} strokeWidth={1.5} />}
           </button>
 
           {generate.isPending && (
@@ -313,7 +305,7 @@ export function GuideStudioPage() {
               className="aspect-[4/3]"
             />
             <div className="p-5">
-              <p className="kicker">How it works</p>
+              <p className="kicker">怎么用</p>
               <ol className="mt-3 space-y-3 text-xs leading-relaxed text-ink-soft/80">
                 {[
                   "读取城市真实景点与坐标",
@@ -322,7 +314,7 @@ export function GuideStudioPage() {
                   "生成可直接保存分享的图文攻略",
                 ].map((text, i) => (
                   <li key={text} className="flex gap-3">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-[9px] font-semibold text-paper">
+                    <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line font-mono text-[10px] text-stone">
                       {i + 1}
                     </span>
                     {text}
@@ -335,7 +327,7 @@ export function GuideStudioPage() {
           <div className="surface p-5">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium">社区最新攻略</p>
-              <Link to="/explore" className="text-[10px] text-stone hover:text-ink">
+              <Link to="/explore" className="text-xs text-stone hover:text-ink">
                 更多
               </Link>
             </div>
@@ -353,9 +345,11 @@ export function GuideStudioPage() {
                     className="h-10 w-10 shrink-0 rounded-xl"
                   />
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-medium group-hover:text-coral">{g.title}</p>
-                    <p className="mt-0.5 text-[10px] text-stone">
-                      {g.city} · {g.days} 天
+                    <p className="truncate text-xs font-medium group-hover:text-ink">{g.title}</p>
+                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-stone">
+                      <span>{g.city}</span>
+                      <span>·</span>
+                      <span>{g.days} 天</span>
                     </p>
                   </div>
                   <ChevronRight size={13} className="ml-auto shrink-0 text-stone/50" />
@@ -374,11 +368,10 @@ export function GuideStudioPage() {
         <section id="guide-result" className="mt-14 scroll-mt-24">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="kicker flex items-center gap-2">
-                <Sparkles size={12} />
+              <p className="kicker">
                 {cached ? "来自攻略缓存" : guide.generatedBy === "deepseek" ? "DeepSeek 生成" : guide.generatedBy === "claude" ? "Claude 生成" : "内置引擎生成"}
               </p>
-              <h2 className="display mt-2 text-[22px] font-semibold sm:text-2xl">{guide.title}</h2>
+              <h2 className="display mt-2 text-[24px] font-medium sm:text-[26px]">{guide.title}</h2>
             </div>
             <div className="flex gap-2">
               <button type="button" onClick={() => generate.mutate(req)} className="btn-outline btn-sm" disabled={generate.isPending}>
@@ -394,18 +387,19 @@ export function GuideStudioPage() {
           <div className="mt-6 grid gap-6 lg:grid-cols-[1.08fr_0.92fr] lg:items-start">
             <div className="space-y-5">
               <div className="surface p-5 sm:p-6">
-                <div className="flex flex-wrap gap-2 text-[11px]">
-                  <span className="flex items-center gap-1 rounded-full bg-ink/5 px-3 py-1.5">
-                    <MapPin size={11} /> {guide.city}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-stone">
+                  <span className="flex items-center gap-1.5">
+                    <MapPin size={13} strokeWidth={1.5} /> {guide.city}
                   </span>
-                  <span className="flex items-center gap-1 rounded-full bg-ink/5 px-3 py-1.5">
-                    <CalendarDays size={11} /> {guide.days} 天
+                  <span className="flex items-center gap-1.5">
+                    <CalendarDays size={13} strokeWidth={1.5} /> {guide.days} 天
                   </span>
-                  <span className="flex items-center gap-1 rounded-full bg-ink/5 px-3 py-1.5">
-                    <CircleDollarSign size={11} /> 预算 ¥{Math.round(guide.budget).toLocaleString()}
+                  <span className="flex items-center gap-1.5">
+                    <CircleDollarSign size={13} strokeWidth={1.5} /> 预算 ¥
+                    <span className="tabular-nums">{Math.round(guide.budget).toLocaleString()}</span>
                   </span>
                   {guide.interests.map((i) => (
-                    <span key={i} className="rounded-full bg-coral-soft px-3 py-1.5 text-coral-dark">
+                    <span key={i} className="text-ink-soft">
                       {i}
                     </span>
                   ))}
@@ -415,7 +409,7 @@ export function GuideStudioPage() {
                   <div className="mt-4 flex flex-wrap gap-2">
                     {guide.content.highlights.map((h) => (
                       <span key={h} className="tag">
-                        ✦ {h}
+                        {h}
                       </span>
                     ))}
                   </div>
@@ -426,33 +420,33 @@ export function GuideStudioPage() {
                 {guide.content.days.map((day) => (
                   <div key={day.day} className="surface overflow-hidden">
                     <div className="flex items-center gap-3 border-b border-line/70 bg-cream/40 px-5 py-3.5">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-paper">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-cream font-mono text-[11px] text-ink">
                         D{day.day}
                       </span>
                       <div>
                         <p className="display text-lg font-medium leading-tight">{day.theme}</p>
-                        <p className="text-[10px] text-stone">{day.items.length} 个站点</p>
+                        <p className="mt-0.5 text-[11px] text-stone">{day.items.length} 个站点</p>
                       </div>
                     </div>
                     <ol className="divide-y divide-line/60">
                       {day.items.map((item, idx) => (
                         <li key={`${day.day}-${idx}`} className="relative px-5 py-4 pl-[3.9rem]">
-                          <span className="absolute left-5 top-5 flex h-7 w-7 items-center justify-center rounded-full border border-line bg-paper text-[10px] font-medium text-stone">
+                          <span className="absolute left-5 top-5 flex h-7 w-7 items-center justify-center rounded-full border border-line bg-paper font-mono text-[10px] text-stone">
                             {idx + 1}
                           </span>
                           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                            <span className="text-[10px] font-medium tracking-wide text-coral">{item.time}</span>
+                            <span className="font-mono text-[11px] tabular-nums text-stone">{item.time}</span>
                             <h4 className="text-sm font-medium">{item.title}</h4>
                             {item.poiName && (
-                              <span className="flex items-center gap-0.5 text-[10px] text-stone">
-                                <MapPin size={9} /> {item.poiName}
+                              <span className="flex items-center gap-1 text-[11px] text-stone">
+                                <MapPin size={12} strokeWidth={1.5} /> {item.poiName}
                               </span>
                             )}
                           </div>
-                          <p className="mt-1.5 text-xs leading-relaxed text-ink-soft/75">{item.description}</p>
-                          <div className="mt-2 flex flex-wrap gap-3 text-[10px] text-stone">
+                          <p className="mt-1.5 text-xs leading-relaxed text-ink-soft/90">{item.description}</p>
+                          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-stone">
                             {item.cost && <span>花费 · {item.cost}</span>}
-                            {item.tips && <span className="text-pine">提示 · {item.tips}</span>}
+                            {item.tips && <span>提示 · {item.tips}</span>}
                           </div>
                         </li>
                       ))}
@@ -470,9 +464,9 @@ export function GuideStudioPage() {
               <div className="surface p-5">
                 <div className="flex items-center justify-between">
                   <p className="flex items-center gap-1.5 text-sm font-medium">
-                    <CircleDollarSign size={14} /> 预算拆分
+                    <CircleDollarSign size={15} strokeWidth={1.5} /> 预算拆分
                   </p>
-                  <span className="display text-lg text-coral">¥{Math.round(totalBudget).toLocaleString()}</span>
+                  <span className="display text-lg tabular-nums text-ink">¥{Math.round(totalBudget).toLocaleString()}</span>
                 </div>
                 <div className="mt-4 space-y-3">
                   {guide.content.budgetBreakdown.map((b) => {
@@ -484,9 +478,9 @@ export function GuideStudioPage() {
                           <span className="text-stone">¥{Math.round(b.amount).toLocaleString()} · {pct}%</span>
                         </div>
                         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink/[0.06]">
-                          <div className="h-full rounded-full bg-coral/80" style={{ width: `${pct}%` }} />
+                          <div className="h-full rounded-full bg-ink/70" style={{ width: `${pct}%` }} />
                         </div>
-                        <p className="mt-1 text-[10px] text-stone/80">{b.note}</p>
+                        <p className="mt-1 text-[11px] text-stone/80">{b.note}</p>
                       </div>
                     );
                   })}
@@ -496,7 +490,7 @@ export function GuideStudioPage() {
               {guide.content.packing.length > 0 && (
                 <div className="surface p-5">
                   <p className="flex items-center gap-1.5 text-sm font-medium">
-                    <Backpack size={14} /> 行前清单
+                    <Backpack size={15} strokeWidth={1.5} /> 行前清单
                   </p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {guide.content.packing.map((item) => (
@@ -507,14 +501,14 @@ export function GuideStudioPage() {
               )}
 
               {guide.content.tips.length > 0 && (
-                <div className="rounded-lg bg-pine p-5 text-white">
+                <div className="surface p-5">
                   <p className="flex items-center gap-1.5 text-sm font-medium">
-                    <Compass size={14} /> 一些在地提醒
+                    <Compass size={14} strokeWidth={1.5} /> 一些在地提醒
                   </p>
-                  <ul className="mt-3 space-y-2.5 text-[11px] leading-relaxed text-white/80">
+                  <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-ink-soft">
                     {guide.content.tips.map((tip) => (
-                      <li key={tip} className="flex gap-2">
-                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-gold" />
+                      <li key={tip} className="flex gap-2.5">
+                        <span className="mt-[0.45rem] h-1 w-1 shrink-0 rounded-full bg-stone/60" />
                         {tip}
                       </li>
                     ))}
@@ -531,8 +525,8 @@ export function GuideStudioPage() {
         <section className="mt-16">
           <div className="flex items-end justify-between">
             <div>
-              <p className="kicker">Saved Guides</p>
-              <h2 className="display mt-2 text-2xl font-medium">别人已经出发</h2>
+              <p className="kicker">社区攻略</p>
+              <h2 className="display mt-2 text-[26px] font-medium">别人已经出发</h2>
             </div>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -551,14 +545,15 @@ export function GuideStudioPage() {
                   className="aspect-[16/9]"
                 />
                 <div className="flex flex-1 flex-col p-5">
-                  <div className="flex items-center gap-2 text-[10px] text-stone">
-                    <span className="rounded-full bg-pine-soft px-2 py-0.5 text-pine">{g.city}</span>
+                  <div className="flex items-center gap-2 text-[11px] text-stone">
+                    <span className="text-ink-soft">{g.city}</span>
+                    <span>·</span>
                     <span>{g.days} 天</span>
-                    <span>{formatDate(g.createdAt)}</span>
+                    <span className="ml-auto font-mono tabular-nums">{formatDate(g.createdAt)}</span>
                   </div>
-                  <h3 className="display mt-2.5 line-clamp-2 text-lg font-medium leading-snug group-hover:text-coral">{g.title}</h3>
-                  <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-stone">{g.content.summary}</p>
-                  <span className="mt-auto pt-3 text-[10px] text-coral">查看完整行程 →</span>
+                  <h3 className="display mt-2.5 line-clamp-2 text-lg font-medium leading-snug group-hover:text-ink-soft">{g.title}</h3>
+                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-stone">{g.content.summary}</p>
+                  <span className="mt-auto pt-3 text-xs text-ink-soft group-hover:text-ink">查看完整行程 →</span>
                 </div>
               </Link>
             ))}

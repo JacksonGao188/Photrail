@@ -66,7 +66,7 @@ function RouteMapImpl({ waypoints, polyline, city, mode, className }: RouteMapPr
       {point ? (
         <div ref={detailRef} className="surface mt-3 scroll-mt-24 p-4">
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-coral text-[11px] font-semibold text-white">
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-paper">
               {(active ?? 0) + 1}
             </span>
             <div className="min-w-0 flex-1">
@@ -90,7 +90,7 @@ function RouteMapImpl({ waypoints, polyline, city, mode, className }: RouteMapPr
 
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={handleCopy} className="btn-outline btn-sm">
-                  {copied ? <Check size={12} className="text-pine" /> : <Copy size={12} />}
+                  {copied ? <Check size={12} className="text-ink-soft" /> : <Copy size={12} />}
                   {copied ? "已复制" : "复制地址"}
                 </button>
                 <a
@@ -116,7 +116,7 @@ function RouteMapImpl({ waypoints, polyline, city, mode, className }: RouteMapPr
         </div>
       ) : (
         <div className="mt-3 flex items-start gap-2 rounded-lg border border-dashed border-line bg-cream/35 px-3 py-2.5 text-[10px] leading-relaxed text-stone">
-          <MapPin size={13} className="mt-0.5 shrink-0 text-coral" />
+          <MapPin size={13} className="mt-0.5 shrink-0 text-ink-soft" />
           点击地图上的编号标记，查看详情、复制地址，或发送到手机高德开始导航。
         </div>
       )}

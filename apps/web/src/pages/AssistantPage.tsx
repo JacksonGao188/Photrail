@@ -385,10 +385,10 @@ export function AssistantPage() {
     return (
       <div className="-mb-20 flex h-[calc(100dvh-7rem)] items-center justify-center px-5 lg:mb-0 lg:h-dvh">
         <div className="surface w-full max-w-sm p-8 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-coral text-white">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-ink text-paper">
             <Sparkles size={24} />
           </span>
-          <h1 className="display mt-5 text-xl font-semibold">登录后使用 AI 助手</h1>
+          <h1 className="display mt-5 text-xl font-medium">登录后使用 AI 助手</h1>
           <p className="mt-2 text-[13px] leading-relaxed text-stone">
             AI 助手需要以你的身份读取数据、发布动态和发送私信，请先登录。
           </p>
@@ -413,11 +413,11 @@ export function AssistantPage() {
       <div className="-mb-20 h-[calc(100dvh-7rem)] overflow-y-auto bg-cream lg:mb-0 lg:h-dvh">
         <div className="mx-auto w-full max-w-xl px-5 py-8 sm:py-14">
           <div className="text-center">
-            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-coral to-pine text-white shadow-lg">
-              <KeyRound size={28} strokeWidth={1.7} />
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-ink text-paper">
+              <KeyRound size={28} strokeWidth={1.5} />
             </span>
-            <h1 className="display mt-5 text-[25px] font-semibold tracking-tight">
-              先接入<span className="text-coral">你自己的 AI</span>
+            <h1 className="display mt-5 text-[25px] font-medium tracking-tight">
+              先接入<span className="text-ink-soft">你自己的 AI</span>
             </h1>
             <p className="mx-auto mt-3 max-w-md text-[13px] leading-relaxed text-stone">
               行迹不提供公共 API Key。配置你自己的模型服务后，AI 助手才能读取数据、
@@ -522,7 +522,7 @@ export function AssistantPage() {
                 className="text-[14px] font-semibold"
               />
               <p className="flex items-center gap-1.5 text-[10.5px] text-stone">
-                <span className="h-1.5 w-1.5 rounded-full bg-pine" />
+                <span className="h-1.5 w-1.5 rounded-full bg-ink" />
                 {providerLabel} · 仅你本人可修改自己的数据
               </p>
             </div>
@@ -593,7 +593,7 @@ export function AssistantPage() {
                 type="button"
                 onClick={() => void send()}
                 disabled={!input.trim() || pending || sendBusy}
-                className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-coral text-white transition hover:bg-coral-dark disabled:bg-mist disabled:text-stone"
+                className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition hover:opacity-90 disabled:bg-mist disabled:text-stone"
                 aria-label="发送"
               >
                 {pending || sendBusy ? (
@@ -624,7 +624,7 @@ export function AssistantPage() {
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h2 className="display text-[17px] font-semibold">模型配置</h2>
+                <h2 className="display text-[17px] font-medium">模型配置</h2>
                 <p className="mt-0.5 text-[11px] text-stone">
                   平台不提供 Key，配置只对当前账号生效
                 </p>
@@ -779,13 +779,13 @@ function SidebarContent({
   return (
     <div className="flex h-full w-full flex-col">
       <div className="flex items-center gap-2.5 px-4 pb-3 pt-5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-gradient-to-br from-coral to-pine text-white shadow-md shadow-coral/20 ring-1 ring-white/20">
+        <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-ink text-paper">
           <Sparkles size={17} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="display truncate text-[15px] font-semibold tracking-tight">AI 助手</p>
-          <span className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-full bg-pine-soft px-1.5 py-[1px] text-[9.5px] font-medium text-pine">
-            <span className="h-1 w-1 shrink-0 rounded-full bg-pine" />
+          <p className="display truncate text-[15px] font-medium tracking-tight">AI 助手</p>
+          <span className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-full bg-mist px-1.5 py-[1px] text-[9.5px] font-medium text-ink-soft">
+            <span className="h-1 w-1 shrink-0 rounded-full bg-ink" />
             <span className="truncate">{providerLabel}</span>
           </span>
         </div>
@@ -847,7 +847,7 @@ function SidebarContent({
           </div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center px-5 py-10 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-coral-soft to-pine-soft text-coral shadow-sm">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mist text-ink-soft">
               <MessageSquare size={19} />
             </span>
             <p className="mt-3 text-[12.5px] font-medium text-ink-soft">还没有对话</p>
@@ -861,7 +861,7 @@ function SidebarContent({
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="mt-2 text-[11px] font-medium text-coral transition hover:underline"
+              className="mt-2 text-[11px] font-medium text-ink-soft transition hover:underline"
             >
               清除搜索
             </button>
@@ -870,7 +870,7 @@ function SidebarContent({
           sections.map((section) => (
             <div key={section.label} className="mb-1">
               <div className="flex items-center gap-2 px-2.5 pb-1.5 pt-4">
-                <span className="shrink-0 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-stone/70">
+                <span className="shrink-0 text-[9.5px] font-medium tracking-[0.02em] text-stone/70">
                   {section.label}
                 </span>
                 <span className="h-px flex-1 bg-gradient-to-r from-line/80 to-transparent" />
@@ -903,7 +903,7 @@ function SidebarContent({
           className="flex w-full items-center gap-2 px-3 py-2.5 text-left transition hover:bg-paper"
           title="打开模型配置"
         >
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-coral-soft text-coral">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-mist text-ink-soft">
             <KeyRound size={12} />
           </span>
           <span className="min-w-0 flex-1">
@@ -915,7 +915,7 @@ function SidebarContent({
           <ChevronRight size={13} className="shrink-0 text-stone/50" />
         </button>
         <p className="flex items-center gap-1 border-t border-line/60 px-3 py-1.5 text-[8.5px] text-stone/60">
-          <ShieldCheck size={10} className="shrink-0 text-pine" />
+          <ShieldCheck size={10} className="shrink-0 text-ink-soft" />
           数据权限由服务端强制校验
         </p>
       </div>
@@ -1165,7 +1165,7 @@ function ConversationRow({
       className={cn(
         "group relative flex items-center rounded-xl transition-all",
         active
-          ? "bg-paper shadow-[0_1px_3px_rgba(0,0,0,0.06)] ring-1 ring-coral/45"
+          ? "bg-paper shadow-[0_1px_3px_rgba(0,0,0,0.06)] ring-1 ring-ink/20"
           : "hover:bg-paper",
       )}
     >
@@ -1178,11 +1178,11 @@ function ConversationRow({
           className={cn(
             "flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] transition",
             active
-              ? "bg-gradient-to-br from-coral to-pine text-white shadow-sm"
+              ? "bg-ink text-paper"
               : "bg-mist/70 text-stone group-hover:text-ink-soft",
           )}
         >
-          <MessageSquare size={13} strokeWidth={2} />
+          <MessageSquare size={13} strokeWidth={1.5} />
         </span>
         <span className="min-w-0 flex-1">
           <MarqueeText
@@ -1195,7 +1195,7 @@ function ConversationRow({
           <span
             className={cn(
               "mt-0.5 block truncate text-[10.5px] leading-4",
-              runtime.pending ? "text-coral" : "text-stone/75",
+              runtime.pending ? "text-ink-soft" : "text-stone/75",
             )}
           >
             {preview}
@@ -1204,7 +1204,7 @@ function ConversationRow({
       </Link>
       <div className="relative mr-1 flex h-7 w-7 shrink-0 items-center justify-center">
         {runtime.pending ? (
-          <Loader2 size={12} className="animate-spin text-coral" aria-label="AI 正在处理" />
+          <Loader2 size={12} className="animate-spin text-ink-soft" aria-label="AI 正在处理" />
         ) : (
           <span
             title={timeAgo(conv.updatedAt)}
@@ -1341,7 +1341,7 @@ function RenameDialog({
         onClick={(event) => event.stopPropagation()}
         className="w-full max-w-sm rounded-t-3xl bg-paper p-5 shadow-2xl sm:rounded-2xl"
       >
-        <h2 className="display text-[16px] font-semibold">重命名对话</h2>
+        <h2 className="display text-[16px] font-medium">重命名对话</h2>
         <p className="mt-1 text-[11px] text-stone">取一个方便以后找到它的名字</p>
         <input
           ref={inputRef}
@@ -1403,11 +1403,11 @@ function Welcome({ onPick }: { onPick: (prompt: string) => void }) {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-5 py-10 sm:px-8">
       <div className="text-center">
-        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-coral to-pine text-white shadow-lg">
-          <Bot size={30} strokeWidth={1.7} />
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-ink text-paper">
+          <Bot size={30} strokeWidth={1.5} />
         </span>
-        <h1 className="display mt-6 text-[26px] font-semibold tracking-tight sm:text-[30px]">
-          你好，我是<span className="text-coral">行迹 AI 助手</span>
+        <h1 className="display mt-6 text-[26px] font-medium tracking-tight sm:text-[30px]">
+          你好，我是<span className="text-ink-soft">行迹 AI 助手</span>
         </h1>
         <p className="mx-auto mt-3 max-w-lg text-[13.5px] leading-relaxed text-stone">
           你可以直接用自然语言让我查询数据、生成报表、发布动态或发送私信。
@@ -1425,7 +1425,7 @@ function Welcome({ onPick }: { onPick: (prompt: string) => void }) {
               onClick={() => onPick(cap.prompt)}
               className="group flex items-start gap-3 rounded-2xl border border-line bg-paper p-4 text-left transition hover:-translate-y-0.5 hover:border-stone/40 hover:shadow-sm"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cream text-ink-soft transition group-hover:bg-coral-soft group-hover:text-coral">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cream text-ink-soft transition group-hover:bg-mist group-hover:text-ink-soft">
                 <Icon size={17} />
               </span>
               <span className="min-w-0">
@@ -1447,7 +1447,7 @@ function Welcome({ onPick }: { onPick: (prompt: string) => void }) {
               key={item.label}
               type="button"
               onClick={() => onPick(item.prompt)}
-              className="flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-[11.5px] text-ink-soft transition hover:border-coral/40 hover:bg-coral-soft hover:text-coral"
+              className="flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-[11.5px] text-ink-soft transition hover:border-ink/25 hover:bg-mist hover:text-ink-soft"
             >
               <Icon size={13} /> {item.label}
             </button>
@@ -1462,7 +1462,7 @@ function ThinkingRow({ seconds }: { seconds: number }) {
   const stage = thinkingStage(seconds);
   return (
     <div className="flex gap-2.5 sm:gap-3">
-      <span className="thinking-ring mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-coral to-pine text-white">
+      <span className="thinking-ring mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ink text-paper">
         <Sparkles size={15} className="animate-pulse" />
       </span>
       <div className="min-w-0 flex-1">

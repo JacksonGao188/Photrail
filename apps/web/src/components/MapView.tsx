@@ -29,7 +29,7 @@ const AMAP_SECURITY = import.meta.env.VITE_AMAP_SECURITY_CODE as string | undefi
 
 // 地图固定使用暗夜配色：无论明暗主题，底图与路线都保持暗色。
 const MAP_STYLE_DARK = "amap://styles/dark";
-const ACCENT_DARK = "#f472b6";
+const ACCENT_DARK = "#ededed";
 
 type LngLat = [number, number];
 type RouteServiceKind = "driving" | "walking" | "riding" | "transfer";
@@ -262,7 +262,7 @@ function MapViewImpl({
             position: [p.lng, p.lat],
             anchor: "bottom-center",
             content: `<div data-trailog-point="${i}" style="display:flex;flex-direction:column;align-items:center;transform:translateY(2px);cursor:pointer">
-              <div style="width:26px;height:26px;border-radius:999px;background:${i === 0 ? "var(--map-accent)" : "var(--map-marker-fill)"};color:${i === 0 ? "var(--map-marker-text-on-accent)" : "var(--map-marker-text)"};display:flex;align-items:center;justify-content:center;font:600 12px/1 Inter,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25);border:2px solid var(--map-marker-border)">${i + 1}</div>
+              <div style="width:26px;height:26px;border-radius:999px;background:${i === 0 ? "var(--map-accent)" : "var(--map-marker-fill)"};color:${i === 0 ? "var(--map-marker-text-on-accent)" : "var(--map-marker-text)"};display:flex;align-items:center;justify-content:center;font:500 12px/1 Inter,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25);border:2px solid var(--map-marker-border)">${i + 1}</div>
               <div style="margin-top:4px;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--map-label-bg);color:var(--map-label-text);padding:2px 8px;border-radius:999px;font:500 10px/1.5 Inter,sans-serif">${escapeHTML(p.label || "站点")}</div>
             </div>`,
           });
@@ -275,7 +275,14 @@ function MapViewImpl({
         map.addControl(new AMap.Scale());
 
         if (!showRoute || points.length < 2) {
-          map.setFitView(markers);
+          // 单点用 setFitView 会被放大到最大级别，暗色底图上只剩黑色，
+          // 保持传入的默认层级即可。
+          if (points.length === 1) {
+            map.setZoom(zoom);
+            map.setCenter([points[0].lng, points[0].lat]);
+          } else {
+            map.setFitView(markers);
+          }
           return;
         }
 
@@ -576,6 +583,8 @@ function escapeHTML(value: string): string {
 interface AnyMap {
   destroy: () => void;
   setFitView: (overlays: unknown[]) => void;
+  setZoom: (zoom: number) => void;
+  setCenter: (center: [number, number]) => void;
   addControl: (control: unknown) => void;
   setMapStyle: (style: string) => void;
 }

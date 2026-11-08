@@ -74,21 +74,21 @@ export function RouteDetailPage() {
           <p className="kicker flex flex-wrap items-center gap-2">
             <RouteIcon size={12} /> {route.city || "一日"} · {modeMeta(route.mode).label}
             {route.generatedBy && (
-              <span className="rounded-full bg-coral-soft px-2 py-0.5 text-[9px] text-coral-dark">
+              <span className="rounded-full bg-mist px-2 py-0.5 text-[9px] text-ink-soft">
                 {GENERATED_LABEL[route.generatedBy] || "AI 规划"}
               </span>
             )}
             {route.aiMode && (
-              <span className="rounded-full bg-pine/10 px-2 py-0.5 text-[9px] text-pine">
+              <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[9px] text-ink-soft">
                 AI 决策 · {modeMeta(route.mode).label}
               </span>
             )}
           </p>
-          <h1 className="display mt-3 text-2xl font-semibold leading-tight sm:text-3xl">{route.title}</h1>
+          <h1 className="display mt-3 text-2xl font-medium leading-tight sm:text-3xl">{route.title}</h1>
           <p className="mt-3 text-xs leading-relaxed text-stone">{route.summary || "一条被认真排过的路线。"}</p>
           {route.strategy && (
             <p className="mt-2 flex items-start gap-1.5 text-[10px] leading-relaxed text-stone/80">
-              <Wand2 size={11} className="mt-0.5 shrink-0 text-pine" />
+              <Wand2 size={11} className="mt-0.5 shrink-0 text-ink-soft" />
               {route.strategy}
             </p>
           )}
@@ -110,7 +110,7 @@ export function RouteDetailPage() {
               const Icon = stat.icon;
               return (
                 <div key={stat.label} className="surface px-3 py-4 text-center">
-                  <Icon size={14} className="mx-auto text-coral" />
+                  <Icon size={14} className="mx-auto text-ink-soft" />
                   <p className="display mt-1.5 text-2xl font-medium">{stat.value}</p>
                   <p className="mt-0.5 text-[10px] text-stone">{stat.label}</p>
                 </div>
@@ -159,7 +159,7 @@ export function RouteDetailPage() {
                         <button
                           type="button"
                           onClick={() => copyAddress(w)}
-                          className="rounded p-1.5 text-stone transition hover:text-coral"
+                          className="rounded p-1.5 text-stone transition hover:text-ink-soft"
                           title="复制地址"
                           aria-label={`复制 ${w.name} 的地址`}
                         >
@@ -169,7 +169,7 @@ export function RouteDetailPage() {
                           href={amapNavigationUrl(w, route.mode, route.city)}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded p-1.5 text-stone transition hover:text-coral"
+                          className="rounded p-1.5 text-stone transition hover:text-ink-soft"
                           title="在高德中导航"
                           aria-label={`导航到 ${w.name}`}
                         >
@@ -179,7 +179,7 @@ export function RouteDetailPage() {
                     </div>
                     {segment && SegmentIcon && i < route.waypoints.length - 1 && (
                       <div className="mb-3 ml-12 flex items-center gap-1.5 text-[9px] text-stone">
-                        <SegmentIcon size={11} className="text-pine" />
+                        <SegmentIcon size={11} className="text-ink-soft" />
                         <span>
                           {modeMeta(segment.mode).label} {formatDistance(segment.distanceMeters)} ·{" "}
                           {formatDuration(segment.durationSeconds)}
@@ -196,9 +196,9 @@ export function RouteDetailPage() {
 
         <aside className="space-y-4 lg:sticky lg:top-6">
           {suggested && SuggestedIcon && (
-            <div className="rounded-lg border border-pine/25 bg-pine/[0.06] p-4">
+            <div className="rounded-lg border border-line bg-ink/[0.06] p-4">
               <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pine text-white">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-paper">
                   <SuggestedIcon size={15} />
                 </span>
                 <div>
@@ -211,8 +211,8 @@ export function RouteDetailPage() {
             </div>
           )}
 
-          <div className="rounded-lg bg-coral p-6 text-white">
-            <p className="kicker text-white/70">Route Notes</p>
+          <div className="rounded-lg bg-ink p-6 text-paper">
+            <p className="kicker text-white/70">路线备注</p>
             <p className="display mt-3 text-2xl leading-snug">把这条线，走成自己的记忆。</p>
             <p className="mt-3 text-[11px] leading-relaxed text-white/80">
               点击地图上的编号标记可以复制地址，或扫码发送到手机高德开始导航。
@@ -229,7 +229,7 @@ export function RouteDetailPage() {
           {route.suggestions && route.suggestions.length > 0 && (
             <div className="surface p-5">
               <div className="flex items-center gap-1.5">
-                <Sparkles size={12} className="text-coral" />
+                <Sparkles size={12} className="text-ink-soft" />
                 <p className="text-xs font-medium">AI 备选方案</p>
               </div>
               <div className="mt-3 space-y-2.5">
@@ -238,7 +238,7 @@ export function RouteDetailPage() {
                   return (
                     <div key={suggestion.id} className="rounded-lg bg-cream/50 p-3">
                       <div className="flex items-center gap-2">
-                        <Icon size={12} className="text-coral" />
+                        <Icon size={12} className="text-ink-soft" />
                         <p className="text-[11px] font-medium">{suggestion.label}</p>
                         {suggestion.mode && (
                           <span className="ml-auto text-[9px] text-stone">{modeMeta(suggestion.mode).label}</span>
@@ -264,7 +264,7 @@ export function RouteDetailPage() {
               <ul className="mt-3 space-y-2">
                 {route.tips.map((tip, i) => (
                   <li key={`${tip}-${i}`} className="flex gap-2 text-[10px] leading-relaxed text-stone">
-                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-coral" />
+                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-ink" />
                     {tip}
                   </li>
                 ))}

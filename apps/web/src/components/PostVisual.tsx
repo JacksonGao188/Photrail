@@ -399,7 +399,7 @@ export function GuideArtwork({
           <div className="flex items-start justify-between gap-2">
             <span
               className={cn(
-                "rounded-full bg-coral px-2 py-0.5 font-semibold tracking-wide text-white shadow-sm",
+                "rounded-full bg-ink px-2 py-0.5 font-semibold tracking-wide text-paper shadow-sm",
                 large ? "text-[10px]" : "text-[8px]",
               )}
             >
@@ -571,7 +571,7 @@ export function PostManageActions({
         <button
           type="button"
           onClick={onDelete}
-          className="flex items-center gap-1 rounded-full bg-black/60 px-2 py-1.5 text-[10px] font-medium text-white backdrop-blur transition hover:bg-red-700 sm:px-2.5"
+          className="flex items-center gap-1 rounded-full bg-black/60 px-2 py-1.5 text-[10px] font-medium text-white backdrop-blur transition hover:bg-like hover:text-paper sm:px-2.5"
           aria-label={deleteLabel}
         >
           <Trash2 size={11} />

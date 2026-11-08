@@ -51,7 +51,7 @@ export function SearchPage() {
         <ArrowLeft size={14} /> 首页
       </Link>
 
-      <h1 className="display mt-4 text-[26px] font-semibold tracking-tight">搜索</h1>
+      <h1 className="display mt-4 text-[26px] font-medium tracking-tight">搜索</h1>
 
       <form
         className="mt-4 flex items-center gap-2 rounded-lg bg-mist px-3.5 py-2.5 transition focus-within:bg-paper focus-within:ring-1 focus-within:ring-line sm:max-w-[470px]"
@@ -119,7 +119,7 @@ export function SearchPage() {
         <section className="mt-8">
           <div className="flex items-end justify-between">
             <h2 className="text-[13px] font-semibold text-stone">探索目的地</h2>
-            <Link to="/explore" className="text-[11px] font-semibold text-coral hover:opacity-70">
+            <Link to="/explore" className="text-[11px] font-semibold text-ink-soft hover:opacity-70">
               全部
             </Link>
           </div>
@@ -171,9 +171,9 @@ export function SearchPage() {
                 type="button"
                 onClick={() => setTab(t.id as typeof tab)}
                 className={cn(
-                  "-mt-px border-t-[1.5px] py-3 text-[11px] uppercase tracking-[0.14em] transition",
+                  "-mt-px border-t-[1.5px] py-3 text-[11px] tracking-[0.02em] transition",
                   tab === t.id
-                    ? "border-ink font-semibold text-ink"
+                    ? "border-ink font-medium text-ink"
                     : "border-transparent text-stone hover:text-ink-soft",
                 )}
               >
@@ -195,7 +195,7 @@ export function SearchPage() {
             <div className="space-y-9">
               {tab !== "posts" && pois.length > 0 && (
                 <section>
-                  <h2 className="mb-2 mt-6 text-[12px] font-semibold uppercase tracking-[0.14em] text-stone">
+                  <h2 className="mb-2 mt-6 text-[12px] font-medium tracking-[0.02em] text-stone">
                     景点 · {pois.length}
                   </h2>
                   <div className="divide-y divide-line border-y border-line">
@@ -212,7 +212,7 @@ export function SearchPage() {
                           className="h-12 w-12 shrink-0 rounded-md"
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[13px] font-semibold group-hover:text-coral">
+                          <p className="truncate text-[13px] font-semibold group-hover:text-ink-soft">
                             {poi.name}
                           </p>
                           <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-stone">
@@ -232,7 +232,7 @@ export function SearchPage() {
 
               {tab !== "pois" && posts.length > 0 && (
                 <section>
-                  <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-stone">
+                  <h2 className="mb-2 text-[12px] font-medium tracking-[0.02em] text-stone">
                     旅记 · {posts.length}
                   </h2>
                   <PostGrid posts={posts} />

@@ -33,10 +33,10 @@ export function AssistantSharePage() {
     const notFound = query.error instanceof ApiError && query.error.status === 404;
     return (
       <div className="mx-auto flex max-w-md flex-col items-center px-5 py-24 text-center">
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-coral-soft text-coral">
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-mist text-ink-soft">
           <Sparkles size={24} />
         </span>
-        <h1 className="display mt-5 text-xl font-semibold">
+        <h1 className="display mt-5 text-xl font-medium">
           {notFound ? "分享已失效" : "暂时无法打开分享"}
         </h1>
         <p className="mt-2 text-[13px] leading-relaxed text-stone">
@@ -59,10 +59,10 @@ export function AssistantSharePage() {
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
       <header className="border-b border-line pb-5">
         <p className="flex items-center gap-1.5 text-[11px] font-medium text-stone">
-          <Eye size={13} className="text-pine" />
+          <Eye size={13} className="text-ink-soft" />
           共享对话 · 只读
         </p>
-        <h1 className="display mt-2 text-[22px] font-semibold leading-snug sm:text-[26px]">
+        <h1 className="display mt-2 text-[22px] font-medium leading-snug sm:text-[26px]">
           {conversation.title || "未命名对话"}
         </h1>
         <p className="mt-1.5 text-[11px] text-stone">

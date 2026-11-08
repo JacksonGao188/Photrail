@@ -76,10 +76,10 @@ export function AuthPage() {
         </div>
 
         <div className="absolute bottom-2 right-4 w-[270px] rounded-lg border border-line bg-paper p-4">
-          <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-coral">
+          <p className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.02em] text-ink-soft">
             <Sparkles size={11} /> AI 已为你排好
           </p>
-          <p className="display mt-2 text-[18px] font-semibold leading-snug">
+          <p className="display mt-2 text-[18px] font-medium leading-snug">
             杭州 · 三天两夜，湖山与茶。
           </p>
           <p className="mt-1.5 text-[11px] leading-relaxed text-stone">
@@ -95,7 +95,7 @@ export function AuthPage() {
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink text-paper">
               <Footprints size={27} strokeWidth={1.8} />
             </span>
-            <p className="display mt-3 text-[28px] font-semibold tracking-tight">行迹</p>
+            <p className="display mt-3 text-[28px] font-medium tracking-tight">行迹</p>
             <p className="mt-1 text-[12px] leading-relaxed text-stone">
               {mode === "login"
                 ? "登录后收藏旅记、关注旅行者，并选择照片水印。"
@@ -189,7 +189,7 @@ export function AuthPage() {
             </div>
 
             {error && (
-              <p className="rounded-lg bg-coral-soft px-3 py-2.5 text-[11px] leading-relaxed text-coral-dark">
+              <p className="rounded-lg bg-mist px-3 py-2.5 text-[11px] leading-relaxed text-ink-soft">
                 {error}
               </p>
             )}
@@ -202,7 +202,7 @@ export function AuthPage() {
 
           <div className="my-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-line" />
-            <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-stone">或者</span>
+            <span className="text-[10px] tracking-[0.04em] text-stone">或者</span>
             <span className="h-px flex-1 bg-line" />
           </div>
 
@@ -212,12 +212,12 @@ export function AuthPage() {
             className="w-full text-center text-[11px] leading-relaxed text-stone transition hover:text-ink"
           >
             没有账号？使用演示账号
-            <span className="font-semibold text-coral"> traveler@trailog.app / demo1234</span>
+            <span className="font-semibold text-ink-soft"> traveler@trailog.app / demo1234</span>
           </button>
         </div>
 
         <div className="mt-4 rounded-lg border border-line bg-paper py-3.5 text-center text-[12px] text-ink-soft">
-          <Link to="/" className="font-semibold text-coral hover:opacity-70">
+          <Link to="/" className="font-semibold text-ink-soft hover:opacity-70">
             先随便逛逛 →
           </Link>
         </div>

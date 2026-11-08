@@ -59,8 +59,10 @@ export function GuideDetailPage() {
     <div>
       <div className="relative overflow-hidden border-b border-line">
         <div className="absolute inset-0 bg-mist">
-          <SmartImage src={cover} alt={guide.title} seed={guide.id || guide.title} className="h-full w-full opacity-40" eager />
+          <SmartImage src={cover} alt={guide.title} seed={guide.id || guide.title} className="h-full w-full opacity-60" eager />
         </div>
+        <div className="absolute inset-0 bg-gradient-to-r from-cream via-cream/85 to-cream/25" />
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-cream to-transparent" />
         <div className="relative mx-auto w-full max-w-[935px] px-4 pb-10 pt-4 sm:px-6">
           <button type="button" onClick={() => history.back()} className="btn-ghost btn-sm -ml-2 bg-paper/70 backdrop-blur">
             <ArrowLeft size={14} /> 返回
@@ -68,7 +70,7 @@ export function GuideDetailPage() {
 
           <div className="mt-8 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="flex items-center gap-1 rounded-full bg-pine px-3 py-1.5 font-medium text-white">
+              <span className="flex items-center gap-1 rounded-full bg-ink px-3 py-1.5 font-medium text-paper">
                 <Sparkles size={11} /> {guide.generatedBy === "deepseek" ? "DeepSeek 生成" : guide.generatedBy === "claude" ? "Claude 生成" : "AI 行程"}
               </span>
               <span className="flex items-center gap-1 rounded-full bg-paper/80 px-3 py-1.5 backdrop-blur">
@@ -81,7 +83,7 @@ export function GuideDetailPage() {
                 预算 ¥{Math.round(guide.budget).toLocaleString()}
               </span>
             </div>
-            <h1 className="display mt-5 text-3xl font-semibold leading-[1.15] sm:text-4xl">{guide.title}</h1>
+            <h1 className="display mt-5 text-3xl font-medium leading-[1.15] sm:text-4xl">{guide.title}</h1>
             <p className="mt-4 max-w-2xl text-sm leading-[1.9] text-ink-soft/90">{guide.content.summary}</p>
 
             {guide.user && (
@@ -110,7 +112,7 @@ export function GuideDetailPage() {
             {guide.content.highlights.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {guide.content.highlights.map((h) => (
-                  <span key={h} className="chip chip-coral">✦ {h}</span>
+                  <span key={h} className="tag">{h}</span>
                 ))}
               </div>
             )}
@@ -120,7 +122,7 @@ export function GuideDetailPage() {
                 <div key={day.day} className="surface overflow-hidden">
                   <div className="flex items-center justify-between border-b border-line/70 bg-cream/40 px-5 py-4">
                     <div className="flex items-center gap-3">
-                      <span className="display flex h-10 w-10 items-center justify-center rounded-full bg-ink text-sm text-paper">
+                      <span className="display flex h-10 w-10 items-center justify-center rounded-full border border-line bg-paper text-sm text-ink">
                         {day.day}
                       </span>
                       <div>
@@ -133,9 +135,9 @@ export function GuideDetailPage() {
                     <span className="absolute bottom-8 left-[2.55rem] top-8 w-px bg-line" />
                     {day.items.map((item, idx) => (
                       <li key={`${day.day}-${idx}`} className="relative pb-5 pl-11 last:pb-0">
-                        <span className="absolute left-[1.35rem] top-1.5 h-2 w-2 rounded-full bg-coral ring-4 ring-paper" />
+                        <span className="absolute left-[1.35rem] top-1.5 h-2 w-2 rounded-full bg-ink ring-4 ring-paper" />
                         <div className="flex flex-wrap items-baseline gap-x-2.5">
-                          <span className="text-[10px] font-semibold tracking-wide text-coral">{item.time}</span>
+                          <span className="font-mono text-[10px] tabular-nums text-ink-soft">{item.time}</span>
                           <h3 className="text-sm font-medium">{item.title}</h3>
                         </div>
                         {item.poiName && (
@@ -146,7 +148,7 @@ export function GuideDetailPage() {
                         <p className="mt-1.5 text-xs leading-relaxed text-ink-soft/80">{item.description}</p>
                         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-stone">
                           {item.cost && <span>花费 · {item.cost}</span>}
-                          {item.tips && <span className="text-pine">提示 · {item.tips}</span>}
+                          {item.tips && <span className="text-ink-soft">提示 · {item.tips}</span>}
                         </div>
                       </li>
                     ))}
@@ -175,7 +177,7 @@ export function GuideDetailPage() {
             <div className="surface p-5">
               <div className="flex items-center justify-between">
                 <p className="flex items-center gap-1.5 text-sm font-medium"><CircleDollarSign size={14} /> 预算</p>
-                <span className="display text-xl text-coral">¥{Math.round(totalBudget || guide.budget).toLocaleString()}</span>
+                <span className="display text-xl text-ink-soft">¥{Math.round(totalBudget || guide.budget).toLocaleString()}</span>
               </div>
               <div className="mt-4 space-y-3">
                 {guide.content.budgetBreakdown.map((b) => {
@@ -187,7 +189,7 @@ export function GuideDetailPage() {
                         <span className="text-stone">¥{Math.round(b.amount).toLocaleString()} · {pct}%</span>
                       </div>
                       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink/[0.06]">
-                        <div className="h-full rounded-full bg-coral/80" style={{ width: `${pct}%` }} />
+                        <div className="h-full rounded-full bg-ink/75" style={{ width: `${pct}%` }} />
                       </div>
                       <p className="mt-1 text-[10px] text-stone/80">{b.note}</p>
                     </div>
@@ -206,12 +208,12 @@ export function GuideDetailPage() {
             )}
 
             {guide.content.tips.length > 0 && (
-              <div className="rounded-lg bg-pine p-5 text-white">
+              <div className="rounded-lg bg-ink p-5 text-paper">
                 <p className="flex items-center gap-1.5 text-sm font-medium"><Compass size={14} /> 在地提醒</p>
-                <ul className="mt-3 space-y-2.5 text-[11px] leading-relaxed text-white/80">
+                <ul className="mt-3 space-y-2.5 text-[11px] leading-relaxed text-paper/80">
                   {guide.content.tips.map((tip) => (
                     <li key={tip} className="flex gap-2">
-                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-gold" />
+                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-paper/40" />
                       {tip}
                     </li>
                   ))}

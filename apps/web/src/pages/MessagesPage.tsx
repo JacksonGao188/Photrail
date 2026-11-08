@@ -84,10 +84,10 @@ export function MessagesPage() {
   if (!user) {
     return (
       <div className="mx-auto flex max-w-lg flex-col items-center px-5 py-24 text-center">
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-coral-soft text-coral">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-mist text-ink-soft">
           <MessageCircle size={28} />
         </span>
-        <h1 className="display mt-5 text-2xl font-semibold">登录后查看消息</h1>
+        <h1 className="display mt-5 text-2xl font-medium">登录后查看消息</h1>
         <p className="mt-2 text-xs leading-relaxed text-stone">
           和旅行者实时聊天，把喜欢的旅记、攻略或路线转发给对方。
         </p>
@@ -107,7 +107,7 @@ export function MessagesPage() {
         )}
       >
         <div className="flex items-center justify-between px-5 pb-3 pt-5">
-          <h1 className="display text-xl font-semibold">消息</h1>
+          <h1 className="display text-xl font-medium">消息</h1>
           <button
             type="button"
             onClick={() => setNewChatOpen(true)}
@@ -191,7 +191,7 @@ export function MessagesPage() {
                             {preview}
                           </span>
                           {conversation.unread > 0 && (
-                            <span className="ml-auto flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-coral px-1 text-[9px] font-bold text-white">
+                            <span className="ml-auto flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-ink px-1 text-[9px] font-bold text-paper">
                               {conversation.unread > 9 ? "9+" : conversation.unread}
                             </span>
                           )}
@@ -201,7 +201,7 @@ export function MessagesPage() {
                     <button
                       type="button"
                       onClick={() => void removeConversation(conversation)}
-                      className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-paper/90 text-stone shadow-sm transition hover:text-coral focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                      className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-paper/90 text-stone shadow-sm transition hover:text-ink-soft focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
                       aria-label={`删除与 ${name} 的会话`}
                       title="删除会话"
                     >
@@ -227,7 +227,7 @@ export function MessagesPage() {
             <span className="flex h-16 w-16 items-center justify-center rounded-full border border-line text-stone">
               <MessageCircle size={28} strokeWidth={1.5} />
             </span>
-            <p className="display text-lg font-semibold">选择一条对话</p>
+            <p className="display text-lg font-medium">选择一条对话</p>
             <p className="max-w-[260px] text-xs leading-relaxed text-stone">
               和朋友实时聊天，把旅记、攻略或路线直接转发到聊天框。
             </p>

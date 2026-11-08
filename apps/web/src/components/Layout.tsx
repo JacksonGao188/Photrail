@@ -6,13 +6,13 @@ import {
   Footprints,
   Home,
   LogIn,
+  Map as MapIcon,
   Moon,
   PlusSquare,
   Route as RouteIcon,
   Search,
   Send,
   Settings,
-  Sparkles,
   Sun,
   UserRound,
 } from "lucide-react";
@@ -28,7 +28,7 @@ const NAV = [
   { to: "/explore", label: "发现", icon: Compass },
   { to: "/search", label: "搜索", icon: Search },
   { to: "/messages", label: "消息", icon: Send },
-  { to: "/ai", label: "AI 攻略", icon: Sparkles },
+  { to: "/ai", label: "AI 攻略", icon: MapIcon },
   { to: "/assistant", label: "AI 助手", icon: Bot },
   { to: "/routes", label: "AI 路线", icon: RouteIcon },
   { to: "/create", label: "发布", icon: PlusSquare },
@@ -39,19 +39,17 @@ const MOBILE_NAV = [
   { to: "/explore", label: "发现", icon: Compass },
   { to: "/messages", label: "消息", icon: Send },
   { to: "/create", label: "发布", icon: PlusSquare },
-  { to: "/ai", label: "攻略", icon: Sparkles },
+  { to: "/ai", label: "攻略", icon: MapIcon },
   { to: "/assistant", label: "助手", icon: Bot },
 ];
 
 function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper">
-        <Footprints size={19} strokeWidth={1.9} />
+      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-paper">
+        <Footprints size={16} strokeWidth={1.5} />
       </span>
-      {!compact && (
-        <span className="display text-[22px] font-semibold tracking-tight">行迹</span>
-      )}
+      {!compact && <span className="display text-[21px] font-medium">行迹</span>}
     </span>
   );
 }
@@ -89,19 +87,24 @@ export function Layout({ children }: { children: ReactNode }) {
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    "flex items-center gap-4 rounded-lg px-3 py-3 text-[15px] transition hover:bg-cream",
-                    isActive ? "font-semibold text-ink" : "text-ink-soft",
+                    "flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-150",
+                    isActive
+                      ? "bg-mist font-medium text-ink"
+                      : "text-ink-soft hover:bg-cream hover:text-ink",
                   )
                 }
               >
                 {({ isActive }) => (
                   <>
-                    <Icon size={24} strokeWidth={isActive ? 2.5 : 1.8} />
+                    <Icon size={18} strokeWidth={1.5} />
                     <span>{item.label}</span>
                     {item.to === "/messages" && unread > 0 && (
-                      <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[10px] font-bold text-white">
+                      <span className="ml-auto min-w-4 rounded-full bg-ink px-1.5 text-center text-[11px] font-medium tabular-nums text-paper">
                         {unread > 9 ? "9+" : unread}
                       </span>
+                    )}
+                    {isActive && item.to !== "/messages" && (
+                      <span className="ml-auto h-1.5 w-1.5 rounded-full bg-coral" />
                     )}
                   </>
                 )}
@@ -113,15 +116,18 @@ export function Layout({ children }: { children: ReactNode }) {
             to="/footprints"
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-4 rounded-lg px-3 py-3 text-[15px] transition hover:bg-cream",
-                isActive ? "font-semibold text-ink" : "text-ink-soft",
+                "flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-150",
+                isActive
+                  ? "bg-mist font-medium text-ink"
+                  : "text-ink-soft hover:bg-cream hover:text-ink",
               )
             }
           >
             {({ isActive }) => (
               <>
-                <Footprints size={24} strokeWidth={isActive ? 2.5 : 1.8} />
+                <Footprints size={18} strokeWidth={1.5} />
                 <span>我的足迹</span>
+                {isActive && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-coral" />}
               </>
             )}
           </NavLink>
@@ -130,15 +136,18 @@ export function Layout({ children }: { children: ReactNode }) {
             to={user ? `/u/${user.username}` : "/auth"}
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-4 rounded-lg px-3 py-3 text-[15px] transition hover:bg-cream",
-                isActive ? "font-semibold text-ink" : "text-ink-soft",
+                "flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-150",
+                isActive
+                  ? "bg-mist font-medium text-ink"
+                  : "text-ink-soft hover:bg-cream hover:text-ink",
               )
             }
           >
             {({ isActive }) => (
               <>
-                <UserRound size={24} strokeWidth={isActive ? 2.5 : 1.8} />
+                <UserRound size={18} strokeWidth={1.5} />
                 <span>我的主页</span>
+                {isActive && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-coral" />}
               </>
             )}
           </NavLink>
@@ -148,18 +157,18 @@ export function Layout({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={toggle}
-            className="flex items-center gap-4 rounded-lg px-3 py-3 text-[15px] text-ink-soft transition hover:bg-cream hover:text-ink"
+            className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-ink-soft transition-colors duration-150 hover:bg-cream hover:text-ink"
           >
-            <ThemeIcon size={24} strokeWidth={1.8} />
+            <ThemeIcon size={18} strokeWidth={1.5} />
             <span>{themeLabel}</span>
           </button>
 
           {user && (
             <Link
               to="/settings"
-              className="flex items-center gap-4 rounded-lg px-3 py-3 text-[15px] text-ink-soft transition hover:bg-cream hover:text-ink"
+              className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-ink-soft transition-colors duration-150 hover:bg-cream hover:text-ink"
             >
-              <Settings size={24} strokeWidth={1.8} />
+              <Settings size={18} strokeWidth={1.5} />
               <span>设置</span>
             </Link>
           )}
@@ -171,18 +180,18 @@ export function Layout({ children }: { children: ReactNode }) {
             >
               <Avatar name={user.displayName} src={user.avatarUrl} size="sm" />
               <span className="min-w-0 leading-tight">
-                <span className="block truncate text-[13px] font-semibold">{user.displayName}</span>
-                <span className="block truncate text-[11px] text-stone">@{user.username}</span>
+                <span className="block truncate text-[13px] font-medium">{user.displayName}</span>
+                <span className="block truncate text-xs text-stone">@{user.username}</span>
               </span>
             </Link>
           ) : (
             <Link to="/auth" className="btn-primary btn-sm mt-2">
-              <LogIn size={14} />
+              <LogIn size={14} strokeWidth={1.5} />
               登录 / 注册
             </Link>
           )}
 
-          <p className="px-3 pt-4 text-[10px] leading-relaxed text-stone">
+          <p className="px-3 pt-4 text-[11px] leading-relaxed text-stone">
             关于 · 帮助 · 隐私 · 条款
             <br />© 2026 Trailog
           </p>
@@ -198,18 +207,18 @@ export function Layout({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => navigate("/search")}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-soft transition hover:bg-cream"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-cream"
             aria-label="搜索"
           >
-            <Search size={22} />
+            <Search size={18} strokeWidth={1.5} />
           </button>
           <button
             type="button"
             onClick={toggle}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-soft transition hover:bg-cream"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-cream"
             aria-label={theme === "dark" ? "切换到浅色模式" : "切换到暗夜模式"}
           >
-            <ThemeIcon size={22} />
+            <ThemeIcon size={18} strokeWidth={1.5} />
           </button>
         </div>
       </header>
@@ -234,7 +243,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {/* -------------------------- 移动端底部导航 -------------------------- */}
       <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <div className="mx-auto grid h-14 max-w-md grid-cols-7">
+        <div className="mx-auto grid h-16 max-w-md grid-cols-7">
           {[
             ...MOBILE_NAV,
             user
@@ -249,15 +258,15 @@ export function Layout({ children }: { children: ReactNode }) {
                 end={"end" in item ? Boolean(item.end) : false}
                 className={({ isActive }) =>
                   cn(
-                    "flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition",
-                    isActive ? "font-semibold text-ink" : "text-stone",
+                    "flex flex-col items-center justify-center gap-1 text-[11px] transition-colors duration-150",
+                    isActive ? "font-medium text-ink" : "text-stone hover:text-ink",
                   )
                 }
               >
                 {({ isActive }) => (
                   <>
                     <span className="relative">
-                      <Icon size={22} strokeWidth={isActive ? 2.5 : 1.8} />
+                      <Icon size={20} strokeWidth={1.5} />
                       {item.to === "/messages" && unread > 0 && (
                         <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-like ring-2 ring-paper" />
                       )}

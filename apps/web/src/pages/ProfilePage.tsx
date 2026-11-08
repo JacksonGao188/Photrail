@@ -169,7 +169,7 @@ export function ProfilePage() {
   if (profile.isError || !profile.data) {
     return (
       <div className="mx-auto max-w-lg px-5 py-24 text-center">
-        <p className="display text-2xl font-semibold">找不到这位旅行者</p>
+        <p className="display text-2xl font-medium">找不到这位旅行者</p>
         <Link to="/" className="btn-primary btn-sm mt-6">
           回到首页
         </Link>
@@ -202,7 +202,7 @@ export function ProfilePage() {
     <div className="mx-auto w-full max-w-[935px] px-4 pb-16 pt-2 sm:px-6 sm:pt-8">
       {/* 资料头部 */}
       <header className="flex items-start gap-5 sm:gap-12">
-        <span className="shrink-0 rounded-full bg-brand p-[3px]">
+        <span className="shrink-0 rounded-full border border-line p-[3px]">
           {/* flex 而非 block：避免行内基线的下沿留白把圆撑高、让头像偏心 */}
           <span className="flex rounded-full border-[3px] border-cream">
             <Avatar name={p.displayName} src={p.avatarUrl} size="2xl" />
@@ -211,8 +211,8 @@ export function ProfilePage() {
 
         <div className="min-w-0 flex-1 pt-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="truncate text-xl font-semibold tracking-tight">{p.username}</h1>
-            <BadgeCheck size={17} className="shrink-0 text-coral" />
+            <h1 className="truncate text-xl font-medium tracking-tight">{p.username}</h1>
+            <BadgeCheck size={17} className="shrink-0 text-ink-soft" />
             <div className="flex flex-wrap items-center gap-2 sm:ml-1">
               {isMe ? (
                 <>
@@ -285,7 +285,7 @@ export function ProfilePage() {
           </div>
 
           <div className="mt-4 space-y-1.5 text-[13px] leading-relaxed">
-            <p className="text-[14px] font-semibold">{p.displayName}</p>
+            <p className="text-[14px] font-medium">{p.displayName}</p>
             <p className="text-ink-soft">{p.bio || "还没有写简介，先让照片说话。"}</p>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone">
               {p.homeCity && (
@@ -340,7 +340,7 @@ export function ProfilePage() {
               <span
                 className={cn(
                   "h-1 w-1 rounded-full",
-                  p.watermarkEnabled ? "bg-pine" : "bg-line",
+                  p.watermarkEnabled ? "bg-ink" : "bg-line",
                 )}
               />
               <span className="font-medium text-ink-soft">
@@ -351,7 +351,7 @@ export function ProfilePage() {
               {p.watermarkEnabled ? "展示照片时自动叠加，原图依然保留" : "照片会以原图展示"}
             </p>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-1 text-[11px] text-stone transition group-hover:text-coral">
+          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-1 text-[11px] text-stone transition group-hover:text-ink-soft">
             调整
             <ChevronRight size={12} className="transition group-hover:translate-x-0.5" />
           </span>
@@ -368,9 +368,9 @@ export function ProfilePage() {
               type="button"
               onClick={() => setTab(t.id)}
               className={cn(
-                "-mt-px flex items-center justify-center gap-1.5 border-t-[1.5px] py-3.5 text-[11px] uppercase tracking-[0.14em] transition",
+                "-mt-px flex items-center justify-center gap-1.5 border-t-[1.5px] py-3.5 text-[11px] tracking-[0.02em] transition",
                 tab === t.id
-                  ? "border-ink font-semibold text-ink"
+                  ? "border-ink font-medium text-ink"
                   : "border-transparent text-stone hover:text-ink-soft",
               )}
             >
@@ -487,7 +487,7 @@ export function ProfilePage() {
         )}
       </div>
 
-      <p className="mt-12 text-center text-[10px] uppercase tracking-[0.18em] text-stone">
+      <p className="mt-12 text-center text-[10px] tracking-[0.04em] text-stone">
         Trailog · 把走过的路变成地图上的光
       </p>
 

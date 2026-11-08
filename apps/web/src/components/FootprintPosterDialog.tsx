@@ -105,7 +105,7 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-sm font-semibold">
-              <ImageDown size={16} className="text-brand" />
+              <ImageDown size={16} className="text-ink-soft" />
               旅行足迹海报
             </p>
             <p className="mt-0.5 text-[11px] text-stone">
@@ -125,7 +125,7 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
         <div className="min-h-0 flex-1 overflow-y-auto bg-cream/70 p-4 sm:p-6">
           {loading && (
             <div className="mx-auto flex aspect-[3/4] max-h-[68vh] w-full max-w-[420px] flex-col items-center justify-center gap-3 rounded-lg border border-line bg-paper">
-              <Loader2 size={26} className="animate-spin text-brand" />
+              <Loader2 size={26} className="animate-spin text-ink-soft" />
               <p className="text-xs text-stone">正在把足迹排成一张海报…</p>
             </div>
           )}

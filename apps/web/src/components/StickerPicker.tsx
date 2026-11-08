@@ -58,7 +58,7 @@ export function StickerPicker({ onEmoji, onSticker, disabled }: StickerPickerPro
           <div className="space-y-3">
             {STICKER_PACKS.map((pack) => (
               <div key={pack.id}>
-                <p className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-stone">
+                <p className="mb-1.5 px-1 text-[11px] font-medium tracking-[0.02em] text-stone">
                   {pack.name}
                 </p>
                 <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">

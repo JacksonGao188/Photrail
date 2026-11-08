@@ -104,7 +104,7 @@ export function ChatPostCard({ post }: { post: ChatPostSnapshot }) {
         )}
       </div>
       <div className="space-y-1 p-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-stone">
+        <p className="text-[11px] font-medium tracking-[0.02em] text-stone">
           {TYPE_LABEL[post.type] ?? "动态"}
           {post.city ? ` · ${post.city}` : ""}
         </p>

@@ -110,7 +110,7 @@ export function CoverOverlay({
           </p>
         )}
         <div className="mt-2 flex items-center gap-2">
-          <span className={cn("h-[2px] rounded-full bg-brand", compact ? "w-3" : large ? "w-8" : "w-5")} />
+          <span className={cn("h-[2px] rounded-full bg-white/80", compact ? "w-3" : large ? "w-8" : "w-5")} />
           <span className={cn("uppercase tracking-[0.24em] text-white/45", metaSize)}>Travel Note</span>
         </div>
       </div>
@@ -279,7 +279,7 @@ export function CoverOverlay({
           >
             {text}
           </p>
-          <span className={cn("mt-2 h-[2px] rounded-full bg-brand", compact ? "w-3" : large ? "w-10" : "w-5")} />
+          <span className={cn("mt-2 h-[2px] rounded-full bg-white/80", compact ? "w-3" : large ? "w-10" : "w-5")} />
           {date && (
             <span
               className={cn(
@@ -425,14 +425,14 @@ export function CoverOverlay({
           </div>
           <div
             className={cn(
-              "flex shrink-0 items-center justify-center border-l border-dashed border-white/40 bg-brand",
+              "flex shrink-0 items-center justify-center border-l border-dashed border-white/40 bg-[#ece8df]",
               compact ? "w-2.5" : large ? "w-7" : "w-5",
             )}
           >
             {!compact && (
               <span
                 className={cn(
-                  "font-semibold tracking-[0.18em] text-white",
+                  "font-semibold tracking-[0.18em] text-[#171614]",
                   large ? "text-[8px]" : "text-[5px]",
                 )}
                 style={{ writingMode: "vertical-rl" }}
@@ -462,7 +462,7 @@ export function CoverOverlay({
             compact ? "px-1.5 py-1" : large ? "px-4 py-2.5" : "px-3 py-2",
           )}
         >
-          <span className="absolute inset-y-0 left-0 w-[3px] bg-brand/35" />
+          <span className="absolute inset-y-0 left-0 w-[3px] bg-black/15" />
           <p
             className={cn(
               "display line-clamp-2 font-semibold leading-tight",
@@ -564,7 +564,7 @@ export function CoverOverlay({
         >
           <span
             className={cn(
-              "absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rotate-2 bg-brand/30",
+              "absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rotate-2 bg-black/20",
               compact ? "h-1 w-4" : large ? "h-2.5 w-9" : "h-1.5 w-6",
             )}
           />
@@ -729,7 +729,7 @@ export function TextCoverArtwork({
           </p>
         )}
         <div className={cn("relative mt-auto flex items-center gap-2", lift)}>
-          <span className={cn("h-[2px] rounded-full bg-brand", compact ? "w-3" : large ? "w-8" : "w-5")} />
+          <span className={cn("h-[2px] rounded-full bg-white/80", compact ? "w-3" : large ? "w-8" : "w-5")} />
           <span className={cn("uppercase tracking-[0.24em] text-white/45", metaSize)}>Travel Note</span>
         </div>
       </div>
@@ -825,7 +825,7 @@ export function TextCoverArtwork({
         <p className={cn("display relative mt-2 line-clamp-3 font-semibold leading-[1.08]", compact ? "text-[10px]" : large ? "text-[36px]" : "text-[17px]", shadow)}>
           {display}
         </p>
-        <span className={cn("relative mt-2 h-[2px] rounded-full bg-brand", compact ? "w-3" : large ? "w-10" : "w-5")} />
+        <span className={cn("relative mt-2 h-[2px] rounded-full bg-white/80", compact ? "w-3" : large ? "w-10" : "w-5")} />
         {excerpt && (
           <p className={cn("relative mt-2 line-clamp-5 whitespace-pre-line text-white/70", bodySize)}>
             {excerpt}
@@ -895,9 +895,9 @@ export function TextCoverArtwork({
               {date && <span className="shrink-0">{date}</span>}
             </p>
           </div>
-          <div className={cn("flex items-center justify-center border-t border-dashed border-white/40 bg-brand", compact ? "h-1.5" : large ? "h-5" : "h-3")}>
+          <div className={cn("flex items-center justify-center border-t border-dashed border-white/40 bg-[#ece8df]", compact ? "h-1.5" : large ? "h-5" : "h-3")}>
             {!compact && (
-              <span className={cn("font-semibold tracking-[0.3em] text-white", large ? "text-[7px]" : "text-[4px]")}>行迹</span>
+              <span className={cn("font-semibold tracking-[0.3em] text-[#171614]", large ? "text-[7px]" : "text-[4px]")}>行迹</span>
             )}
           </div>
         </div>
@@ -915,7 +915,7 @@ export function TextCoverArtwork({
             compact ? "w-[86%] px-2 py-1.5" : large ? "w-[74%] px-5 py-4" : "w-[82%] px-3 py-2.5",
           )}
         >
-          <span className="absolute inset-y-0 left-0 w-[3px] bg-brand/35" />
+          <span className="absolute inset-y-0 left-0 w-[3px] bg-black/15" />
           <p className={cn("display line-clamp-3 font-semibold leading-tight", compact ? "text-[7px]" : large ? "text-[20px]" : "text-[11px]")}>
             {display}
           </p>
@@ -962,7 +962,7 @@ export function TextCoverArtwork({
       <div className={cn(stateClass, "flex flex-col bg-[#f4ecd8] text-[#26211c]", pad, className)}>
         <span
           className={cn(
-            "absolute left-1/2 top-0 z-10 -translate-x-1/2 bg-brand/30",
+            "absolute left-1/2 top-0 z-10 -translate-x-1/2 bg-black/20",
             compact ? "h-1 w-5" : large ? "h-3 w-12" : "h-2 w-8",
           )}
         />
@@ -1104,7 +1104,7 @@ export function CoverTemplatePicker({
                 className={cn(
                   "relative block h-[115px] w-[92px] overflow-hidden rounded-lg border-2 bg-mist transition",
                   selected
-                    ? "border-coral shadow-[0_0_0_3px_rgba(0,149,246,0.18)]"
+                    ? "border-ink shadow-[0_0_0_3px_rgba(23,22,20,0.14)]"
                     : "border-transparent group-hover:border-ink/20",
                 )}
               >
@@ -1136,7 +1136,7 @@ export function CoverTemplatePicker({
                   </>
                 )}
                 {selected && (
-                  <span className="absolute bottom-1 right-1 z-10 flex h-4 w-4 items-center justify-center rounded-full bg-coral text-white shadow">
+                  <span className="absolute bottom-1 right-1 z-10 flex h-4 w-4 items-center justify-center rounded-full bg-ink text-paper shadow">
                     <Check size={10} strokeWidth={3} />
                   </span>
                 )}
@@ -1144,7 +1144,7 @@ export function CoverTemplatePicker({
               <span
                 className={cn(
                   "text-[11px] leading-none",
-                  selected ? "font-medium text-coral" : "text-stone",
+                  selected ? "font-medium text-ink-soft" : "text-stone",
                 )}
               >
                 {tpl.id === "none" && textMode ? "无模版" : tpl.name}

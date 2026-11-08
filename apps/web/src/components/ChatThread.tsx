@@ -483,7 +483,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
         )}
         {replyTo && (
           <div className="mb-2 flex items-center gap-2 rounded-xl border border-line bg-cream px-2.5 py-1.5">
-            <div className="h-8 w-0.5 shrink-0 rounded-full bg-coral/60" />
+            <div className="h-8 w-0.5 shrink-0 rounded-full bg-ink/40" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[11px] font-medium text-ink-soft">
                 回复 {replyTo.senderId === user?.id ? "自己" : replyTo.user?.displayName ?? "对方"}
@@ -507,7 +507,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
               onClick={() => setPickerOpen((open) => !open)}
               className={cn(
                 "flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition hover:bg-cream",
-                pickerOpen ? "bg-cream text-coral" : "text-ink",
+                pickerOpen ? "bg-cream text-ink-soft" : "text-ink",
               )}
               aria-label={pickerOpen ? "收起表情" : "发送表情"}
               aria-expanded={pickerOpen}
@@ -612,7 +612,7 @@ function MessageRow({
         <button
           type="button"
           onClick={() => onDelete(message)}
-          className="flex h-6 w-6 items-center justify-center rounded-full text-stone/70 transition hover:bg-cream hover:text-coral"
+          className="flex h-6 w-6 items-center justify-center rounded-full text-stone/70 transition hover:bg-cream hover:text-ink-soft"
           aria-label="删除这条消息"
           title="删除"
         >
@@ -667,18 +667,18 @@ function MessageRow({
           <div
             className={cn(
               "max-w-full break-words rounded-2xl px-3.5 py-2 text-sm leading-relaxed",
-              mine ? "rounded-br-md bg-coral text-white" : "rounded-bl-md bg-mist text-ink",
+              mine ? "rounded-br-md bg-ink text-paper" : "rounded-bl-md bg-mist text-ink",
             )}
           >
             {inlineQuote && reply && (
               <div
                 className={cn(
                   "mb-1.5 max-w-full rounded-md px-2 py-1 text-[11px] leading-snug",
-                  mine ? "bg-white/20 text-white/90" : "bg-ink/[0.06] text-stone",
+                  mine ? "bg-paper/15 text-paper/90" : "bg-ink/[0.06] text-stone",
                 )}
               >
                 <p className="line-clamp-2 break-words">
-                  <span className={cn("font-medium", mine ? "text-white" : "text-ink-soft")}>
+                  <span className={cn("font-medium", mine ? "text-paper" : "text-ink-soft")}>
                     {reply.senderName}：
                   </span>
                   {replyPreview(reply)}

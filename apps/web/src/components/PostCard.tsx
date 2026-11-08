@@ -1,14 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  Bookmark,
-  Heart,
-  MapPin,
-  MessageCircle,
-  Play,
-  Send,
-  Sparkles,
-} from "lucide-react";
+import { Bookmark, Heart, MapPin, MessageCircle, Play, Send } from "lucide-react";
 import type { Post } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
@@ -61,7 +53,6 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
   }, [post.id]);
 
   const media = post.media?.[mediaIndex] ?? post.media?.[0];
-  const isGuide = post.type === "guide";
   const href = postHref(post);
   const caption = post.title || post.content;
 
@@ -104,37 +95,29 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
 
   return (
     <article
-      className="reveal overflow-hidden rounded-lg border border-line bg-paper pb-3"
+      className="reveal overflow-hidden rounded-xl border border-line bg-paper pb-4"
       style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
     >
       {/* 作者信息 */}
       <header className="flex items-center gap-3 px-4 py-3">
         <Link to={`/u/${post.user.username}`} className="shrink-0">
-          <span className="inline-flex rounded-full border-2 border-brand">
-            <Avatar name={post.user.displayName} src={post.user.avatarUrl} size="sm" ring={false} />
-          </span>
+          <Avatar name={post.user.displayName} src={post.user.avatarUrl} size="sm" ring={false} />
         </Link>
         <div className="min-w-0 flex-1 leading-tight">
           <div className="flex items-center gap-1.5">
             <Link
               to={`/u/${post.user.username}`}
-              className="truncate text-[13px] font-semibold text-ink hover:opacity-70"
+              className="truncate text-[13px] font-medium text-ink transition-colors duration-150 hover:text-ink-soft"
             >
               {post.user.username}
             </Link>
-            <span className="shrink-0 text-[11px] text-stone">· {TYPE_LABEL[post.type]}</span>
+            <span className="shrink-0 text-xs text-stone">· {TYPE_LABEL[post.type]}</span>
           </div>
-          <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-stone">
-            <MapPin size={10} className="shrink-0" />
+          <p className="mt-1 flex items-center gap-1 truncate text-xs text-stone">
+            <MapPin size={12} strokeWidth={1.5} className="shrink-0" />
             {post.locationName || post.city || "在途中"}
           </p>
         </div>
-        {isGuide && (
-          <span className="flex shrink-0 items-center gap-1 rounded-full bg-pine-soft px-2 py-1 text-[10px] font-semibold text-pine">
-            <Sparkles size={10} />
-            AI
-          </span>
-        )}
       </header>
 
       {/* 影像 / 攻略 / 路线封面 */}
@@ -160,74 +143,69 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
             />
           )}
           {media?.kind === "video" && (
-            <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur">
-              <Play size={10} fill="currentColor" /> 视频
+            <span className="absolute right-3 top-3 flex items-center gap-1 rounded-md bg-black/55 px-2 py-1 text-[11px] font-medium text-white backdrop-blur">
+              <Play size={11} fill="currentColor" /> 视频
             </span>
           )}
         </div>
       </Link>
 
       {/* 操作栏 */}
-      <div className="flex items-center gap-4 px-4 pb-1 pt-2.5">
+      <div className="flex items-center gap-5 px-4 pb-1 pt-3">
         <button
           type="button"
           onClick={() => void act("like")}
           className={cn(
-            "flex items-center gap-1.5 text-ink transition hover:opacity-60",
+            "flex items-center gap-1.5 text-ink transition-colors duration-150 hover:text-ink-soft",
             liked && "text-like hover:text-like",
           )}
           aria-label={liked ? "取消点赞" : "点赞"}
         >
-          <Heart
-            size={24}
-            strokeWidth={1.7}
-            fill={liked ? "currentColor" : "none"}
-            className={liked ? "animate-[reveal_0.25s_ease]" : ""}
-          />
+          <Heart size={18} strokeWidth={1.5} fill={liked ? "currentColor" : "none"} />
           <span className="text-xs font-medium tabular-nums">{likeCount || ""}</span>
         </button>
         <Link
           to={href}
-          className="flex items-center gap-1.5 text-ink transition hover:opacity-60"
+          className="flex items-center gap-1.5 text-ink transition-colors duration-150 hover:text-ink-soft"
           aria-label="查看评论"
         >
-          <MessageCircle size={24} strokeWidth={1.7} />
+          <MessageCircle size={18} strokeWidth={1.5} />
           <span className="text-xs font-medium tabular-nums">{post.commentCount || ""}</span>
         </Link>
         <button
           type="button"
           onClick={() => void share()}
-          className="text-ink transition hover:opacity-60"
+          className="text-ink transition-colors duration-150 hover:text-ink-soft"
           aria-label="分享"
         >
-          <Send size={23} strokeWidth={1.7} />
+          <Send size={18} strokeWidth={1.5} />
         </button>
         <button
           type="button"
           onClick={() => void act("save")}
           className={cn(
-            "ml-auto text-ink transition hover:opacity-60",
+            "ml-auto text-ink transition-colors duration-150 hover:text-ink-soft",
             saved && "text-ink hover:text-ink",
           )}
           aria-label={saved ? "取消收藏" : "收藏"}
         >
-          <Bookmark size={24} strokeWidth={1.7} fill={saved ? "currentColor" : "none"} />
+          <Bookmark size={18} strokeWidth={1.5} fill={saved ? "currentColor" : "none"} />
         </button>
       </div>
 
       {/* 点赞数、说明与时间 */}
-      <div className="space-y-1.5 px-4 pt-1 text-[13px] leading-relaxed">
-        <p className="font-semibold tabular-nums">
+      <div className="space-y-1.5 px-4 pt-2 text-[13px] leading-relaxed">
+        <p className="font-medium tabular-nums">
           {likeCount > 0 ? `${likeCount.toLocaleString()} 次赞` : "还没有人点赞"}
         </p>
 
         <p className="line-clamp-4">
-          <Link to={`/u/${post.user.username}`} className="mr-1.5 font-semibold hover:opacity-70">
+          <Link to={`/u/${post.user.username}`} className="mr-1.5 font-medium transition-colors duration-150 hover:text-ink-soft">
             {post.user.username}
           </Link>
           <span className="text-ink-soft">{caption}</span>
           {post.tags.length > 0 && (
-            <span className="ml-1.5 text-coral">
+            <span className="ml-1.5 text-stone">
               {post.tags.slice(0, 3).map((tag) => `#${tag}`).join(" ")}
             </span>
           )}
@@ -240,11 +218,11 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
         )}
 
         <div className="flex items-center gap-2 pt-0.5">
-          <Link to={href} className="text-[11px] uppercase tracking-wide text-stone hover:text-ink-soft">
+          <Link to={href} className="text-xs text-stone transition-colors duration-150 hover:text-ink">
             {timeAgo(post.createdAt)}
           </Link>
           {post.city && !post.locationName && (
-            <span className="text-[11px] text-stone">· {post.city}</span>
+            <span className="text-xs text-stone">· {post.city}</span>
           )}
         </div>
       </div>

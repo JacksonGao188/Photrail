@@ -155,7 +155,7 @@ function FootprintMapImpl({ clusters, className, onClusterClick }: FootprintMapP
       <div ref={containerRef} className="h-full w-full" />
 
       <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-xl bg-black/65 px-3.5 py-2.5 text-white shadow-lg backdrop-blur-md">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/55">World Footprints</p>
+        <p className="text-[10px] font-medium tracking-[0.08em] text-white/60">足迹地图</p>
         <p className="mt-1 flex items-center gap-1.5 text-[11px] font-medium">
           <MapPin size={11} />
           {clusters.length} 个坐标 · {totalPosts} 篇旅记
@@ -266,20 +266,20 @@ function FallbackWorldMap({
       <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full" role="img" aria-label="世界足迹地图预览">
         <defs>
           <radialGradient id="fp-fallback-sky" cx="50%" cy="45%" r="75%">
-            <stop offset="0%" stopColor="#172a3a" />
-            <stop offset="55%" stopColor="#0b141d" />
-            <stop offset="100%" stopColor="#05080c" />
+            <stop offset="0%" stopColor="#1c1c1c" />
+            <stop offset="55%" stopColor="#111111" />
+            <stop offset="100%" stopColor="#0a0a0a" />
           </radialGradient>
           <radialGradient id="fp-fallback-halo" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(244,114,182,.65)" />
-            <stop offset="55%" stopColor="rgba(244,114,182,.18)" />
-            <stop offset="100%" stopColor="rgba(244,114,182,0)" />
+            <stop offset="0%" stopColor="rgba(237,237,237,.55)" />
+            <stop offset="55%" stopColor="rgba(237,237,237,.14)" />
+            <stop offset="100%" stopColor="rgba(237,237,237,0)" />
           </radialGradient>
         </defs>
         <rect width={width} height={height} fill="url(#fp-fallback-sky)" />
 
         {/* 经纬网 */}
-        <g stroke="#7dd3fc" strokeWidth="0.6" opacity="0.14">
+        <g stroke="#ededed" strokeWidth="0.6" opacity="0.14">
           {Array.from({ length: 11 }).map((_, i) => (
             <line key={`v-${i}`} x1={(i * width) / 10} y1="0" x2={(i * width) / 10} y2={height} />
           ))}
@@ -287,7 +287,7 @@ function FallbackWorldMap({
             <line key={`h-${i}`} x1="0" y1={(i * height) / 4} x2={width} y2={(i * height) / 4} />
           ))}
         </g>
-        <line x1="0" y1={height / 2} x2={width} y2={height / 2} stroke="#7dd3fc" strokeWidth="0.8" opacity="0.22" />
+        <line x1="0" y1={height / 2} x2={width} y2={height / 2} stroke="#ededed" strokeWidth="0.8" opacity="0.22" />
 
         {clusters.map((cluster) => {
           const x = ((cluster.lng + 180) / 360) * width;
@@ -314,17 +314,17 @@ function FallbackWorldMap({
                 cx={x}
                 cy={y}
                 r={r}
-                fill={cluster.privateOnly ? "transparent" : "#f472b6"}
-                stroke="#fbcfe8"
+                fill={cluster.privateOnly ? "transparent" : "#ededed"}
+                stroke="#0f0f0f"
                 strokeWidth={cluster.privateOnly ? 1.6 : 1}
                 opacity={cluster.privateOnly ? 0.65 : 1}
               />
-              <circle cx={x} cy={y} r={r + 3.5} fill="none" stroke="#f472b6" strokeWidth="1">
+              <circle cx={x} cy={y} r={r + 3.5} fill="none" stroke="#ededed" strokeWidth="1">
                 <animate attributeName="r" values={`${r + 2};${r + 12}`} dur="2.6s" repeatCount="indefinite" />
                 <animate attributeName="opacity" values="0.55;0" dur="2.6s" repeatCount="indefinite" />
               </circle>
               {cluster.count > 1 && (
-                <text x={x + r + 3} y={y - r - 2} fill="#fbcfe8" fontSize="10" fontWeight="700">
+                <text x={x + r + 3} y={y - r - 2} fill="#ededed" fontSize="10" fontWeight="500">
                   {cluster.count}
                 </text>
               )}
@@ -333,7 +333,7 @@ function FallbackWorldMap({
                   x={x}
                   y={y + r + 15}
                   textAnchor="middle"
-                  fill="#e2e8f0"
+                  fill="#ededed" opacity="0.72"
                   fontSize="10"
                   fontFamily="Inter, PingFang SC, sans-serif"
                 >
@@ -346,7 +346,7 @@ function FallbackWorldMap({
       </svg>
 
       <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-black/55 px-3.5 py-2.5 text-white backdrop-blur-md">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/55">World Footprints</p>
+        <p className="text-[10px] font-medium tracking-[0.08em] text-white/60">足迹地图</p>
         <p className="mt-1 flex items-center gap-1.5 text-[11px] font-medium">
           <MapPin size={11} />
           {clusters.length} 个坐标 · {totalPosts} 篇旅记

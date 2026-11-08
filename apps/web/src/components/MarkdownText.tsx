@@ -59,7 +59,7 @@ function renderBlocks(text: string): ReactNode[] {
       const level = heading[1].length;
       const sizes = ["text-lg", "text-base", "text-[15px]", "text-sm"];
       blocks.push(
-        <p key={key++} className={cn("display font-semibold text-ink", sizes[level - 1])}>
+        <p key={key++} className={cn("display font-medium text-ink", sizes[level - 1])}>
           {renderInline(heading[2], `h${key}`)}
         </p>,
       );
@@ -120,7 +120,7 @@ function renderBlocks(text: string): ReactNode[] {
         i += 1;
       }
       blocks.push(
-        <blockquote key={key++} className="border-l-2 border-coral/50 pl-3 text-[13.5px] text-stone">
+        <blockquote key={key++} className="border-l-2 border-ink/30 pl-3 text-[13.5px] text-stone">
           {renderInline(quote.join(" "), `q${key}`)}
         </blockquote>,
       );
@@ -229,7 +229,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
             href={link[2]}
             target={link[2].startsWith("http") ? "_blank" : undefined}
             rel={link[2].startsWith("http") ? "noreferrer" : undefined}
-            className="font-medium text-coral underline underline-offset-2 hover:text-coral-dark"
+            className="font-medium text-ink-soft underline underline-offset-2 hover:text-ink-soft"
           >
             {link[1]}
           </a>,

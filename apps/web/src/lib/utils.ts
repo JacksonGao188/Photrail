@@ -49,14 +49,14 @@ export function initials(name: string): string {
   return Array.from(name.trim())[0] ?? "旅";
 }
 
-// 主题不使用渐变，封面与头像兜底统一为粉色倾向的纯色
+// 主题不使用渐变，封面与头像兜底统一为暖灰墨色
 const COVER_COLORS = [
-  "#9d174d",
-  "#831843",
-  "#7e2a4d",
-  "#6b2d46",
-  "#8c3b5a",
-  "#542c3d",
+  "#35322c",
+  "#2b2925",
+  "#3f3b34",
+  "#24221f",
+  "#45413a",
+  "#1f1e1b",
 ];
 
 export function gradientFor(seed: string): string {

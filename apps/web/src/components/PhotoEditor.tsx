@@ -109,11 +109,11 @@ export function PhotoEditor({
             handleFiles(e.dataTransfer.files);
           }}
           className={cn(
-            "surface flex aspect-[4/3] w-full flex-col items-center justify-center gap-2.5 border-dashed text-stone transition hover:border-coral/60 hover:text-coral disabled:cursor-wait disabled:hover:border-line disabled:hover:text-stone",
-            dragOver && "border-coral bg-coral-soft/40 text-coral",
+            "surface flex aspect-[4/3] w-full flex-col items-center justify-center gap-2.5 border-dashed text-stone transition hover:border-ink/40 hover:text-ink-soft disabled:cursor-wait disabled:hover:border-line disabled:hover:text-stone",
+            dragOver && "border-ink bg-mist/40 text-ink-soft",
           )}
         >
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-coral-soft text-coral">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-mist text-ink-soft">
             {processing ? <Loader2 size={22} className="animate-spin" /> : <UploadCloud size={22} />}
           </span>
           <span className="text-sm font-medium text-ink">
@@ -129,7 +129,7 @@ export function PhotoEditor({
           <div className="surface relative overflow-hidden">
             <div className="relative flex min-h-[280px] items-center justify-center bg-mist sm:min-h-[420px]">
               {missingLive && (
-                <span className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-amber-500/90 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur">
+                <span className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-ink/80 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-paper backdrop-blur">
                   <span className="h-1.5 w-1.5 rounded-full bg-white" />
                   LIVE · 待补 MOV
                 </span>
@@ -200,7 +200,7 @@ export function PhotoEditor({
                   <button
                     type="button"
                     onClick={() => onRemove(selected.id)}
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition hover:bg-red-600"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition hover:bg-like hover:text-paper"
                     aria-label="移除"
                   >
                     <Trash2 size={14} />
@@ -216,7 +216,7 @@ export function PhotoEditor({
                   </span>
                   {!processing && (
                     <div className="h-1 w-40 overflow-hidden rounded-full bg-white/20">
-                      <div className="h-full rounded-full bg-coral transition-all" style={{ width: `${progress}%` }} />
+                      <div className="h-full rounded-full bg-ink transition-all" style={{ width: `${progress}%` }} />
                     </div>
                   )}
                 </div>
@@ -258,16 +258,16 @@ export function PhotoEditor({
           </div>
 
           {missingLive && (
-            <div className="rounded-lg border border-amber-400/50 bg-amber-50 px-4 py-3 text-[11px] leading-relaxed text-amber-900">
+            <div className="rounded-lg border border-line bg-gold-soft px-4 py-3 text-[11px] leading-relaxed text-ink">
               <p className="font-medium">检测到实况照片的静帧</p>
-              <p className="mt-1 text-amber-900/80">
+              <p className="mt-1 text-ink-soft">
                 Apple 把实况的动态和声音放在同名的 .MOV 文件里。只选 HEIC 时这里不会有 LIVE
                 角标，也无法播放。请补选配套的 MOV；如果是通过“照片”App 导出，请选择“导出未修改的原片”。
               </p>
               <button
                 type="button"
                 onClick={() => liveInputRef.current?.click()}
-                className="btn-ghost btn-sm mt-2 border-amber-300/60 text-amber-900 hover:bg-amber-100"
+                className="btn-ghost btn-sm mt-2 border-line text-ink hover:bg-mist"
               >
                 <Clapperboard size={14} />
                 选择配套 .MOV
@@ -293,7 +293,7 @@ export function PhotoEditor({
                       className={cn(
                         "relative block h-[68px] w-[68px] overflow-hidden rounded-xl border-2 transition",
                         selected.filter === filter.id
-                          ? "border-coral shadow-[0_0_0_3px_rgba(208,47,102,0.20)]"
+                          ? "border-ink shadow-[0_0_0_3px_rgba(23,22,20,0.14)]"
                           : "border-transparent group-hover:border-ink/20",
                       )}
                     >
@@ -312,7 +312,7 @@ export function PhotoEditor({
                     <span
                       className={cn(
                         "text-[11px]",
-                        selected.filter === filter.id ? "font-medium text-coral" : "text-stone",
+                        selected.filter === filter.id ? "font-medium text-ink-soft" : "text-stone",
                       )}
                     >
                       {filter.name}
@@ -332,7 +332,7 @@ export function PhotoEditor({
                   onClick={() => onSelect(item.id)}
                   className={cn(
                     "relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition",
-                    selected?.id === item.id ? "border-coral" : "border-transparent opacity-70 hover:opacity-100",
+                    selected?.id === item.id ? "border-ink" : "border-transparent opacity-70 hover:opacity-100",
                   )}
                 >
                   {item.kind === "video" ? (
@@ -360,7 +360,7 @@ export function PhotoEditor({
                 <button
                   type="button"
                   onClick={() => inputRef.current?.click()}
-                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-line text-stone transition hover:border-coral hover:text-coral"
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-line text-stone transition hover:border-ink hover:text-ink-soft"
                   aria-label="继续添加"
                 >
                   <ImagePlus size={18} />

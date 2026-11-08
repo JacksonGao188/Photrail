@@ -360,14 +360,14 @@ export function CreatePage() {
     <div className="mx-auto w-full max-w-[935px] px-4 py-5 sm:px-6 sm:py-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="kicker">New Entry</p>
-          <h1 className="display mt-2 text-[26px] font-semibold tracking-tight">写一篇旅行手记</h1>
+          <p className="kicker">新旅记</p>
+          <h1 className="display mt-2 text-[26px] font-medium tracking-tight">写一篇旅行手记</h1>
           <p className="mt-2 text-xs text-stone">
             原图 EXIF 会自动保存 · 当前水印：{user?.watermarkEnabled ? "已开启" : "已关闭"}
             <button
               type="button"
               onClick={() => navigate("/settings")}
-              className="ml-1.5 text-coral hover:underline"
+              className="ml-1.5 text-ink-soft hover:underline"
             >
               去设置
             </button>
@@ -567,11 +567,11 @@ export function CreatePage() {
               </select>
 
               <p className="mt-1.5 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-stone">
-                <MapPin size={12} className="mt-0.5 shrink-0 text-coral" />
+                <MapPin size={12} className="mt-0.5 shrink-0 text-ink-soft" />
                 {selectedPoi ? (
                   <span>
                     发布后会在地图上点亮「{selectedPoi.name}」的足迹。
-                    <Link to="/footprints" className="ml-1 font-medium text-coral hover:underline">
+                    <Link to="/footprints" className="ml-1 font-medium text-ink-soft hover:underline">
                       看看我的足迹
                     </Link>
                   </span>

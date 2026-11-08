@@ -89,7 +89,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               <span
                 className={cn(
                   "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
-                  request.tone === "danger" ? "bg-coral-soft text-coral" : "bg-cream text-ink-soft",
+                  request.tone === "danger" ? "bg-mist text-ink-soft" : "bg-cream text-ink-soft",
                 )}
               >
                 <AlertTriangle size={19} />
@@ -117,8 +117,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                 className={cn(
                   "btn btn-sm",
                   request.tone === "danger"
-                    ? "bg-red-600 text-white hover:bg-red-700"
-                    : "bg-coral text-white hover:bg-coral-dark",
+                    ? "bg-like text-paper hover:opacity-90"
+                    : "bg-ink text-paper hover:bg-ink/90",
                 )}
                 onClick={() => close(true)}
               >

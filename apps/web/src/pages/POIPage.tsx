@@ -57,11 +57,11 @@ export function POIPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/5" />
           <div className="absolute inset-x-5 bottom-5 flex flex-wrap items-end justify-between gap-4 text-white sm:inset-x-8 sm:bottom-7">
             <div>
-              <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] text-white/75">
+              <p className="flex items-center gap-1.5 text-[11px] tracking-[0.02em] text-white/75">
                 <MapPin size={12} />
                 {poi.city} · {poi.district} · {poi.category}
               </p>
-              <h1 className="display mt-2 text-3xl font-semibold sm:text-4xl">{poi.name}</h1>
+              <h1 className="display mt-2 text-3xl font-medium sm:text-4xl">{poi.name}</h1>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/85">
                 <span className="flex items-center gap-1 text-[#f4d28c]">
                   <Star size={13} fill="currentColor" />
@@ -78,7 +78,7 @@ export function POIPage() {
                 </span>
               </div>
             </div>
-            <Link to={`/create?poiId=${poi.id}`} className="btn bg-paper text-ink hover:bg-coral hover:text-paper">
+            <Link to={`/create?poiId=${poi.id}`} className="btn bg-paper text-ink hover:bg-ink hover:text-paper">
               <Camera size={15} />
               在这里发布
             </Link>
@@ -87,12 +87,12 @@ export function POIPage() {
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
           <div>
-            <p className="kicker">About the Place</p>
+            <p className="kicker">地点信息</p>
             <h2 className="display mt-2 text-2xl font-medium">关于这里</h2>
             <p className="mt-4 max-w-2xl text-[15px] leading-[1.9] text-ink-soft/90">{poi.description}</p>
             <div className="mt-5 flex flex-wrap gap-2">
               {poi.tags.map((tag) => (
-                <Link key={tag} to={`/search?q=${encodeURIComponent(tag)}`} className="tag hover:bg-coral-soft hover:text-coral-dark">
+                <Link key={tag} to={`/search?q=${encodeURIComponent(tag)}`} className="tag hover:bg-mist hover:text-ink-soft">
                   #{tag}
                 </Link>
               ))}
@@ -100,7 +100,7 @@ export function POIPage() {
 
             <div className="mt-10 flex items-end justify-between">
               <div>
-                <p className="kicker">Travelers' Lens</p>
+                <p className="kicker">旅人镜头</p>
                 <h2 className="display mt-2 text-2xl font-medium">大家在这里拍下的</h2>
               </div>
               <span className="text-[11px] text-stone">{related.length} 篇</span>
@@ -135,7 +135,7 @@ export function POIPage() {
               zoom={14}
             />
             <div className="surface p-5">
-              <p className="kicker">Plan with AI</p>
+              <p className="kicker">AI 行程</p>
               <p className="display mt-2 text-lg leading-snug">
                 把 {poi.name} 排进你的 {poi.city} 行程
               </p>

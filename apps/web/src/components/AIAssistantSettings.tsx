@@ -191,7 +191,7 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
               className={cn(
                 "rounded-xl border px-2 py-2.5 text-[12px] font-semibold transition",
                 provider === item.id
-                  ? "border-coral bg-coral-soft text-coral"
+                  ? "border-ink bg-mist text-ink-soft"
                   : "border-line bg-paper text-ink-soft hover:bg-cream",
               )}
             >
@@ -258,7 +258,7 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
 
       <div className="rounded-xl bg-cream px-3 py-2.5 text-[10.5px] leading-relaxed text-stone">
         <p className="flex items-start gap-1.5">
-          <ShieldCheck size={13} className="mt-0.5 shrink-0 text-pine" />
+          <ShieldCheck size={13} className="mt-0.5 shrink-0 text-ink-soft" />
           模型调用产生的费用由你的 Key 承担。请使用你自己的账号额度，不要在公共设备上保存密钥。
         </p>
       </div>
@@ -269,7 +269,7 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
             role="status"
             className={cn(
               "flex items-start gap-1.5 rounded-lg bg-cream px-2.5 py-2 text-[10.5px] leading-relaxed",
-              testState.ok ? "text-pine" : "text-like",
+              testState.ok ? "text-ink-soft" : "text-like",
             )}
           >
             {testState.ok ? (

@@ -57,7 +57,7 @@ export function AssistantMessageRow({
   const toolCalls = message.metadata?.toolCalls ?? [];
   return (
     <div className="flex gap-2.5 sm:gap-3">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-coral to-pine text-white">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ink text-paper">
         <Sparkles size={15} />
       </span>
       <div className="min-w-0 flex-1">
@@ -128,7 +128,7 @@ function MessageMeta({
         aria-label={copied ? "已复制" : "复制这条消息"}
         className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition hover:bg-cream hover:text-ink"
       >
-        {copied ? <Check size={11} className="text-pine" /> : <Copy size={11} />}
+        {copied ? <Check size={11} className="text-ink-soft" /> : <Copy size={11} />}
         <span>{copied ? "已复制" : "复制"}</span>
       </button>
       {speakable && supported && (
@@ -140,7 +140,7 @@ function MessageMeta({
           aria-pressed={speaking}
           className={cn(
             "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition hover:bg-cream hover:text-ink",
-            speaking && "text-coral",
+            speaking && "text-ink-soft",
           )}
         >
           {speaking ? <Square size={11} /> : <Volume2 size={11} />}
@@ -254,7 +254,7 @@ function ToolCallSummary({ calls }: { calls: AIAssistantToolCall[] }) {
   return (
     <details className="group mb-2 inline-block max-w-full rounded-xl border border-line bg-paper px-3 py-1.5 text-[11px] text-stone">
       <summary className="flex cursor-pointer select-none items-center gap-1.5 marker:content-none">
-        <Database size={12} className={failed ? "text-like" : "text-pine"} />
+        <Database size={12} className={failed ? "text-like" : "text-ink-soft"} />
         <span>
           {failed ? "工具调用失败" : "已使用"} {names.join(" · ")}
         </span>

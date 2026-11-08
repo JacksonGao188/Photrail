@@ -145,7 +145,7 @@ export function Watermark({
       >
         <div
           className={cn(
-            "flex items-center justify-center rounded-full border border-white/60 bg-[#E4572E]/90 text-center font-semibold text-white shadow-lg backdrop-blur-sm",
+            "flex items-center justify-center rounded-full border border-white/25 bg-[#171614]/85 text-center font-semibold text-[#f3f1ec] shadow-lg backdrop-blur-sm",
             micro ? "h-5 w-5" : compact ? "h-8 w-8" : "h-16 w-16",
           )}
         >

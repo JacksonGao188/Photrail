@@ -45,7 +45,7 @@ export function Avatar({ name, src, size = "md", className, ring = true }: Avata
           onError={() => setFailed(true)}
         />
       ) : (
-        <span className="display font-semibold text-white">{initials(name)}</span>
+        <span className="display font-medium text-white">{initials(name)}</span>
       )}
     </span>
   );

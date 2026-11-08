@@ -358,7 +358,7 @@ export function PostDetailPage() {
             <button type="button" onClick={() => setEditing(true)} className="btn-ghost btn-sm">
               <Pencil size={14} /> 编辑
             </button>
-            <button type="button" onClick={() => void remove()} className="btn-ghost btn-sm text-red-700 hover:bg-red-50">
+            <button type="button" onClick={() => void remove()} className="btn-ghost btn-sm text-like hover:bg-like/10">
               <Trash2 size={14} /> 删除
             </button>
           </div>
@@ -498,7 +498,7 @@ export function PostDetailPage() {
                   onClick={() => goTo(i)}
                   className={cn(
                     "h-14 w-14 shrink-0 overflow-hidden rounded-md border-2 transition",
-                    i === mediaIndex ? "border-coral" : "border-transparent opacity-60 hover:opacity-100",
+                    i === mediaIndex ? "border-ink" : "border-transparent opacity-60 hover:opacity-100",
                   )}
                 >
                   <img src={m.thumbUrl || m.url} alt={`第 ${i + 1} 张`} loading="lazy" className={cn("h-full w-full object-cover", filterClass(m.filter))} />
@@ -515,7 +515,7 @@ export function PostDetailPage() {
         {/* 正文 + 互动 */}
         <div>
           <div className="flex items-center gap-2 text-[11px] text-stone">
-            <span className={cn("rounded-full px-2.5 py-1 font-semibold tracking-wide", post.type === "guide" ? "bg-pine-soft text-pine" : "bg-ink/5 text-ink-soft")}>
+            <span className={cn("rounded-full px-2.5 py-1 font-semibold tracking-wide", post.type === "guide" ? "bg-mist text-ink-soft" : "bg-ink/5 text-ink-soft")}>
               {post.type === "guide" ? "AI 攻略" : post.type === "video" ? "影像" : post.type === "text" ? "随笔" : "旅记"}
             </span>
             {post.city && (
@@ -527,7 +527,7 @@ export function PostDetailPage() {
             <span>{timeAgo(post.createdAt)}</span>
           </div>
 
-          <h1 className="display mt-3 text-2xl font-semibold leading-tight sm:text-3xl">
+          <h1 className="display mt-3 text-2xl font-medium leading-tight sm:text-3xl">
             {post.title || "无题旅记"}
           </h1>
           <p className="mt-5 whitespace-pre-wrap text-[15px] leading-[1.95] text-ink-soft/90">{post.content}</p>
@@ -535,7 +535,7 @@ export function PostDetailPage() {
           {post.tags.length > 0 && (
             <div className="mt-5 flex flex-wrap gap-2">
               {post.tags.map((tag) => (
-                <Link key={tag} to={`/search?q=${encodeURIComponent(tag)}`} className="tag hover:bg-coral-soft hover:text-coral-dark">
+                <Link key={tag} to={`/search?q=${encodeURIComponent(tag)}`} className="tag hover:bg-mist hover:text-ink-soft">
                   #{tag}
                 </Link>
               ))}
@@ -545,7 +545,7 @@ export function PostDetailPage() {
           {(guideId || routeId) && (
             <Link
               to={guideId ? `/guides/${guideId}` : `/routes/${routeId}`}
-              className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-pine/20 bg-pine-soft/70 px-4 py-3 text-sm text-pine transition hover:border-pine/40"
+              className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-line bg-mist/70 px-4 py-3 text-sm text-ink-soft transition hover:border-line"
             >
               <span className="flex items-center gap-2">
                 <Sparkles size={15} />
@@ -589,7 +589,7 @@ export function PostDetailPage() {
             </h2>
 
             {replyTo && (
-              <div className="mt-4 flex items-center gap-2 rounded-lg border border-pine/20 bg-pine-soft/60 px-3 py-2 text-xs text-pine">
+              <div className="mt-4 flex items-center gap-2 rounded-lg border border-line bg-mist/60 px-3 py-2 text-xs text-ink-soft">
                 <span className="truncate">
                   正在回复 <span className="font-medium">@{replyTo.username}</span>
                 </span>
@@ -597,7 +597,7 @@ export function PostDetailPage() {
                   type="button"
                   onClick={() => setReplyTo(null)}
                   aria-label="取消回复"
-                  className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition hover:bg-pine/10"
+                  className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition hover:bg-ink/10"
                 >
                   <X size={13} />
                 </button>
@@ -629,7 +629,7 @@ export function PostDetailPage() {
                         onClick={() => applyMention(person)}
                         className={cn(
                           "flex w-full items-center gap-2.5 px-3 py-2 text-left transition",
-                          i === mentionIndex ? "bg-coral-soft" : "hover:bg-ink/[0.04]",
+                          i === mentionIndex ? "bg-mist" : "hover:bg-ink/[0.04]",
                         )}
                       >
                         <Avatar name={person.displayName} src={person.avatarUrl} size="xs" />
@@ -680,21 +680,21 @@ export function PostDetailPage() {
                   <Avatar name={c.user.displayName} src={c.user.avatarUrl} size="sm" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
-                      <Link to={`/u/${c.user.username}`} className="text-xs font-medium hover:text-coral">
+                      <Link to={`/u/${c.user.username}`} className="text-xs font-medium hover:text-ink-soft">
                         {c.user.displayName}
                       </Link>
                       <span className="text-[10px] text-stone">{timeAgo(c.createdAt)}</span>
                       <button
                         type="button"
                         onClick={() => startReply(c)}
-                        className="ml-auto text-[10px] text-stone transition hover:text-coral"
+                        className="ml-auto text-[10px] text-stone transition hover:text-ink-soft"
                       >
                         回复
                       </button>
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-ink-soft">
                       {c.replyToUsername && (
-                        <span className="font-medium text-pine">回复 @{c.replyToDisplayName || c.replyToUsername}：</span>
+                        <span className="font-medium text-ink-soft">回复 @{c.replyToDisplayName || c.replyToUsername}：</span>
                       )}
                       {renderCommentContent(c.content)}
                     </p>
@@ -735,7 +735,7 @@ export function PostDetailPage() {
 function renderCommentContent(content: string) {
   return content.split(/(@[A-Za-z0-9_]+)/g).map((part, i) =>
     /^@[A-Za-z0-9_]+$/.test(part) ? (
-      <span key={i} className="font-medium text-coral-dark">
+      <span key={i} className="font-medium text-ink-soft">
         {part}
       </span>
     ) : (

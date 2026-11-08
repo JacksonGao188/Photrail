@@ -156,7 +156,7 @@ export function App() {
 function NotFound() {
   return (
     <div className="mx-auto flex max-w-lg flex-col items-center px-5 py-28 text-center">
-      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-coral-soft text-coral">
+      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-mist text-ink-soft">
         <Compass size={28} />
       </span>
       <p className="display mt-6 text-5xl font-medium">404</p>
