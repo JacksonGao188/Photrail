@@ -93,18 +93,33 @@
   --scrollbar-thumb: #c7c7c7;
   --skeleton-a: #f0f0f0;
   --skeleton-b: #f8f8f8;
+
+  /*
+   * ThemeSwitch 三态开关的文字色：按所在底色取反色，保证对比度。
+   * 轨道底色 = --color-line（浅色 #dbdbdb / 粉色 #f0d6e0），滑块底色 = 白色。
+   */
+  --color-track-fg: #4b4b4b;
+  --color-thumb-fg: #000000;
 }
 
 .dark {
   --scrollbar-thumb: #35312c;
   --skeleton-a: #24211e;
   --skeleton-b: #2e2a26;
+
+  /* 暗夜下轨道底色 = --color-ink（#f3f1ec），文字改用深墨 */
+  --color-track-fg: #111110;
+  --color-thumb-fg: #000000;
 }
 
 .theme-pink {
   --scrollbar-thumb: #e3bccb;
   --skeleton-a: #f7e3ea;
   --skeleton-b: #fdf2f6;
+
+  /* 粉色轨道底色 #f0d6e0 偏浅，文字用粉色主题的深墨 */
+  --color-track-fg: #2b1a20;
+  --color-thumb-fg: #2b1a20;
 }
 
 html {
