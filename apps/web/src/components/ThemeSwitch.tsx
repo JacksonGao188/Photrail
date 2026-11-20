@@ -6,13 +6,17 @@ import { THEME_ORDER, useTheme } from "@/theme/ThemeContext";
  * 交互沿用项目里已有的 peer-checkbox 开关样式（见 SettingsPage 的隐私开关），
  * 只是把两态滑块换成按 THEME_ORDER 下标定位的三态滑块。
  *
- * 尺寸：轨道 h-6 w-14（56px），滑块 h-5 w-5（20px），四周留 2px 内边距。
+ * 尺寸：轨道 h-7（28px），三档文字「浅色 / 暗夜 / 粉色」直接内嵌在轨道里，
+ * 每档占 40px，轨道宽 = 档位数 × 40 = 120px，滑块 h-6 w-9（24 × 36px），
+ * 四周留 2px 内边距，因此滑块正好盖住当前档位的文字。
  * 滑块位移 = 下标 × (轨道宽 - 滑块宽 - 2 × 内边距) / (档位数 - 1)
- *        = 下标 × (56 - 20 - 4) / 2 = 下标 × 16px，
+ *        = 下标 × (120 - 36 - 4) / 2 = 下标 × 40px，
  * 因此最后一档正好贴住右侧内边距，不会溢出轨道。
  */
-const TRACK_WIDTH = 56;
-const THUMB_WIDTH = 20;
+const TRACK_HEIGHT = 28;
+const TRACK_WIDTH = 120;
+const THUMB_WIDTH = 36;
+const THUMB_HEIGHT = 24;
 const THUMB_INSET = 2;
 const THUMB_STEP =
   (TRACK_WIDTH - THUMB_WIDTH - THUMB_INSET * 2) / Math.max(THEME_ORDER.length - 1, 1);
@@ -22,7 +26,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
   const count = THEME_ORDER.length;
 
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
+    <div className={cn("flex items-center", className)}>
       <span className="relative inline-flex shrink-0">
         <input
           type="checkbox"
@@ -33,28 +37,39 @@ export function ThemeSwitch({ className }: { className?: string }) {
           aria-checked={theme !== "light"}
           className="peer sr-only"
         />
-        <span className="block h-6 w-14 rounded-full bg-line transition peer-checked:bg-ink peer-focus-visible:ring-2 peer-focus-visible:ring-ink/30" />
+        {/* 轨道：文字内嵌，宽度随档位数与文字长度自适应 */}
         <span
-          className="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{ transform: `translateX(${themeIndex * THUMB_STEP}px)` }}
-        />
-      </span>
-
-      <span className="flex items-center gap-1.5 text-[11px] text-stone">
-        {themeOptions.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            onClick={() => setTheme(option.value)}
-            aria-pressed={theme === option.value}
-            className={cn(
-              "rounded px-1 py-0.5 transition-colors duration-150",
-              theme === option.value ? "font-medium text-ink" : "hover:text-ink",
-            )}
-          >
-            {option.label}
-          </button>
-        ))}
+          className="relative flex items-center rounded-full bg-line p-0.5 transition-colors peer-checked:bg-ink peer-focus-visible:ring-2 peer-focus-visible:ring-ink/30"
+          style={{ height: TRACK_HEIGHT, width: TRACK_WIDTH }}
+        >
+          {themeOptions.map((option) => {
+            const active = theme === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setTheme(option.value)}
+                aria-pressed={active}
+                className={cn(
+                  "relative z-10 flex h-6 flex-1 items-center justify-center rounded-full text-[11px] leading-none transition-colors duration-150",
+                  active ? "font-medium text-ink" : "text-stone hover:text-ink",
+                )}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+          {/* 滑块：盖住当前档位的文字，文字反色显示 */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-0.5 top-0.5 rounded-full bg-white shadow transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{
+              width: THUMB_WIDTH,
+              height: THUMB_HEIGHT,
+              transform: `translateX(${themeIndex * THUMB_STEP}px)`,
+            }}
+          />
+        </span>
         <span className="sr-only">{`共 ${count} 种主题，当前为${themeOptions[themeIndex]?.label ?? ""}`}</span>
       </span>
     </div>
