@@ -9,40 +9,91 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-export type Theme = "light" | "dark";
+export type Theme = "light" | "dark" | "pink";
+
+/** 三态切换顺序：浅色 → 暗夜 → 粉色 → 浅色 */
+export const THEME_ORDER: readonly Theme[] = ["light", "dark", "pink"];
 
 const STORAGE_KEY = "trailog.theme";
-const THEME_COLORS: Record<Theme, string> = {
+
+/** 每个主题对应的浏览器地址栏 / 状态栏颜色 */
+export const THEME_COLORS: Record<Theme, string> = {
   light: "#fafafa",
   dark: "#000000",
+  pink: "#fdf2f6",
+};
+
+/** 主题对应的 <html> 类名，样式表据此覆盖 CSS 变量 */
+const THEME_CLASSES: Record<Theme, string> = {
+  light: "theme-light",
+  dark: "dark",
+  pink: "theme-pink",
+};
+
+const THEME_LABELS: Record<Theme, string> = {
+  light: "浅色模式",
+  dark: "暗夜模式",
+  pink: "粉色模式",
 };
 
 interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  /** 按 light → dark → pink 循环切换 */
   toggle: () => void;
+  /** 当前主题的中文名称，可直接用于按钮文案 */
+  themeLabel: string;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+/** localStorage 里的值不可信，只接受已知主题 */
+export function isTheme(value: unknown): value is Theme {
+  return typeof value === "string" && (THEME_ORDER as readonly string[]).includes(value);
+}
+
+export function nextTheme(theme: Theme): Theme {
+  const index = THEME_ORDER.indexOf(theme);
+  return THEME_ORDER[(index + 1) % THEME_ORDER.length];
+}
+
+export function themeLabel(theme: Theme): string {
+  return THEME_LABELS[theme];
+}
 
 function systemTheme(): Theme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-function readInitialTheme(): Theme {
-  if (typeof document !== "undefined" && document.documentElement.classList.contains("dark")) {
-    return "dark";
+function readStoredTheme(): Theme | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    return isTheme(saved) ? saved : null;
+  } catch {
+    // 隐私模式下 localStorage 可能不可用
+    return null;
   }
+}
+
+function readInitialTheme(): Theme {
+  if (typeof document !== "undefined") {
+    const root = document.documentElement;
+    if (root.classList.contains("theme-pink")) return "pink";
+    if (root.classList.contains("dark")) return "dark";
+  }
+  const stored = readStoredTheme();
+  if (stored) return stored;
   if (typeof window === "undefined") return "light";
-  const saved = window.localStorage.getItem(STORAGE_KEY);
-  if (saved === "light" || saved === "dark") return saved;
   return systemTheme();
 }
 
 function applyTheme(theme: Theme) {
   const root = document.documentElement;
-  root.classList.toggle("dark", theme === "dark");
-  root.style.colorScheme = theme;
+  (Object.keys(THEME_CLASSES) as Theme[]).forEach((key) => {
+    root.classList.toggle(THEME_CLASSES[key], key === theme);
+  });
+  root.style.colorScheme = theme === "dark" ? "dark" : "light";
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute("content", THEME_COLORS[theme]);
@@ -59,7 +110,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = (event: MediaQueryListEvent) => {
-      if (!window.localStorage.getItem(STORAGE_KEY)) {
+      if (!readStoredTheme()) {
         setThemeState(event.matches ? "dark" : "light");
       }
     };
@@ -68,19 +119,31 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setTheme = useCallback((next: Theme) => {
-    window.localStorage.setItem(STORAGE_KEY, next);
+    if (!isTheme(next)) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // 存储不可用时仅切换当前会话
+    }
     setThemeState(next);
   }, []);
 
   const toggle = useCallback(() => {
     setThemeState((prev) => {
-      const next: Theme = prev === "dark" ? "light" : "dark";
-      window.localStorage.setItem(STORAGE_KEY, next);
+      const next = nextTheme(prev);
+      try {
+        window.localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        // 存储不可用时仅切换当前会话
+      }
       return next;
     });
   }, []);
 
-  const value = useMemo(() => ({ theme, setTheme, toggle }), [theme, setTheme, toggle]);
+  const value = useMemo(
+    () => ({ theme, setTheme, toggle, themeLabel: THEME_LABELS[theme] }),
+    [theme, setTheme, toggle],
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
