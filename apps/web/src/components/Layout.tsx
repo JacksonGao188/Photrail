@@ -4,25 +4,22 @@ import {
   Bot,
   Compass,
   Footprints,
-  Flower2,
   Home,
   LogIn,
   Map as MapIcon,
-  Moon,
   PlusSquare,
   Route as RouteIcon,
   Search,
   Send,
   Settings,
-  Sun,
   UserRound,
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
 import { AssistantCompletions } from "@/components/AssistantCompletions";
 import { Avatar } from "@/components/Avatar";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { useUnreadCount } from "@/lib/chatHooks";
 import { cn } from "@/lib/utils";
-import { useTheme } from "@/theme/ThemeContext";
 
 const NAV = [
   { to: "/", label: "首页", icon: Home, end: true },
@@ -57,7 +54,6 @@ function Wordmark({ compact = false }: { compact?: boolean }) {
 
 export function Layout({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const { theme, toggle, themeLabel } = useTheme();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const unread = useUnreadCount();
@@ -67,8 +63,6 @@ export function Layout({ children }: { children: ReactNode }) {
     pathname === "/create" ||
     pathname.startsWith("/messages") ||
     pathname.startsWith("/assistant");
-  // 图标表示「点一下会切到哪个主题」：暗夜 → 太阳，粉色 → 月亮，浅色 → 花瓣
-  const ThemeIcon = theme === "dark" ? Sun : theme === "pink" ? Moon : Flower2;
 
   return (
     <div className="min-h-screen bg-cream">
@@ -155,14 +149,9 @@ export function Layout({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="mt-auto flex flex-col gap-0.5">
-          <button
-            type="button"
-            onClick={toggle}
-            className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-ink-soft transition-colors duration-150 hover:bg-cream hover:text-ink"
-          >
-            <ThemeIcon size={18} strokeWidth={1.5} />
-            <span>{themeLabel}</span>
-          </button>
+          <div className="flex h-10 items-center rounded-lg px-3">
+            <ThemeSwitch />
+          </div>
 
           {user && (
             <Link
@@ -213,14 +202,7 @@ export function Layout({ children }: { children: ReactNode }) {
           >
             <Search size={18} strokeWidth={1.5} />
           </button>
-          <button
-            type="button"
-            onClick={toggle}
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-cream"
-            aria-label={`切换到${themeLabel}`}
-          >
-            <ThemeIcon size={18} strokeWidth={1.5} />
-          </button>
+          <ThemeSwitch className="ml-1" />
         </div>
       </header>
 

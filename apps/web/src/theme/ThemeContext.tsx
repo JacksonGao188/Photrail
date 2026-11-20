@@ -36,6 +36,13 @@ const THEME_LABELS: Record<Theme, string> = {
   pink: "粉色模式",
 };
 
+/** 开关上的短文案，用于三态 Switch 的刻度标签 */
+const THEME_SHORT_LABELS: Record<Theme, string> = {
+  light: "浅色",
+  dark: "暗夜",
+  pink: "粉色",
+};
+
 interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
@@ -43,6 +50,10 @@ interface ThemeContextValue {
   toggle: () => void;
   /** 当前主题的中文名称，可直接用于按钮文案 */
   themeLabel: string;
+  /** 当前主题在 THEME_ORDER 中的下标（0/1/2），供三态 Switch 定位滑块 */
+  themeIndex: number;
+  /** 三态 Switch 的刻度文案，顺序与 THEME_ORDER 一致 */
+  themeOptions: readonly { value: Theme; label: string }[];
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -60,6 +71,15 @@ export function nextTheme(theme: Theme): Theme {
 export function themeLabel(theme: Theme): string {
   return THEME_LABELS[theme];
 }
+
+export function themeShortLabel(theme: Theme): string {
+  return THEME_SHORT_LABELS[theme];
+}
+
+/** 三态 Switch 的刻度文案，顺序与 THEME_ORDER 一致 */
+export const THEME_OPTIONS: readonly { value: Theme; label: string }[] = THEME_ORDER.map(
+  (value) => ({ value, label: THEME_SHORT_LABELS[value] }),
+);
 
 function systemTheme(): Theme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -141,7 +161,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ theme, setTheme, toggle, themeLabel: THEME_LABELS[theme] }),
+    () => ({
+      theme,
+      setTheme,
+      toggle,
+      themeLabel: THEME_LABELS[theme],
+      themeIndex: THEME_ORDER.indexOf(theme),
+      themeOptions: THEME_OPTIONS,
+    }),
     [theme, setTheme, toggle],
   );
 
