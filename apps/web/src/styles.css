@@ -64,6 +64,31 @@
   --shadow-card: none;
 }
 
+/* 粉色模式：同样覆盖变量，保持与浅色一致的对比度层级 */
+.theme-pink {
+  --color-cream: #fdf2f6;
+  --color-paper: #fffafc;
+  --color-ink: #2b1a20;
+  --color-ink-soft: #6b4a55;
+  --color-stone: #8a6b75;
+  --color-line: #f0d6e0;
+  --color-coral: #a3163c;
+  --color-coral-dark: #7c0f2d;
+  --color-coral-soft: #fbe4ec;
+  --color-brand: #a3163c;
+  --color-brand-soft: #fbe4ec;
+  --color-like: #c0392f;
+  --color-pine: #a3163c;
+  --color-pine-soft: #fbe4ec;
+  --color-gold: #8a6a3f;
+  --color-gold-soft: #f7eef0;
+  --color-mist: #f9e6ee;
+  --color-sand: #fdf2f6;
+
+  --shadow-lift: 0 1px 2px rgba(163, 22, 60, 0.06), 0 8px 24px rgba(163, 22, 60, 0.08);
+  --shadow-card: none;
+}
+
 :root {
   --scrollbar-thumb: #c7c7c7;
   --skeleton-a: #f0f0f0;
@@ -74,6 +99,12 @@
   --scrollbar-thumb: #35312c;
   --skeleton-a: #24211e;
   --skeleton-b: #2e2a26;
+}
+
+.theme-pink {
+  --scrollbar-thumb: #e3bccb;
+  --skeleton-a: #f7e3ea;
+  --skeleton-b: #fdf2f6;
 }
 
 html {

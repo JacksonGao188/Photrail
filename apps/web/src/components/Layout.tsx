@@ -4,6 +4,7 @@ import {
   Bot,
   Compass,
   Footprints,
+  Flower2,
   Home,
   LogIn,
   Map as MapIcon,
@@ -56,7 +57,7 @@ function Wordmark({ compact = false }: { compact?: boolean }) {
 
 export function Layout({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const { theme, toggle } = useTheme();
+  const { theme, toggle, themeLabel } = useTheme();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const unread = useUnreadCount();
@@ -66,8 +67,8 @@ export function Layout({ children }: { children: ReactNode }) {
     pathname === "/create" ||
     pathname.startsWith("/messages") ||
     pathname.startsWith("/assistant");
-  const ThemeIcon = theme === "dark" ? Sun : Moon;
-  const themeLabel = theme === "dark" ? "浅色模式" : "暗夜模式";
+  // 图标表示「点一下会切到哪个主题」：暗夜 → 太阳，粉色 → 月亮，浅色 → 花瓣
+  const ThemeIcon = theme === "dark" ? Sun : theme === "pink" ? Moon : Flower2;
 
   return (
     <div className="min-h-screen bg-cream">
@@ -216,7 +217,7 @@ export function Layout({ children }: { children: ReactNode }) {
             type="button"
             onClick={toggle}
             className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-cream"
-            aria-label={theme === "dark" ? "切换到浅色模式" : "切换到暗夜模式"}
+            aria-label={`切换到${themeLabel}`}
           >
             <ThemeIcon size={18} strokeWidth={1.5} />
           </button>
