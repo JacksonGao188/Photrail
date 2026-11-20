@@ -66,6 +66,7 @@ func (s *Server) routes() {
 
 	api := s.router.Group("/api")
 	api.GET("/health", s.health)
+	api.GET("/themes", s.listThemes)
 	api.GET("/watermarks/templates", s.watermarkTemplates)
 	api.POST("/auth/register", s.register)
 	api.POST("/auth/login", s.login)

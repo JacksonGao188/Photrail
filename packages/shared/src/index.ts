@@ -372,6 +372,40 @@ export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
   },
 ];
 
+/**
+ * 主题色（四态）：浅色 → 暗夜 → 粉色 → 蓝色。
+ * 前端据此切换 <html> 类名与 CSS 变量，后端据此校验主题取值，
+ * 两端共用同一份定义，避免新增主题时只改一侧。
+ */
+export type ThemeId = "light" | "dark" | "pink" | "blue";
+
+export interface ThemeOption {
+  id: ThemeId;
+  /** 开关上的短文案 */
+  label: string;
+  /** 完整名称，用于无障碍文案 */
+  name: string;
+  /** <html> 上的类名，样式表据此覆盖 CSS 变量 */
+  className: string;
+  /** 浏览器地址栏 / 状态栏颜色 */
+  color: string;
+}
+
+// 顺序即切换顺序：浅色 → 暗夜 → 粉色 → 蓝色 → 浅色
+export const THEMES: ThemeOption[] = [
+  { id: "light", label: "浅色", name: "浅色模式", className: "theme-light", color: "#fafafa" },
+  { id: "dark", label: "暗夜", name: "暗夜模式", className: "dark", color: "#000000" },
+  { id: "pink", label: "粉色", name: "粉色模式", className: "theme-pink", color: "#fdf2f6" },
+  { id: "blue", label: "蓝色", name: "蓝色模式", className: "theme-blue", color: "#f2f7fd" },
+];
+
+export const THEME_IDS: ThemeId[] = THEMES.map((theme) => theme.id);
+
+/** 主题取值不可信（localStorage / 请求体），只接受已知主题 */
+export function isThemeId(value: unknown): value is ThemeId {
+  return typeof value === "string" && (THEME_IDS as string[]).includes(value);
+}
+
 export type PhotoFilterId =
   | "original"
   | "sunset"
