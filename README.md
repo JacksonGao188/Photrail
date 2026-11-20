@@ -46,7 +46,8 @@ Monorepo 结构，前端 React，后端 Go，数据落在 PostgreSQL + Redis，�
 ### 界面与主题
 - Instagram Web 风格：左侧导航、故事圈、单列帖子流、三列方形影像网格与细边框卡片
 - 白底黑字浅色主题 + 粉色（`#D02F66`）强调色，不使用主题渐变
-- 侧栏月亮/太阳/花瓣按钮按「浅色 → 暗夜 → 粉色」三态循环切换，选择写入 `localStorage`（`trailog.theme`）
+- 侧栏月亮/太阳/花瓣按钮按「浅色 → 暗夜 → 粉色 → 蓝色」四态循环切换，选择写入 `localStorage`（`trailog.theme`）
+- 主题定义（ID / 类名 / 状态栏颜色）由 `packages/shared` 的 `THEMES` 统一维护，后端 `GET /api/themes` 下发同一份列表
 - 读取 `localStorage` 时校验取值，非法值回退到系统主题；未手动选择时跟随系统 `prefers-color-scheme`
 - 首屏在绘制前应用主题（含 `theme-color`），避免闪烁
 

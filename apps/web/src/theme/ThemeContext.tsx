@@ -8,51 +8,45 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
+import { THEMES, isThemeId } from "@trailog/shared";
+import type { ThemeId } from "@trailog/shared";
 
-export type Theme = "light" | "dark" | "pink";
+export type Theme = ThemeId;
 
-/** 三态切换顺序：浅色 → 暗夜 → 粉色 → 浅色 */
-export const THEME_ORDER: readonly Theme[] = ["light", "dark", "pink"];
+/** 四态切换顺序：浅色 → 暗夜 → 粉色 → 蓝色 → 浅色（与共享包 THEMES 一致） */
+export const THEME_ORDER: readonly Theme[] = THEMES.map((theme) => theme.id);
 
 const STORAGE_KEY = "trailog.theme";
 
 /** 每个主题对应的浏览器地址栏 / 状态栏颜色 */
-export const THEME_COLORS: Record<Theme, string> = {
-  light: "#fafafa",
-  dark: "#000000",
-  pink: "#fdf2f6",
-};
+export const THEME_COLORS: Record<Theme, string> = Object.fromEntries(
+  THEMES.map((theme) => [theme.id, theme.color]),
+) as Record<Theme, string>;
 
 /** 主题对应的 <html> 类名，样式表据此覆盖 CSS 变量 */
-const THEME_CLASSES: Record<Theme, string> = {
-  light: "theme-light",
-  dark: "dark",
-  pink: "theme-pink",
-};
+const THEME_CLASSES: Record<Theme, string> = Object.fromEntries(
+  THEMES.map((theme) => [theme.id, theme.className]),
+) as Record<Theme, string>;
 
-const THEME_LABELS: Record<Theme, string> = {
-  light: "浅色模式",
-  dark: "暗夜模式",
-  pink: "粉色模式",
-};
+const THEME_LABELS: Record<Theme, string> = Object.fromEntries(
+  THEMES.map((theme) => [theme.id, theme.name]),
+) as Record<Theme, string>;
 
-/** 开关上的短文案，用于三态 Switch 的刻度标签 */
-const THEME_SHORT_LABELS: Record<Theme, string> = {
-  light: "浅色",
-  dark: "暗夜",
-  pink: "粉色",
-};
+/** 开关上的短文案，用于四态 Switch 的刻度标签 */
+const THEME_SHORT_LABELS: Record<Theme, string> = Object.fromEntries(
+  THEMES.map((theme) => [theme.id, theme.label]),
+) as Record<Theme, string>;
 
 interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
-  /** 按 light → dark → pink 循环切换 */
+  /** 按 light → dark → pink → blue 循环切换 */
   toggle: () => void;
   /** 当前主题的中文名称，可直接用于按钮文案 */
   themeLabel: string;
-  /** 当前主题在 THEME_ORDER 中的下标（0/1/2），供三态 Switch 定位滑块 */
+  /** 当前主题在 THEME_ORDER 中的下标（0/1/2/3），供四态 Switch 定位滑块 */
   themeIndex: number;
-  /** 三态 Switch 的刻度文案，顺序与 THEME_ORDER 一致 */
+  /** 四态 Switch 的刻度文案，顺序与 THEME_ORDER 一致 */
   themeOptions: readonly { value: Theme; label: string }[];
 }
 
@@ -60,7 +54,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 /** localStorage 里的值不可信，只接受已知主题 */
 export function isTheme(value: unknown): value is Theme {
-  return typeof value === "string" && (THEME_ORDER as readonly string[]).includes(value);
+  return isThemeId(value);
 }
 
 export function nextTheme(theme: Theme): Theme {
@@ -76,7 +70,7 @@ export function themeShortLabel(theme: Theme): string {
   return THEME_SHORT_LABELS[theme];
 }
 
-/** 三态 Switch 的刻度文案，顺序与 THEME_ORDER 一致 */
+/** 四态 Switch 的刻度文案，顺序与 THEME_ORDER 一致 */
 export const THEME_OPTIONS: readonly { value: Theme; label: string }[] = THEME_ORDER.map(
   (value) => ({ value, label: THEME_SHORT_LABELS[value] }),
 );
@@ -99,8 +93,9 @@ function readStoredTheme(): Theme | null {
 function readInitialTheme(): Theme {
   if (typeof document !== "undefined") {
     const root = document.documentElement;
-    if (root.classList.contains("theme-pink")) return "pink";
-    if (root.classList.contains("dark")) return "dark";
+    // 首屏脚本已按 THEME_CLASSES 写好类名，这里按同一份映射反查
+    const fromClass = THEME_ORDER.find((key) => root.classList.contains(THEME_CLASSES[key]));
+    if (fromClass) return fromClass;
   }
   const stored = readStoredTheme();
   if (stored) return stored;

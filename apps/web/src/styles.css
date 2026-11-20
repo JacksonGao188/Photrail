@@ -89,13 +89,38 @@
   --shadow-card: none;
 }
 
+/* 蓝色模式：同样覆盖变量，保持与浅色一致的对比度层级 */
+.theme-blue {
+  --color-cream: #f2f7fd;
+  --color-paper: #fbfdff;
+  --color-ink: #16233a;
+  --color-ink-soft: #46586f;
+  --color-stone: #6b7d94;
+  --color-line: #d6e4f2;
+  --color-coral: #1d5fa8;
+  --color-coral-dark: #14497f;
+  --color-coral-soft: #e3eefb;
+  --color-brand: #1d5fa8;
+  --color-brand-soft: #e3eefb;
+  --color-like: #c0392f;
+  --color-pine: #1d5fa8;
+  --color-pine-soft: #e3eefb;
+  --color-gold: #8a6a3f;
+  --color-gold-soft: #eef3f9;
+  --color-mist: #e8f1fa;
+  --color-sand: #f2f7fd;
+
+  --shadow-lift: 0 1px 2px rgba(29, 95, 168, 0.06), 0 8px 24px rgba(29, 95, 168, 0.08);
+  --shadow-card: none;
+}
+
 :root {
   --scrollbar-thumb: #c7c7c7;
   --skeleton-a: #f0f0f0;
   --skeleton-b: #f8f8f8;
 
   /*
-   * ThemeSwitch 三态开关的文字色：按所在底色取反色，保证对比度。
+   * ThemeSwitch 四态开关的文字色：按所在底色取反色，保证对比度。
    * 轨道底色 = --color-line（浅色 #dbdbdb），滑块底色 = 白色。
    */
   --color-track-fg: #4b4b4b;
@@ -120,11 +145,25 @@
   /*
    * 粉色主题下开关处于「非浅色」状态，轨道走 peer-checked:bg-ink，
    * 即粉色主题的深墨 #2b1a20（不是浅粉的 --color-line）。
-   * 因此未选中的「浅色 / 暗夜」刻度要用浅粉文字压在深墨轨道上，
+   * 因此未选中的「浅色 / 暗夜 / 蓝色」刻度要用浅粉文字压在深墨轨道上，
    * 对比度约 12:1；滑块仍是白底，选中刻度继续用深墨。
    */
   --color-track-fg: #fbe4ec;
   --color-thumb-fg: #2b1a20;
+}
+
+.theme-blue {
+  --scrollbar-thumb: #b9cfe6;
+  --skeleton-a: #e6eff9;
+  --skeleton-b: #f2f7fd;
+
+  /*
+   * 蓝色主题与粉色同理：开关处于「非浅色」状态，轨道走 peer-checked:bg-ink，
+   * 即蓝色主题的深墨 #16233a。未选中的刻度用浅蓝文字压在深墨轨道上，
+   * 对比度约 12:1；滑块仍是白底，选中刻度继续用深墨。
+   */
+  --color-track-fg: #e3eefb;
+  --color-thumb-fg: #16233a;
 }
 
 html {
