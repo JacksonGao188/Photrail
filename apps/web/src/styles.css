@@ -96,7 +96,7 @@
 
   /*
    * ThemeSwitch 三态开关的文字色：按所在底色取反色，保证对比度。
-   * 轨道底色 = --color-line（浅色 #dbdbdb / 粉色 #f0d6e0），滑块底色 = 白色。
+   * 轨道底色 = --color-line（浅色 #dbdbdb），滑块底色 = 白色。
    */
   --color-track-fg: #4b4b4b;
   --color-thumb-fg: #000000;
@@ -117,8 +117,13 @@
   --skeleton-a: #f7e3ea;
   --skeleton-b: #fdf2f6;
 
-  /* 粉色轨道底色 #f0d6e0 偏浅，文字用粉色主题的深墨 */
-  --color-track-fg: #2b1a20;
+  /*
+   * 粉色主题下开关处于「非浅色」状态，轨道走 peer-checked:bg-ink，
+   * 即粉色主题的深墨 #2b1a20（不是浅粉的 --color-line）。
+   * 因此未选中的「浅色 / 暗夜」刻度要用浅粉文字压在深墨轨道上，
+   * 对比度约 12:1；滑块仍是白底，选中刻度继续用深墨。
+   */
+  --color-track-fg: #fbe4ec;
   --color-thumb-fg: #2b1a20;
 }
 

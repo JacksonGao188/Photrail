@@ -13,11 +13,16 @@ import { THEME_ORDER, useTheme } from "@/theme/ThemeContext";
  *        = 下标 × (120 - 36 - 4) / 2 = 下标 × 40px，
  * 因此最后一档正好贴住右侧内边距，不会溢出轨道。
  *
- * 文字对比度：轨道底色随主题变化（浅色/粉色为 bg-line，暗夜为 bg-ink），
+ * 文字对比度：轨道底色随主题变化（浅色为 bg-line，暗夜/粉色为 bg-ink），
  * 因此文字颜色不能写死，而是按「轨道底色」与「滑块底色」分别取反色：
  * - 未选中档位压在轨道上，用 --color-track-fg（轨道底色的反色）；
  * - 选中档位被滑块盖住，用 --color-thumb-fg（滑块底色的反色）。
  * 两组变量在 styles.css 里按 .dark / .theme-pink 覆盖，切换主题时自动跟随。
+ *
+ * 注意：轨道底色由 peer-checked:bg-ink 决定，而 peer-checked 只看「是否非浅色」，
+ * 所以粉色主题下轨道同样是 bg-ink（粉色主题的深墨 #2b1a20），而不是 bg-line。
+ * 因此粉色主题的 --color-track-fg 必须按深墨轨道取反色（浅粉），
+ * 否则未选中的「浅色 / 暗夜」刻度会变成深墨压深墨，几乎看不见。
  */
 const TRACK_HEIGHT = 28;
 const TRACK_WIDTH = 120;
