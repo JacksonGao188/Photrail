@@ -13,7 +13,7 @@ import type { ThemeId } from "@trailog/shared";
 
 export type Theme = ThemeId;
 
-/** 四态切换顺序：浅色 → 暗夜 → 粉色 → 蓝色 → 浅色（与共享包 THEMES 一致） */
+/** 五态切换顺序：浅色 → 暗夜 → 粉色 → 蓝色 → 黄色 → 浅色（与共享包 THEMES 一致） */
 export const THEME_ORDER: readonly Theme[] = THEMES.map((theme) => theme.id);
 
 const STORAGE_KEY = "trailog.theme";
@@ -32,7 +32,7 @@ const THEME_LABELS: Record<Theme, string> = Object.fromEntries(
   THEMES.map((theme) => [theme.id, theme.name]),
 ) as Record<Theme, string>;
 
-/** 开关上的短文案，用于四态 Switch 的刻度标签 */
+/** 开关上的短文案，用于五态 Switch 的刻度标签 */
 const THEME_SHORT_LABELS: Record<Theme, string> = Object.fromEntries(
   THEMES.map((theme) => [theme.id, theme.label]),
 ) as Record<Theme, string>;
@@ -40,13 +40,13 @@ const THEME_SHORT_LABELS: Record<Theme, string> = Object.fromEntries(
 interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
-  /** 按 light → dark → pink → blue 循环切换 */
+  /** 按 light → dark → pink → blue → yellow 循环切换 */
   toggle: () => void;
   /** 当前主题的中文名称，可直接用于按钮文案 */
   themeLabel: string;
-  /** 当前主题在 THEME_ORDER 中的下标（0/1/2/3），供四态 Switch 定位滑块 */
+  /** 当前主题在 THEME_ORDER 中的下标（0/1/2/3/4），供五态 Switch 定位滑块 */
   themeIndex: number;
-  /** 四态 Switch 的刻度文案，顺序与 THEME_ORDER 一致 */
+  /** 五态 Switch 的刻度文案，顺序与 THEME_ORDER 一致 */
   themeOptions: readonly { value: Theme; label: string }[];
 }
 
@@ -70,7 +70,7 @@ export function themeShortLabel(theme: Theme): string {
   return THEME_SHORT_LABELS[theme];
 }
 
-/** 四态 Switch 的刻度文案，顺序与 THEME_ORDER 一致 */
+/** 五态 Switch 的刻度文案，顺序与 THEME_ORDER 一致 */
 export const THEME_OPTIONS: readonly { value: Theme; label: string }[] = THEME_ORDER.map(
   (value) => ({ value, label: THEME_SHORT_LABELS[value] }),
 );
