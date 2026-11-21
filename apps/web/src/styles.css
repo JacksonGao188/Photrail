@@ -114,13 +114,38 @@
   --shadow-card: none;
 }
 
+/* 黄色模式：同样覆盖变量，保持与浅色一致的对比度层级 */
+.theme-yellow {
+  --color-cream: #fdf8e8;
+  --color-paper: #fffdf5;
+  --color-ink: #2e2612;
+  --color-ink-soft: #5f5330;
+  --color-stone: #857a55;
+  --color-line: #ece0bd;
+  --color-coral: #8a6a1f;
+  --color-coral-dark: #6b5116;
+  --color-coral-soft: #f7efd6;
+  --color-brand: #8a6a1f;
+  --color-brand-soft: #f7efd6;
+  --color-like: #c0392f;
+  --color-pine: #8a6a1f;
+  --color-pine-soft: #f7efd6;
+  --color-gold: #8a6a3f;
+  --color-gold-soft: #f5efdd;
+  --color-mist: #f7f0d9;
+  --color-sand: #fdf8e8;
+
+  --shadow-lift: 0 1px 2px rgba(138, 106, 31, 0.06), 0 8px 24px rgba(138, 106, 31, 0.08);
+  --shadow-card: none;
+}
+
 :root {
   --scrollbar-thumb: #c7c7c7;
   --skeleton-a: #f0f0f0;
   --skeleton-b: #f8f8f8;
 
   /*
-   * ThemeSwitch 四态开关的文字色：按所在底色取反色，保证对比度。
+   * ThemeSwitch 五态开关的文字色：按所在底色取反色，保证对比度。
    * 轨道底色 = --color-line（浅色 #dbdbdb），滑块底色 = 白色。
    */
   --color-track-fg: #4b4b4b;
@@ -164,6 +189,20 @@
    */
   --color-track-fg: #e3eefb;
   --color-thumb-fg: #16233a;
+}
+
+.theme-yellow {
+  --scrollbar-thumb: #ddcfa4;
+  --skeleton-a: #f5eeda;
+  --skeleton-b: #fdf8e8;
+
+  /*
+   * 黄色主题与粉色/蓝色同理：开关处于「非浅色」状态，轨道走 peer-checked:bg-ink，
+   * 即黄色主题的深墨 #2e2612。未选中的刻度用浅黄文字压在深墨轨道上，
+   * 对比度约 12:1；滑块仍是白底，选中刻度继续用深墨。
+   */
+  --color-track-fg: #f7efd6;
+  --color-thumb-fg: #2e2612;
 }
 
 html {
