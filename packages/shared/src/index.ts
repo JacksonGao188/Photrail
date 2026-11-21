@@ -373,11 +373,11 @@ export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
 ];
 
 /**
- * 主题色（五态）：浅色 → 暗夜 → 粉色 → 蓝色 → 紫色。
+ * 主题色（四态）：浅色 → 暗夜 → 粉色 → 蓝色。
  * 前端据此切换 <html> 类名与 CSS 变量，后端据此校验主题取值，
  * 两端共用同一份定义，避免新增主题时只改一侧。
  */
-export type ThemeId = "light" | "dark" | "pink" | "blue" | "purple";
+export type ThemeId = "light" | "dark" | "pink" | "blue";
 
 export interface ThemeOption {
   id: ThemeId;
@@ -391,13 +391,12 @@ export interface ThemeOption {
   color: string;
 }
 
-// 顺序即切换顺序：浅色 → 暗夜 → 粉色 → 蓝色 → 紫色 → 浅色
+// 顺序即切换顺序：浅色 → 暗夜 → 粉色 → 蓝色 → 浅色
 export const THEMES: ThemeOption[] = [
   { id: "light", label: "浅色", name: "浅色模式", className: "theme-light", color: "#fafafa" },
   { id: "dark", label: "暗夜", name: "暗夜模式", className: "dark", color: "#000000" },
   { id: "pink", label: "粉色", name: "粉色模式", className: "theme-pink", color: "#fdf2f6" },
   { id: "blue", label: "蓝色", name: "蓝色模式", className: "theme-blue", color: "#f2f7fd" },
-  { id: "purple", label: "紫色", name: "紫色模式", className: "theme-purple", color: "#f7f3fd" },
 ];
 
 export const THEME_IDS: ThemeId[] = THEMES.map((theme) => theme.id);
