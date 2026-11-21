@@ -1,5 +1,8 @@
 // 行迹 Trailog — 前端 / 后端共享的类型与常量
 
+// 城市站点数据（city-old）：城市拼音路径与完整站点地址
+export { CITY_SITE_HOST, CITY_SLUGS, CITY_SITES, citySlugOf, isCitySite } from "./cities";
+
 export type PostType = "photo" | "video" | "text" | "guide";
 export type Visibility = "public" | "private";
 export type TravelMode =

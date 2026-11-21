@@ -81,6 +81,7 @@ func (s *Server) routes() {
 	api.GET("/users/:username/following", s.authOptional, s.listFollowing)
 
 	api.GET("/cities", s.listCities)
+	api.GET("/cities/sites", s.listCitySites)
 	api.GET("/regions", s.listRegions)
 	api.GET("/pois", s.listPOIs)
 	api.GET("/pois/:id", s.getPOI)

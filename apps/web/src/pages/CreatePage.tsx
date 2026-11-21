@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Film, Globe2, Loader2, Lock, MapPin, PenLine, Sparkles, Tag } from "lucide-react";
+import { CITY_SLUGS } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { CoverTemplatePicker } from "@/components/CoverTemplate";
 import { PhotoEditor } from "@/components/PhotoEditor";
@@ -85,6 +86,17 @@ export function CreatePage() {
   const provinceOptions = selectedCountry?.provinces ?? [];
   const selectedProvince = provinceOptions.find((p) => p.name === province) ?? null;
   const cityOptions = selectedProvince?.cities ?? [];
+
+  // 城市站点（city-old）里登记过的城市，即使还没有景点也能被选中；
+  // 与景点聚合出的城市合并去重，景点城市优先保留景点数。
+  const citySiteOptions = useMemo(() => {
+    const known = new Set(cityOptions.map((c) => c.name));
+    const extra = CITY_SLUGS.filter((slug) => !known.has(slug)).map((slug) => ({
+      name: slug,
+      poiCount: 0,
+    }));
+    return [...cityOptions, ...extra];
+  }, [cityOptions]);
 
   // 城市可能来自 URL 或关联景点，而级联选择需要国家/省份；
   // 归属明确时自动补齐上级，找不到归属的旧城市保持原值。
@@ -536,9 +548,9 @@ export function CreatePage() {
                 disabled={!province}
               >
                 <option value="">{province ? "请选择城市" : "先选省份 / 州"}</option>
-                {cityOptions.map((c) => (
+                {citySiteOptions.map((c) => (
                   <option key={c.name} value={c.name}>
-                    {c.name}（{c.poiCount} 个景点）
+                    {c.poiCount > 0 ? `${c.name}（${c.poiCount} 个景点）` : c.name}
                   </option>
                 ))}
               </select>
