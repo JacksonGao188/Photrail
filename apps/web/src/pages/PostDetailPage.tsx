@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import type { Comment, ExifMeta } from "@trailog/shared";
-import { PHOTO_FILTERS } from "@trailog/shared";
+import { PHOTO_FILTERS, genderLabel } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -574,7 +574,14 @@ export function PostDetailPage() {
           <Link to={`/u/${post.user.username}`} className="mt-4 flex items-center gap-3 rounded-lg p-2 transition hover:bg-ink/[0.03]">
             <Avatar name={post.user.displayName} src={post.user.avatarUrl} size="md" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{post.user.displayName}</p>
+              <p className="flex items-center gap-1.5 text-sm font-medium">
+                <span className="truncate">{post.user.displayName}</span>
+                {genderLabel(post.user.gender) && (
+                  <span className="shrink-0 rounded-full border border-line px-1.5 py-px text-[10px] font-normal text-ink-soft">
+                    {genderLabel(post.user.gender)}
+                  </span>
+                )}
+              </p>
               <p className="truncate text-xs text-stone">
                 @{post.user.username} {post.user.homeCity ? `· 常驻 ${post.user.homeCity}` : ""}
               </p>
