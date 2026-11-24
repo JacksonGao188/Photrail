@@ -225,6 +225,15 @@ pnpm db:backup                     # 生成 backups/trailog-<时间>.sql.gz
 
 上传接口为 `multipart/form-data`：`file`（展示文件）、`original`（可选原图，用于解析 EXIF）、`kind=image|video`、`filter`、`durationSec`。
 
+### 用户性别字段 `gender` 契约
+
+- **取值**：`male`（男）/ `female`（女）/ `""`（未设置）。数据库 `users.gender text NOT NULL DEFAULT ''`，并由 `migrations/016_user_gender.sql` 的 `users_gender_check` 约束兜底（只允许这三个值）。接口与库中始终只存机器值，中文文案只出现在展示层。
+- **接收**：`POST /auth/register`（可选）、`PATCH /users/me`（可选，传 `""` 表示清除）。
+- **返回**：`GET /auth/me`、`GET /users/:username`、`PATCH /users/me`、`GET /users/:username/followers|following`、`GET /users/:username/footprints`、`GET /messages/users`（找人聊天），以及动态 / 评论 / 攻略 / 会话成员里的 `user` 摘要，都带 `gender` 字段。
+- **校验**：只接受 `male` / `female` / `""`。其它取值（含 `MALE`、` male`、`female `、`男`）一律返回 400，错误体为 `{"error":{"code":"invalid_gender","message":"性别只能选择男或女"}}`，服务端不做大小写或空格纠正，避免脏值写库。
+- **展示映射**：`packages/shared` 的 `genderLabel()`（`male → 男`、`female → 女`、空串 → 无）是唯一映射来源，前端个人主页、名片、设置页均据此渲染。
+- **兼容性**：非破坏性变更。`gender` 是新增的可选字段，旧前端不传该字段时资料更新不会改动既有值；空串继续表示「未设置」，因此设置页「不填写」选项仍可正常清空。仅当将来要求「空值也必须 400」时，才需同步修改前端并作为破坏性变更发布。
+
 ---
 
 ## 实现要点

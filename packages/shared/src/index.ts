@@ -31,7 +31,11 @@ export interface WatermarkConfig {
   enabled: boolean;
 }
 
-/** 性别：male 男 / female 女 / 空字符串表示未设置 */
+/**
+ * 性别：male 男 / female 女 / 空字符串表示未设置。
+ * 接口与数据库都只认这三个值（严格小写），不做大小写 / 空格纠错，
+ * 传 'MALE'、' male'、'男' 之类的值会拿到 400 invalid_gender。
+ */
 export type Gender = "male" | "female" | "";
 
 // 顺序即展示顺序；空串单独作为「不公开 / 未设置」选项处理
@@ -40,12 +44,12 @@ export const GENDER_OPTIONS: { id: Gender; label: string }[] = [
   { id: "female", label: "女" },
 ];
 
-/** 性别取值不可信（请求体 / 接口返回），只接受已知取值 */
+/** 性别取值不可信（请求体 / 接口返回），只接受已知取值；不做归一化，避免和服务端校验不一致 */
 export function isGender(value: unknown): value is Gender {
   return value === "male" || value === "female" || value === "";
 }
 
-/** 把性别转成中文文案，未设置时返回空串 */
+/** 把性别转成中文文案（male → 男，female → 女），未设置时返回空串 */
 export function genderLabel(value: string | null | undefined): string {
   return GENDER_OPTIONS.find((option) => option.id === value)?.label ?? "";
 }

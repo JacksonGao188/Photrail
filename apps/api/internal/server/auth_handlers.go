@@ -21,7 +21,8 @@ type registerRequest struct {
 	Username    string `json:"username"`
 	Password    string `json:"password"`
 	DisplayName string `json:"displayName"`
-	// Gender 可选：male（男）/ female（女），留空表示未设置
+	// Gender 可选：只接受 male（男）/ female（女），留空表示未设置；
+	// 其它取值（含大小写、空格变体）一律 400，不做自动纠正。
 	Gender string `json:"gender"`
 }
 
@@ -34,7 +35,6 @@ func (s *Server) register(c *gin.Context) {
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
 	req.Username = strings.TrimSpace(req.Username)
 	req.DisplayName = strings.TrimSpace(req.DisplayName)
-	req.Gender = strings.ToLower(strings.TrimSpace(req.Gender))
 
 	if _, err := mail.ParseAddress(req.Email); err != nil {
 		fail(c, http.StatusBadRequest, "invalid_email", "请输入有效的邮箱地址")

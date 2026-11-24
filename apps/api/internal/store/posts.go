@@ -502,7 +502,7 @@ func (s *Store) ListComments(ctx context.Context, postID string) ([]model.Commen
 	rows, err := s.Pool.Query(ctx, `
 		SELECT c.id, c.content, c.created_at, COALESCE(c.parent_id::text, ''),
 			COALESCE(parent_user.username, ''), COALESCE(parent_user.display_name, ''),
-			u.id, u.username, u.display_name, u.avatar_url, u.bio, u.home_city,
+			u.id, u.username, u.display_name, u.avatar_url, u.bio, u.gender, u.home_city,
 			u.watermark_template, u.watermark_enabled, u.created_at
 		FROM comments c
 		JOIN users u ON u.id=c.user_id
@@ -519,7 +519,7 @@ func (s *Store) ListComments(ctx context.Context, postID string) ([]model.Commen
 		u := model.User{}
 		if err := rows.Scan(&c.ID, &c.Content, &c.CreatedAt, &c.ParentID,
 			&c.ReplyToUsername, &c.ReplyToDisplayName,
-			&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.HomeCity,
+			&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.Gender, &u.HomeCity,
 			&u.WatermarkTemplate, &u.WatermarkEnabled, &u.CreatedAt); err != nil {
 			return nil, err
 		}

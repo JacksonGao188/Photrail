@@ -65,13 +65,12 @@ func (s *Server) updateProfile(c *gin.Context) {
 		req.Bio = &v
 	}
 	if req.Gender != nil {
-		// 空字符串表示「未设置」，允许用户清除性别。
-		v := strings.ToLower(strings.TrimSpace(*req.Gender))
-		if !validGender(v) {
+		// 空字符串表示「未设置」，允许用户清除性别；其它取值只接受 male / female。
+		// 不做大小写与首尾空格纠正：'MALE' / ' male' 这类近似值一律 400，避免脏值进库。
+		if !validGender(*req.Gender) {
 			fail(c, http.StatusBadRequest, "invalid_gender", "性别只能选择男或女")
 			return
 		}
-		req.Gender = &v
 	}
 	if req.WatermarkTemplate != nil && !validWatermark(*req.WatermarkTemplate) {
 		fail(c, http.StatusBadRequest, "invalid_watermark", "不支持的水印模版")

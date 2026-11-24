@@ -99,7 +99,7 @@ func guideWaypoints(days []model.GuideDay) []model.Waypoint {
 func (s *Store) GetGuide(ctx context.Context, id string) (*model.Guide, error) {
 	row := s.Pool.QueryRow(ctx, `
 		SELECT g.id, COALESCE(g.post_id::text, ''), g.title, g.city, g.days, g.budget, g.interests, g.content, g.generated_by, g.created_at,
-		       u.id, u.username, u.display_name, u.avatar_url, u.bio, u.home_city,
+		       u.id, u.username, u.display_name, u.avatar_url, u.bio, u.gender, u.home_city,
 		       u.watermark_template, u.watermark_enabled, u.created_at
 		FROM guides g JOIN users u ON u.id=g.user_id
 		WHERE g.id=$1 AND g.is_public=true`, id)
@@ -107,7 +107,7 @@ func (s *Store) GetGuide(ctx context.Context, id string) (*model.Guide, error) {
 	var content []byte
 	var u model.User
 	err := row.Scan(&g.ID, &g.PostID, &g.Title, &g.City, &g.Days, &g.Budget, &g.Interests, &content, &g.GeneratedBy, &g.CreatedAt,
-		&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.HomeCity,
+		&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.Gender, &u.HomeCity,
 		&u.WatermarkTemplate, &u.WatermarkEnabled, &u.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -138,7 +138,7 @@ func (s *Store) ListGuides(ctx context.Context, username, city string, limit int
 
 	rows, err := s.Pool.Query(ctx, `
 		SELECT g.id, COALESCE(g.post_id::text, ''), g.title, g.city, g.days, g.budget, g.interests, g.content, g.generated_by, g.created_at,
-		       u.id, u.username, u.display_name, u.avatar_url, u.bio, u.home_city,
+		       u.id, u.username, u.display_name, u.avatar_url, u.bio, u.gender, u.home_city,
 		       u.watermark_template, u.watermark_enabled, u.created_at
 		FROM guides g JOIN users u ON u.id=g.user_id
 		WHERE `+joinAnd(where)+`
@@ -153,7 +153,7 @@ func (s *Store) ListGuides(ctx context.Context, username, city string, limit int
 		var content []byte
 		var u model.User
 		if err := rows.Scan(&g.ID, &g.PostID, &g.Title, &g.City, &g.Days, &g.Budget, &g.Interests, &content, &g.GeneratedBy, &g.CreatedAt,
-			&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.HomeCity,
+			&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.Gender, &u.HomeCity,
 			&u.WatermarkTemplate, &u.WatermarkEnabled, &u.CreatedAt); err != nil {
 			return nil, err
 		}
