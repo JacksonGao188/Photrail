@@ -18,7 +18,7 @@ import (
 const postSelect = `
 SELECT p.id, p.type, p.title, p.content, p.city, p.location_name, p.lat, p.lng,
        p.metadata, p.tags, p.visibility, p.like_count, p.comment_count, p.save_count, p.created_at,
-       u.id, u.username, u.display_name, u.avatar_url, u.bio, u.home_city,
+       u.id, u.username, u.display_name, u.avatar_url, u.bio, u.gender, u.home_city,
        u.watermark_template, u.watermark_enabled, u.created_at,
        COALESCE(p.poi_id::text, '') AS poi_id,
        EXISTS(SELECT 1 FROM likes l WHERE l.post_id=p.id AND l.user_id=$1) AS liked,
@@ -43,7 +43,7 @@ func scanPost(row scanner) (*scannedPost, error) {
 		&lat, &lng, &metadata, &sp.post.Tags, &sp.post.Visibility,
 		&sp.post.LikeCount, &sp.post.CommentCount, &sp.post.SaveCount, &sp.post.CreatedAt,
 		&sp.user.ID, &sp.user.Username, &sp.user.DisplayName, &sp.user.AvatarURL, &sp.user.Bio,
-		&sp.user.HomeCity, &sp.user.WatermarkTemplate, &sp.user.WatermarkEnabled, &userCreated,
+		&sp.user.Gender, &sp.user.HomeCity, &sp.user.WatermarkTemplate, &sp.user.WatermarkEnabled, &userCreated,
 		&sp.poiID, &sp.liked, &sp.saved,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {

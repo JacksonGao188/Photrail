@@ -27,12 +27,14 @@ type demoUser struct {
 	Bio       string
 	City      string
 	Watermark string
+	// Gender 演示用户性别：male（男）/ female（女）
+	Gender string
 }
 
 var demoUsers = []demoUser{
-	{"traveler@trailog.app", "traveler", "林知夏", "用相机收集城市的黄昏。杭州 / 厦门常驻。", "杭州", "classic"},
-	{"chenyu@trailog.app", "chenyu", "陈屿", "古建筑与胶片。走过 62 座城，最喜欢北京的秋天。", "北京", "film"},
-	{"suye@trailog.app", "suye", "苏野", "茶馆、街角与慢火车。成都生活样本。", "成都", "badge"},
+	{"traveler@trailog.app", "traveler", "林知夏", "用相机收集城市的黄昏。杭州 / 厦门常驻。", "杭州", "classic", "female"},
+	{"chenyu@trailog.app", "chenyu", "陈屿", "古建筑与胶片。走过 62 座城，最喜欢北京的秋天。", "北京", "film", "male"},
+	{"suye@trailog.app", "suye", "苏野", "茶馆、街角与慢火车。成都生活样本。", "成都", "badge", "female"},
 }
 
 type mediaSeed struct {
@@ -373,6 +375,15 @@ func seedUsers(ctx context.Context, st *store.Store) (map[string]*model.User, er
 			return nil, err
 		}
 		if existing != nil {
+			// 老库里已存在的演示用户可能还没有性别，补齐一次，方便主页与名片展示。
+			if existing.Gender == "" && du.Gender != "" {
+				gender := du.Gender
+				if updated, err := st.UpdateProfile(ctx, existing.ID, store.ProfileUpdate{Gender: &gender}); err != nil {
+					return nil, err
+				} else if updated != nil {
+					existing = updated
+				}
+			}
 			result[du.Username] = existing
 			continue
 		}
@@ -387,6 +398,7 @@ func seedUsers(ctx context.Context, st *store.Store) (map[string]*model.User, er
 			PasswordHash:      hash,
 			DisplayName:       du.Name,
 			Bio:               du.Bio,
+			Gender:            du.Gender,
 			HomeCity:          du.City,
 			WatermarkTemplate: du.Watermark,
 			WatermarkEnabled:  true,
