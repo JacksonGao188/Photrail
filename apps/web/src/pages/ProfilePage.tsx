@@ -16,6 +16,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import type { Guide, Post } from "@trailog/shared";
+import { genderLabel } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -179,6 +180,8 @@ export function ProfilePage() {
 
   const p = profile.data.user;
   const counts = p.counts;
+  // 性别只展示 male / female 对应的中文；未设置时为空串，不渲染任何占位。
+  const genderText = genderLabel(p.gender);
   // 本人始终可以查看；他人只有在开启了「公开粉丝与关注列表」后才可点开。
   const canViewFollowLists = isMe || Boolean(p.followListsPublic);
   const list =
@@ -285,7 +288,14 @@ export function ProfilePage() {
           </div>
 
           <div className="mt-4 space-y-1.5 text-[13px] leading-relaxed">
-            <p className="text-[14px] font-medium">{p.displayName}</p>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-medium">
+              {p.displayName}
+              {genderText && (
+                <span className="rounded-full border border-line px-1.5 py-px text-[10px] font-normal text-ink-soft">
+                  {genderText}
+                </span>
+              )}
+            </p>
             <p className="text-ink-soft">{p.bio || "还没有写简介，先让照片说话。"}</p>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone">
               {p.homeCity && (

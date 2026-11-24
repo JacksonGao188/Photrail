@@ -211,27 +211,35 @@ export function SettingsPage() {
             </div>
 
             <div className="mt-4">
-              <p className="label">性别</p>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                {[{ id: "" as Gender, label: "不填写" }, ...GENDER_OPTIONS].map((option) => (
-                  <button
-                    key={option.id || "none"}
-                    type="button"
-                    onClick={() => setGender(option.id)}
-                    aria-pressed={gender === option.id}
-                    className={cn(
-                      "rounded-md border px-3.5 py-1.5 text-[12px] transition",
-                      gender === option.id
-                        ? "border-ink bg-ink text-paper"
-                        : "border-line text-ink-soft hover:border-ink/30",
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                ))}
+              <p className="label" id="gender-field-label">性别</p>
+              <div
+                role="radiogroup"
+                aria-labelledby="gender-field-label"
+                className="mt-1 flex flex-wrap items-center gap-2"
+              >
+                {[{ id: "" as Gender, label: "不填写" }, ...GENDER_OPTIONS].map((option) => {
+                  const checked = gender === option.id;
+                  return (
+                    <button
+                      key={option.id || "none"}
+                      type="button"
+                      role="radio"
+                      aria-checked={checked}
+                      onClick={() => setGender(option.id)}
+                      className={cn(
+                        "rounded-md border px-3.5 py-1.5 text-[12px] transition",
+                        checked
+                          ? "border-ink bg-ink text-paper"
+                          : "border-line text-ink-soft hover:border-ink/30",
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
               </div>
               <p className="mt-1.5 text-[10px] leading-relaxed text-stone">
-                性别会展示在你的主页上，选择「不填写」则不公开。
+                性别会展示在你的主页与名片上，选择「不填写」则不公开。
               </p>
             </div>
 
@@ -253,6 +261,7 @@ export function SettingsPage() {
               <span>@{user.username}</span>
               <span>{user.email}</span>
               <span>{user.homeCity || "未设置常驻城市"}</span>
+              <span>{genderLabel(gender) ? `性别：${genderLabel(gender)}` : "未设置性别"}</span>
             </div>
           </section>
 
@@ -409,8 +418,18 @@ export function SettingsPage() {
               />
             </div>
             <div className="p-4">
-              <p className="display text-lg font-medium">{displayName || user.displayName}</p>
-              <p className="mt-0.5 text-[11px] text-stone">@{user.username} · {homeCity || "在路上"}</p>
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="display text-lg font-medium">{displayName || user.displayName}</span>
+                {genderLabel(gender) && (
+                  <span className="rounded-full border border-line px-1.5 py-px text-[10px] font-normal text-ink-soft">
+                    {genderLabel(gender)}
+                  </span>
+                )}
+              </p>
+              <p className="mt-0.5 text-[11px] text-stone">
+                @{user.username} · {homeCity || "在路上"}
+                {genderLabel(gender) ? ` · ${genderLabel(gender)}` : ""}
+              </p>
               <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-stone/80">{bio || "还没有写简介。"}</p>
               <button type="button" onClick={() => navigate(`/u/${user.username}`)} className="btn-outline btn-sm mt-4 w-full">
                 查看我的主页
