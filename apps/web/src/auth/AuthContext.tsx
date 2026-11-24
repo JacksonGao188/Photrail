@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Me } from "@trailog/shared";
+import type { Gender, Me } from "@trailog/shared";
 import * as api from "@/api";
 
 type AuthMode = "login" | "register";
@@ -16,6 +16,7 @@ interface RegisterInput {
   username: string;
   password: string;
   displayName?: string;
+  gender?: Gender;
 }
 
 interface AuthContextValue {

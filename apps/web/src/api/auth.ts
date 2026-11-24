@@ -1,4 +1,4 @@
-import type { Me } from "@trailog/shared";
+import type { Gender, Me } from "@trailog/shared";
 import { request } from "@/api/client";
 
 export interface AuthResult {
@@ -15,6 +15,7 @@ export function register(payload: {
   username: string;
   password: string;
   displayName?: string;
+  gender?: Gender;
 }) {
   return request<AuthResult>("/auth/register", { method: "POST", body: JSON.stringify(payload) });
 }

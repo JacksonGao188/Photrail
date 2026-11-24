@@ -33,6 +33,7 @@ func (s *Server) getProfile(c *gin.Context) {
 type updateProfileRequest struct {
 	DisplayName       *string `json:"displayName"`
 	Bio               *string `json:"bio"`
+	Gender            *string `json:"gender"`
 	HomeCity          *string `json:"homeCity"`
 	AvatarURL         *string `json:"avatarUrl"`
 	WatermarkTemplate *string `json:"watermarkTemplate"`
@@ -63,6 +64,15 @@ func (s *Server) updateProfile(c *gin.Context) {
 		}
 		req.Bio = &v
 	}
+	if req.Gender != nil {
+		// 空字符串表示「未设置」，允许用户清除性别。
+		v := strings.ToLower(strings.TrimSpace(*req.Gender))
+		if !validGender(v) {
+			fail(c, http.StatusBadRequest, "invalid_gender", "性别只能选择男或女")
+			return
+		}
+		req.Gender = &v
+	}
 	if req.WatermarkTemplate != nil && !validWatermark(*req.WatermarkTemplate) {
 		fail(c, http.StatusBadRequest, "invalid_watermark", "不支持的水印模版")
 		return
@@ -75,6 +85,7 @@ func (s *Server) updateProfile(c *gin.Context) {
 	user, err := s.store.UpdateProfile(c.Request.Context(), currentUserID(c), store.ProfileUpdate{
 		DisplayName:       req.DisplayName,
 		Bio:               req.Bio,
+		Gender:            req.Gender,
 		HomeCity:          req.HomeCity,
 		AvatarURL:         req.AvatarURL,
 		WatermarkTemplate: req.WatermarkTemplate,

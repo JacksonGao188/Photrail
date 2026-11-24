@@ -10,6 +10,8 @@ type User struct {
 	DisplayName       string    `json:"displayName"`
 	AvatarURL         string    `json:"avatarUrl"`
 	Bio               string    `json:"bio"`
+	// Gender 取值：male（男）/ female（女）/ 空字符串（未设置）
+	Gender            string    `json:"gender"`
 	HomeCity          string    `json:"homeCity"`
 	WatermarkTemplate string    `json:"watermarkTemplate"`
 	WatermarkEnabled  bool      `json:"watermarkEnabled"`

@@ -1,9 +1,11 @@
-import type { FootprintsResponse, Me, PublicUser, UserCounts } from "@trailog/shared";
+import type { FootprintsResponse, Gender, Me, PublicUser, UserCounts } from "@trailog/shared";
 import { request } from "@/api/client";
 
 export interface ProfilePatch {
   displayName?: string;
   bio?: string;
+  /** 性别：male 男 / female 女 / 空串清除 */
+  gender?: Gender;
   homeCity?: string;
   avatarUrl?: string;
   watermarkTemplate?: string;

@@ -31,12 +31,33 @@ export interface WatermarkConfig {
   enabled: boolean;
 }
 
+/** 性别：male 男 / female 女 / 空字符串表示未设置 */
+export type Gender = "male" | "female" | "";
+
+// 顺序即展示顺序；空串单独作为「不公开 / 未设置」选项处理
+export const GENDER_OPTIONS: { id: Gender; label: string }[] = [
+  { id: "male", label: "男" },
+  { id: "female", label: "女" },
+];
+
+/** 性别取值不可信（请求体 / 接口返回），只接受已知取值 */
+export function isGender(value: unknown): value is Gender {
+  return value === "male" || value === "female" || value === "";
+}
+
+/** 把性别转成中文文案，未设置时返回空串 */
+export function genderLabel(value: string | null | undefined): string {
+  return GENDER_OPTIONS.find((option) => option.id === value)?.label ?? "";
+}
+
 export interface PublicUser {
   id: string;
   username: string;
   displayName: string;
   avatarUrl: string;
   bio: string;
+  /** 性别：male 男 / female 女 / 空串未设置 */
+  gender?: Gender;
   homeCity: string;
   watermarkTemplate: string;
   watermarkEnabled: boolean;
