@@ -10,7 +10,8 @@ type User struct {
 	DisplayName       string    `json:"displayName"`
 	AvatarURL         string    `json:"avatarUrl"`
 	Bio               string    `json:"bio"`
-	// Gender 取值：male（男）/ female（女）/ 空字符串（未设置）
+	// Gender 数据库与接口统一存 male（男）/ female（女）/ 空字符串（未设置）；
+	// 接口入参只接受这三种取值，展示层由 packages/shared 的 genderLabel() 映射为男/女。
 	Gender            string    `json:"gender"`
 	HomeCity          string    `json:"homeCity"`
 	WatermarkTemplate string    `json:"watermarkTemplate"`

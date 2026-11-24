@@ -159,7 +159,7 @@ func (s *Store) ListFollows(ctx context.Context, userID, viewerID string, follow
 		join = `f.followee_id = u.id WHERE f.follower_id = $1`
 	}
 	rows, err := s.Pool.Query(ctx, `
-		SELECT u.id, u.username, u.display_name, u.avatar_url, u.bio, u.home_city,
+		SELECT u.id, u.username, u.display_name, u.avatar_url, u.bio, u.gender, u.home_city,
 		       u.watermark_template, u.watermark_enabled, u.footprints_public, u.created_at,
 		       EXISTS(SELECT 1 FROM follows vf WHERE vf.follower_id = $2 AND vf.followee_id = u.id)
 		FROM follows f JOIN users u ON `+join+`
@@ -173,7 +173,7 @@ func (s *Store) ListFollows(ctx context.Context, userID, viewerID string, follow
 	users := []model.User{}
 	for rows.Next() {
 		var u model.User
-		if err := rows.Scan(&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.HomeCity,
+		if err := rows.Scan(&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.Gender, &u.HomeCity,
 			&u.WatermarkTemplate, &u.WatermarkEnabled, &u.FootprintsPublic, &u.CreatedAt, &u.IsFollowing); err != nil {
 			return nil, err
 		}

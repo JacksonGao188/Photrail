@@ -181,7 +181,7 @@ func (s *Store) attachConversationMembers(ctx context.Context, convs []model.Con
 		return nil
 	}
 	rows, err := s.Pool.Query(ctx, `
-		SELECT cm.conversation_id, u.id, u.username, u.display_name, u.avatar_url, u.bio,
+		SELECT cm.conversation_id, u.id, u.username, u.display_name, u.avatar_url, u.bio, u.gender,
 		       u.home_city, u.watermark_template, u.watermark_enabled, u.created_at
 		FROM conversation_members cm
 		JOIN users u ON u.id = cm.user_id
@@ -196,7 +196,7 @@ func (s *Store) attachConversationMembers(ctx context.Context, convs []model.Con
 	for rows.Next() {
 		var convID string
 		var u model.User
-		if err := rows.Scan(&convID, &u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio,
+		if err := rows.Scan(&convID, &u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.Gender,
 			&u.HomeCity, &u.WatermarkTemplate, &u.WatermarkEnabled, &u.CreatedAt); err != nil {
 			return err
 		}
@@ -626,8 +626,8 @@ func (s *Store) SearchChatUsers(ctx context.Context, query, excludeID string, li
 	q := strings.TrimSpace(query)
 	like := "%" + q + "%"
 	rows, err := s.Pool.Query(ctx, `
-		SELECT u.id, u.username, u.display_name, u.avatar_url, u.bio, u.home_city,
-		       u.watermark_template, u.watermark_enabled, u.follow_lists_public, u.created_at
+		SELECT u.id, u.username, u.display_name, u.avatar_url, u.bio, u.gender, u.home_city,
+		       u.watermark_template, u.watermark_enabled, u.follow_lists_public, u.footprints_public, u.created_at
 		FROM users u
 		WHERE u.id <> $1 AND ($2 = '' OR u.username ILIKE $3 OR u.display_name ILIKE $3)
 		ORDER BY (lower(u.username) = lower($2)) DESC,
