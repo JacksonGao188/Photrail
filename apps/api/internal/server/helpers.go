@@ -86,6 +86,11 @@ func validWatermark(id string) bool {
 	return false
 }
 
+// validGender 校验性别取值：male（男）/ female（女）/ 空字符串（未设置）。
+func validGender(v string) bool {
+	return v == "" || v == "male" || v == "female"
+}
+
 func containsString(list []string, v string) bool {
 	for _, item := range list {
 		if item == v {

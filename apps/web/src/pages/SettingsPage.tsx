@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, Lock, LogOut, Save, ShieldCheck, Upload, Wand2 } from "lucide-react";
-import type { Me } from "@trailog/shared";
-import { WATERMARK_TEMPLATES } from "@trailog/shared";
+import type { Gender, Me } from "@trailog/shared";
+import { GENDER_OPTIONS, WATERMARK_TEMPLATES, genderLabel } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { SmartImage } from "@/components/SmartImage";
@@ -23,6 +23,7 @@ export function SettingsPage() {
 
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
+  const [gender, setGender] = useState<Gender>("");
   const [homeCity, setHomeCity] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -38,6 +39,7 @@ export function SettingsPage() {
     if (!user || initialized) return;
     setDisplayName(user.displayName);
     setBio(user.bio);
+    setGender(user.gender ?? "");
     setHomeCity(user.homeCity);
     setAvatarUrl(user.avatarUrl);
     setTemplate(user.watermarkTemplate);
@@ -52,6 +54,7 @@ export function SettingsPage() {
       api.updateProfile({
         displayName: displayName.trim(),
         bio: bio.trim(),
+        gender,
         homeCity: homeCity.trim(),
         avatarUrl: avatarUrl.trim(),
         watermarkTemplate: template,
@@ -205,6 +208,31 @@ export function SettingsPage() {
                   className="field"
                 />
               </div>
+            </div>
+
+            <div className="mt-4">
+              <p className="label">性别</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                {[{ id: "" as Gender, label: "不填写" }, ...GENDER_OPTIONS].map((option) => (
+                  <button
+                    key={option.id || "none"}
+                    type="button"
+                    onClick={() => setGender(option.id)}
+                    aria-pressed={gender === option.id}
+                    className={cn(
+                      "rounded-md border px-3.5 py-1.5 text-[12px] transition",
+                      gender === option.id
+                        ? "border-ink bg-ink text-paper"
+                        : "border-line text-ink-soft hover:border-ink/30",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[10px] leading-relaxed text-stone">
+                性别会展示在你的主页上，选择「不填写」则不公开。
+              </p>
             </div>
 
             <div className="mt-4">

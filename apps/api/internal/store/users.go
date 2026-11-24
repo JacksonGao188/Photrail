@@ -12,7 +12,7 @@ import (
 	"trailog/internal/model"
 )
 
-const userColumns = `id, username, display_name, avatar_url, bio, home_city, watermark_template, watermark_enabled, follow_lists_public, footprints_public, created_at`
+const userColumns = `id, username, display_name, avatar_url, bio, gender, home_city, watermark_template, watermark_enabled, follow_lists_public, footprints_public, created_at`
 
 type scanner interface {
 	Scan(dest ...any) error
@@ -20,7 +20,7 @@ type scanner interface {
 
 func scanUser(row scanner) (*model.User, error) {
 	var u model.User
-	err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.HomeCity,
+	err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.Gender, &u.HomeCity,
 		&u.WatermarkTemplate, &u.WatermarkEnabled, &u.FollowListsPublic, &u.FootprintsPublic, &u.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -38,21 +38,21 @@ func IsUniqueViolation(err error) bool {
 
 func (s *Store) CreateUser(ctx context.Context, u *model.User) error {
 	_, err := s.Pool.Exec(ctx, `
-		INSERT INTO users (id, email, username, password_hash, display_name, avatar_url, bio, home_city, watermark_template, watermark_enabled)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+		INSERT INTO users (id, email, username, password_hash, display_name, avatar_url, bio, gender, home_city, watermark_template, watermark_enabled)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
 		u.ID, strings.ToLower(u.Email), u.Username, u.PasswordHash, u.DisplayName,
-		u.AvatarURL, u.Bio, u.HomeCity, u.WatermarkTemplate, u.WatermarkEnabled)
+		u.AvatarURL, u.Bio, u.Gender, u.HomeCity, u.WatermarkTemplate, u.WatermarkEnabled)
 	return err
 }
 
 func (s *Store) GetUserByEmail(ctx context.Context, email string) (*model.User, error) {
 	row := s.Pool.QueryRow(ctx, `
-		SELECT id, email, username, password_hash, display_name, avatar_url, bio, home_city,
+		SELECT id, email, username, password_hash, display_name, avatar_url, bio, gender, home_city,
 		       watermark_template, watermark_enabled, follow_lists_public, footprints_public, created_at
 		FROM users WHERE email=$1`, strings.ToLower(strings.TrimSpace(email)))
 	var u model.User
 	err := row.Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.DisplayName, &u.AvatarURL,
-		&u.Bio, &u.HomeCity, &u.WatermarkTemplate, &u.WatermarkEnabled, &u.FollowListsPublic, &u.FootprintsPublic, &u.CreatedAt)
+		&u.Bio, &u.Gender, &u.HomeCity, &u.WatermarkTemplate, &u.WatermarkEnabled, &u.FollowListsPublic, &u.FootprintsPublic, &u.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -75,6 +75,7 @@ func (s *Store) GetUserByUsername(ctx context.Context, username string) (*model.
 type ProfileUpdate struct {
 	DisplayName       *string
 	Bio               *string
+	Gender            *string
 	HomeCity          *string
 	AvatarURL         *string
 	WatermarkTemplate *string
@@ -88,15 +89,16 @@ func (s *Store) UpdateProfile(ctx context.Context, id string, p ProfileUpdate) (
 		UPDATE users SET
 			display_name = COALESCE($2, display_name),
 			bio = COALESCE($3, bio),
-			home_city = COALESCE($4, home_city),
-			avatar_url = COALESCE($5, avatar_url),
-			watermark_template = COALESCE($6, watermark_template),
-			watermark_enabled = COALESCE($7, watermark_enabled),
-			follow_lists_public = COALESCE($8, follow_lists_public),
-			footprints_public = COALESCE($9, footprints_public),
+			gender = COALESCE($4, gender),
+			home_city = COALESCE($5, home_city),
+			avatar_url = COALESCE($6, avatar_url),
+			watermark_template = COALESCE($7, watermark_template),
+			watermark_enabled = COALESCE($8, watermark_enabled),
+			follow_lists_public = COALESCE($9, follow_lists_public),
+			footprints_public = COALESCE($10, footprints_public),
 			updated_at = now()
 		WHERE id=$1
-		RETURNING `+userColumns, id, p.DisplayName, p.Bio, p.HomeCity, p.AvatarURL, p.WatermarkTemplate, p.WatermarkEnabled, p.FollowListsPublic, p.FootprintsPublic)
+		RETURNING `+userColumns, id, p.DisplayName, p.Bio, p.Gender, p.HomeCity, p.AvatarURL, p.WatermarkTemplate, p.WatermarkEnabled, p.FollowListsPublic, p.FootprintsPublic)
 	return scanUser(row)
 }
 
