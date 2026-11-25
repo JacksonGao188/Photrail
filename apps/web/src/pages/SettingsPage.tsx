@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, Lock, LogOut, Save, ShieldCheck, Upload, Wand2 } from "lucide-react";
 import type { Gender, Me } from "@trailog/shared";
-import { GENDER_OPTIONS, WATERMARK_TEMPLATES, genderLabel } from "@trailog/shared";
+import { GENDER_OPTIONS, WATERMARK_TEMPLATES, findWatermarkTemplate, genderLabel } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { SmartImage } from "@/components/SmartImage";
@@ -85,7 +85,8 @@ export function SettingsPage() {
     setGender(user.gender ?? "");
     setHomeCity(user.homeCity);
     setAvatarUrl(user.avatarUrl);
-    setTemplate(user.watermarkTemplate);
+    // 历史配置可能存着已下线的模版 id，归一化到默认模版，选择器不会出现「没选中任何项」的空状态
+    setTemplate(findWatermarkTemplate(user.watermarkTemplate).id);
     setEnabled(user.watermarkEnabled);
     setFollowListsPublic(Boolean(user.followListsPublic));
     setFootprintsPublic(Boolean(user.footprintsPublic));
@@ -96,7 +97,7 @@ export function SettingsPage() {
     const config = watermarkConfigQuery.data?.config;
     if (!config || configSynced.current) return;
     configSynced.current = true;
-    setTemplate(config.template);
+    setTemplate(findWatermarkTemplate(config.template).id);
     setEnabled(config.enabled);
     setGender((prev) => prev || config.gender);
   }, [watermarkConfigQuery.data]);
@@ -322,6 +323,9 @@ export function SettingsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="flex items-center gap-2 text-sm font-medium">
                 <Wand2 size={15} className="text-ink-soft" /> 照片水印模版
+                <span className="rounded-full border border-line px-1.5 py-px text-[10px] font-normal text-stone">
+                  {templates.length} 套
+                </span>
                 {persistWatermark.isPending && <Loader2 size={12} className="animate-spin text-stone" />}
               </h2>
               <label className="flex cursor-pointer items-center gap-2.5 text-xs text-stone">
@@ -390,7 +394,7 @@ export function SettingsPage() {
             <p className="mt-4 flex items-start gap-1.5 rounded-xl bg-cream/70 px-3 py-2.5 text-[10px] leading-relaxed text-stone">
               <ShieldCheck size={13} className="mt-0.5 shrink-0 text-ink-soft" />
               模版与水印开关会立即保存，上面的预览、主页与信息流同步更新；水印只影响平台内的展示效果与导出图片，
-              服务器始终保留未加水印的原图与完整 EXIF。
+              服务器始终保留未加水印的原图与完整 EXIF。已保存的模版始终可用，若配置里的模版已下线会自动回退到经典白边。
             </p>
           </section>
 

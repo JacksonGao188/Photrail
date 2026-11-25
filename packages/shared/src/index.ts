@@ -378,6 +378,16 @@ export type WatermarkLayout =
   | "type"
   /** 性别徽章风：圆形徽章展示性别（男 / 女）与署名 */
   | "gender-badge"
+  /** 明信片邮戳：底部米色纸条 + 圆形邮戳，地名与日期像写信人落款 */
+  | "postcard"
+  /** 车票票根：底部票据条 + 虚线撕口，像登机牌票根 */
+  | "ticket"
+  /** 四角描边：只画四角 L 形细线 + 一行小字 */
+  | "corner-frame"
+  /** 斜角丝带：右上角斜拉的丝带，写着性别与署名 */
+  | "ribbon"
+  /** 取景器 HUD：四角刻度 + 等宽字体参数 */
+  | "hud"
   /** 不添加水印 */
   | "none";
 
@@ -387,10 +397,18 @@ export interface WatermarkTemplate {
   description: string;
   /** 版式风格，决定水印组件渲染哪一套排版 */
   layout: WatermarkLayout;
+  /** 强调色：边框、邮戳、丝带等装饰元素的主色 */
   accent: string;
+  /** 模版默认主文字 / 线条色，渲染层按它上色 */
+  ink: string;
 }
 
-// 系统支持的水印模板（前端渲染，后端校验 ID；模版列表由 GET /api/watermarks/templates 下发）
+/** 默认模版 id：新用户 / 未知 id（历史数据、已下线模版）的兜底值，与后端 defaultWatermarkID 一致 */
+export const DEFAULT_WATERMARK_TEMPLATE_ID = "classic";
+
+// 系统支持的水印模板（前端渲染，后端校验 ID；模版列表由 GET /api/watermarks/templates 下发）。
+// 前 5 条是 REQ-124 的原有模版，id / 参数保持不变，已保存的旧配置照旧可用；
+// 新增的 5 套模版追加在「不添加水印」之前，版式各不相同。
 export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
   {
     id: "classic",
@@ -398,6 +416,7 @@ export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
     description: "白色卡纸边框 + 底边说明文字，像一张刚冲印出来的相片",
     layout: "matte",
     accent: "#F4E9D8",
+    ink: "#1F1C18",
   },
   {
     id: "film",
@@ -405,6 +424,7 @@ export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
     description: "底部黑色信息条，标注相机、镜头、ISO 与快门",
     layout: "camera",
     accent: "#E8C547",
+    ink: "#E8C547",
   },
   {
     id: "minimal",
@@ -412,6 +432,7 @@ export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
     description: "右下角直接叠一行署名，不加任何底衬",
     layout: "type",
     accent: "#FFFFFF",
+    ink: "#FFFFFF",
   },
   {
     id: "badge",
@@ -419,6 +440,47 @@ export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
     description: "左上角圆形徽章，把性别（男 / 女）与署名做成个人印记",
     layout: "gender-badge",
     accent: "#E4572E",
+    ink: "#FFFFFF",
+  },
+  {
+    id: "postcard",
+    name: "明信片邮戳",
+    description: "底部米色纸条配一枚圆形邮戳，把城市与日期写成寄给自己的明信片",
+    layout: "postcard",
+    accent: "#C86B4A",
+    ink: "#3F3128",
+  },
+  {
+    id: "ticket",
+    name: "车票票根",
+    description: "底部票据条 + 虚线撕口，像一张随身带走的登机牌票根",
+    layout: "ticket",
+    accent: "#2F6F5E",
+    ink: "#F2EFE6",
+  },
+  {
+    id: "frame",
+    name: "四角描边",
+    description: "只画四角 L 形细线与一行小字，画面干净得像取景框",
+    layout: "corner-frame",
+    accent: "#F5F1E8",
+    ink: "#FFFFFF",
+  },
+  {
+    id: "ribbon",
+    name: "斜角丝带",
+    description: "右上角斜拉一条丝带，把性别（男 / 女）与署名绣在带上",
+    layout: "ribbon",
+    accent: "#7C5CBF",
+    ink: "#FFFFFF",
+  },
+  {
+    id: "hud",
+    name: "取景器 HUD",
+    description: "四角取景刻度 + 等宽字体参数，像相机取景器里的信息层",
+    layout: "hud",
+    accent: "#4DE1C1",
+    ink: "#4DE1C1",
   },
   {
     id: "none",
@@ -426,12 +488,17 @@ export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
     description: "保持照片原始构图",
     layout: "none",
     accent: "#78716C",
+    ink: "#78716C",
   },
 ];
 
-/** 只读查询：未知 id（历史数据 / 脏值）回退到第一套模版，渲染层不会拿到 undefined */
+/** 只读查询：未知 id（历史数据 / 脏值 / 已下线模版）回退到默认模版，渲染层不会拿到 undefined */
 export function findWatermarkTemplate(id: string | null | undefined): WatermarkTemplate {
-  return WATERMARK_TEMPLATES.find((template) => template.id === id) ?? WATERMARK_TEMPLATES[0];
+  return (
+    WATERMARK_TEMPLATES.find((template) => template.id === id) ??
+    WATERMARK_TEMPLATES.find((template) => template.id === DEFAULT_WATERMARK_TEMPLATE_ID) ??
+    WATERMARK_TEMPLATES[0]
+  );
 }
 
 /** 模版 ID 白名单校验，与后端 validWatermark 用同一份 id 列表 */

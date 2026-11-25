@@ -33,8 +33,9 @@ Monorepo 结构，前端 React，后端 Go，数据落在 PostgreSQL + Redis，�
 - 点赞、收藏、评论、关注、个人主页、搜索、城市与景点聚合
 
 ### 个人空间与水印
-- 4 套可选照片水印模版（风格差异明显）：经典白边 / 相机参数风 / 极简文字叠印 / 性别徽章风，另有「不添加水印」
-- 模版定义（id / 名称 / 说明 / 版式 `layout` / 主色）由 `packages/shared` 的 `WATERMARK_TEMPLATES` 统一维护，后端 `GET /api/watermarks/templates` 下发同一份列表
+- 9 套可选照片水印模版（风格差异明显）：经典白边 / 相机参数风 / 极简文字叠印 / 性别徽章风 / 明信片邮戳 / 车票票根 / 四角描边 / 斜角丝带 / 取景器 HUD，另有「不添加水印」
+- 模版定义（id / 名称 / 说明 / 版式 `layout` / 主色 `accent` / 文字色 `ink`）由 `packages/shared` 的 `WATERMARK_TEMPLATES` 统一维护，后端 `GET /api/watermarks/templates` 下发同一份列表
+- 模版 id 只增不删：旧配置（`classic` / `film` / `minimal` / `badge` / `none`）保持兼容，配置里的未知 id 读取时回退到默认模版 `classic`
 - 水印署名展示用户性别：`@username · 男` / `@username · 女`（`genderLabel()` 映射），性别徽章风把「男 / 女」直接做成圆形徽章；未设置性别时省略性别
 - 设置页实时预览并切换模版，切换与开关立即调用 `PUT /api/watermarks/config` 持久化
 - 水印只影响展示层，服务端始终保留未加水印的原图与 EXIF
@@ -216,7 +217,7 @@ pnpm db:backup                     # 生成 backups/trailog-<时间>.sql.gz
 | POST | `/posts/:id/like` · `/save` | 点赞 / 收藏（幂等切换） | ✓ |
 | GET/POST | `/posts/:id/comments` | 评论列表 / 发表 | 发表需登录 |
 | POST | `/uploads` | 上传图片或视频，返回 URL 与 EXIF | ✓ |
-| GET | `/watermarks/templates` | 水印模版列表（id / 名称 / 说明 / layout / accent） | |
+| GET | `/watermarks/templates` | 水印模版列表（id / 名称 / 说明 / layout / accent / ink） | |
 | GET/PUT | `/watermarks/config` | 当前用户的水印配置（模版、开关、gender）读取 / 保存 | ✓ |
 | POST | `/ai/guide` | 生成攻略 | ✓ |
 | GET/POST | `/guides` · `/guides/:id` | 攻略列表 / 保存 / 详情 | 保存需登录 |
@@ -246,7 +247,7 @@ pnpm db:backup                     # 生成 backups/trailog-<时间>.sql.gz
 上传时前端用 Canvas 把所选滤镜烘焙进展示图，同时把**原始文件**作为 `original` 一并上传。服务端分别存储两份：成片走展示，原图只用于 EXIF 解析并保留。因此「滤镜可见」与「元数据完整」不互斥。解析失败不会阻断上传，只是 `exif` 为空。
 
 ### 水印
-水印在渲染层根据 `user.watermarkTemplate` 实时叠加，不改动媒体文件。模版的版式由共享包 `WATERMARK_TEMPLATES[].layout` 决定，前端 `<Watermark>` 按它渲染四套差异明显的排版：
+水印在渲染层根据 `user.watermarkTemplate` 实时叠加，不改动媒体文件。模版的版式由共享包 `WATERMARK_TEMPLATES[].layout` 决定，前端 `<Watermark>` 按它渲染九套差异明显的排版：
 
 | layout | 模版 | 观感 |
 | --- | --- | --- |
@@ -254,8 +255,14 @@ pnpm db:backup                     # 生成 backups/trailog-<时间>.sql.gz
 | `camera` | 相机参数风 | 底部黑色信息条，左边相机与 ISO / 光圈 / 快门，右边带性别署名 |
 | `type` | 极简文字叠印 | 右下角直接叠两行白字，无底衬 |
 | `gender-badge` | 性别徽章风 | 左上角圆形徽章直接展示性别（男 / 女） |
+| `postcard` | 明信片邮戳 | 底部米色纸条 + 虚线撕口，圆形邮戳里写性别，像真的寄出去的明信片 |
+| `ticket` | 车票票根 | 底部深色票据条 + 虚线撕口，烫印色 BOARDING 小字与地名 |
+| `corner-frame` | 四角描边 | 只画四角 L 形细线与一行署名，构图不被遮挡 |
+| `ribbon` | 斜角丝带 | 右上角斜拉一条彩色丝带，把性别与署名绣在带上 |
+| `hud` | 取景器 HUD | 四角取景刻度 + 等宽字体参数条，像相机取景器信息层 |
+| `none` | 不添加水印 | 保持照片原始构图 |
 
-设置页提供各模版的真实照片预览，切换模版或开关水印会立即 `PUT /api/watermarks/config` 落库，对外展示同步生效；关闭开关后不再叠加。署名会带上作者性别：`@username · 男` / `@username · 女`（`genderLabel()` 映射），性别未设置（空串）时只显示 `@username`，不渲染占位。
+设置页提供各模版的真实照片预览，切换模版或开关水印会立即 `PUT /api/watermarks/config` 落库，对外展示同步生效；关闭开关后不再叠加。署名会带上作者性别：`@username · 男` / `@username · 女`（`genderLabel()` 映射），性别未设置（空串）时只显示 `@username`，不渲染占位。模版 id 只增不删，新增模版不影响已保存的旧配置；读到列表外的未知 id 时前端 `findWatermarkTemplate()` 与后端 `normalizeWatermark()` 都回退到 `classic`。
 
 ### 缓存与限流
 攻略按请求参数哈希缓存 30 分钟；AI 生成按用户每小时限流。Redis 不可用时缓存与限流自动降级，不影响主流程。
