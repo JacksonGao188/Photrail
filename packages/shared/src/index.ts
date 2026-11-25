@@ -366,7 +366,7 @@ export interface RegionCountry {
 }
 
 /**
- * 水印的设计系别：照片水印模块（REQ-124）的 10 套模版按设计语言分成 5 + 5 两组，
+ * 水印的设计系别：照片水印模块（REQ-124）的模版按设计语言分成徕卡系与哈苏系两组，
  * 设置页也按它分组预览，一套模版只属于一个系别，不允许混排。
  * - leica（徕卡系）：细体无衬线 / 衬线混排、极紧字距、左下角或右下角留白区，
  *   两行结构（机型 + 光圈 / 快门 / ISO），可选一枚克制的红点；
@@ -379,7 +379,7 @@ export type WatermarkFamily = "leica" | "hasselblad" | "none";
 /**
  * 水印模版的版式：前端 <Watermark> 按它选择一套排版，后端的模版列表接口下发同一个值。
  * 版式与系别一一对应（leica-* 只出现在徕卡系，hasselblad-* 只出现在哈苏系），
- * 10 套版式互不重复，逐套切换时视觉差异一眼可辨。
+ * 各套版式互不重复，逐套切换时视觉差异一眼可辨。
  */
 export type WatermarkLayout =
   // ── 徕卡系：留白区 + 机型 / 参数两行 + 极紧字距 ──
@@ -393,6 +393,16 @@ export type WatermarkLayout =
   | "leica-side"
   /** 徕卡 · 夹签：左下角，机型与参数左右分列，被上下两条发丝线夹住 */
   | "leica-bracket"
+  /** 徕卡 · 画框：四边内嵌一条发丝细框，机型与参数落在框内左下角 */
+  | "leica-frame"
+  /** 徕卡 · 对角：机型与一枚红点在左上角，参数与版权在右下角，沿对角线呼应 */
+  | "leica-diagonal"
+  /** 徕卡 · 等宽：左下角两行等宽字，参数收在方括号里，版权行首一道横线 */
+  | "leica-mono"
+  /** 徕卡 · 底栏：底部通栏一条发丝线，线上机型左、参数右，版权在线下右对齐 */
+  | "leica-footer"
+  /** 徕卡 · 角标：右上角，机型与参数上下两行，右侧一根发丝竖线收边 */
+  | "leica-mark"
   // ── 哈苏系：居中 / 右下 + 细分隔线 + 大写宽字距 + 斜杠分隔参数 ──
   /** 哈苏 · 中轴：底部居中，机型 / 细分隔线 / 斜杠参数 / 版权 */
   | "hasselblad-center"
@@ -404,6 +414,16 @@ export type WatermarkLayout =
   | "hasselblad-inline"
   /** 哈苏 · 分栏：右下角，机型与参数用一条竖向细线分成两栏 */
   | "hasselblad-pair"
+  /** 哈苏 · 双行：底部居中，机型 / 参数 / 一条横贯细线 / 版权，线在参数之后 */
+  | "hasselblad-duo"
+  /** 哈苏 · 索引：右下角右对齐，每行行首一枚小中点，逐行缩窄 */
+  | "hasselblad-index"
+  /** 哈苏 · 细框：右下角一圈发丝细框，机型与斜杠参数收在框内 */
+  | "hasselblad-box"
+  /** 哈苏 · 图注：底部居中，无分隔线，参数与版权斜杠连成一行、字号收小 */
+  | "hasselblad-caption"
+  /** 哈苏 · 名录：左上角左对齐，机型在上，参数与版权逐行以短横线起头 */
+  | "hasselblad-ledger"
   /** 不添加水印 */
   | "none";
 
@@ -427,12 +447,13 @@ export interface WatermarkTemplate {
 export const DEFAULT_WATERMARK_TEMPLATE_ID = "classic";
 
 // 系统支持的水印模板（前端渲染，后端校验 ID；模版列表由 GET /api/watermarks/templates 下发）。
-// 10 套设计模版按徕卡系 5 套 + 哈苏系 5 套重新设计视觉，id 一条都没改：
+// 设计模版按徕卡系 / 哈苏系两组各自延展，id 只增不删，旧 id 一条都没改：
 // classic / film / minimal / badge 是 REQ-124 的原有 id，postcard / ticket / frame / ribbon / hud
-// 是后续追加的 id，square 是本次为凑满哈苏系 5 套新增的 id（id 只增不删）。
+// 是后续追加的 id；徕卡系又追加 silhouette / diagonal / mono / footer / mark，
+// 哈苏系又追加 square / axis / column / plinth / caption / ledger；id 只增不删。
 // 已保存的配置照旧可用，只是渲染出的版式换成了新设计；none 仍是「不添加水印」开关项。
 export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
-  // ── 徕卡系 5 套：细体无衬线 / 衬线混排、极紧字距、左下或右下留白区 ──
+  // ── 徕卡系：细体无衬线 / 衬线混排、极紧字距、左下或右下留白区 ──
   {
     id: "classic",
     name: "徕卡 · 银盐落款",
@@ -483,7 +504,57 @@ export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
     inkOnLight: "#33291E",
     accent: "#B4A88F",
   },
-  // ── 哈苏系 5 套：居中或右下极简、细分隔线、大写宽字距、斜杠分隔参数、低对比 ──
+  {
+    id: "silhouette",
+    name: "徕卡 · 发丝画框",
+    description: "四边内嵌一条发丝细框，机型与参数落在框内左下角，画面自带取景感",
+    family: "leica",
+    layout: "leica-frame",
+    ink: "#F5F2EC",
+    inkOnLight: "#1F1D1A",
+    accent: "#E0DCD2",
+  },
+  {
+    id: "diagonal",
+    name: "徕卡 · 对角双签",
+    description: "机型与一枚红点在左上角，参数与版权在右下角，沿对角线呼应",
+    family: "leica",
+    layout: "leica-diagonal",
+    ink: "#F8F4EA",
+    inkOnLight: "#1D1A16",
+    accent: "#D62B22",
+  },
+  {
+    id: "mono",
+    name: "徕卡 · 等宽铭牌",
+    description: "左下角两行等宽字：机型大写，参数收在方括号里，版权行首一道短横线",
+    family: "leica",
+    layout: "leica-mono",
+    ink: "#EFEDE8",
+    inkOnLight: "#191817",
+    accent: "#8E8B85",
+  },
+  {
+    id: "footer",
+    name: "徕卡 · 底栏双分",
+    description: "底部通栏一条发丝线：线上机型左对齐、参数右对齐，版权在线下右侧",
+    family: "leica",
+    layout: "leica-footer",
+    ink: "#F3EFE6",
+    inkOnLight: "#221F1A",
+    accent: "#C8BFA8",
+  },
+  {
+    id: "mark",
+    name: "徕卡 · 右上角标",
+    description: "右上角两行：机型与参数右对齐，一根发丝竖线在右侧收边，版权省略",
+    family: "leica",
+    layout: "leica-mark",
+    ink: "#FBF8F2",
+    inkOnLight: "#171513",
+    accent: "#D4423A",
+  },
+  // ── 哈苏系：居中或右下极简、细分隔线、大写宽字距、斜杠分隔参数、低对比 ──
   {
     id: "ticket",
     name: "哈苏 · 中轴铭文",
@@ -533,6 +604,56 @@ export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
     ink: "#E7E4DE",
     inkOnLight: "#242424",
     accent: "#A8A192",
+  },
+  {
+    id: "axis",
+    name: "哈苏 · 线上双行",
+    description: "底部居中：机型、斜杠参数、一条横贯细线、版权，细线落在参数之后",
+    family: "hasselblad",
+    layout: "hasselblad-duo",
+    ink: "#ECEAE4",
+    inkOnLight: "#1C1C1C",
+    accent: "#C2BCAE",
+  },
+  {
+    id: "column",
+    name: "哈苏 · 索引条目",
+    description: "右下角右对齐：机型 / 参数 / 版权逐行列出，每行行首一枚小中点",
+    family: "hasselblad",
+    layout: "hasselblad-index",
+    ink: "#E3E0D9",
+    inkOnLight: "#292929",
+    accent: "#ADA79A",
+  },
+  {
+    id: "plinth",
+    name: "哈苏 · 细框铭牌",
+    description: "右下角一圈发丝细框：框内机型与斜杠参数上下两行，宽字距低对比",
+    family: "hasselblad",
+    layout: "hasselblad-box",
+    ink: "#E6E3DC",
+    inkOnLight: "#1B1B1B",
+    accent: "#BCB5A6",
+  },
+  {
+    id: "caption",
+    name: "哈苏 · 居中图注",
+    description: "底部居中两行：机型在上，参数与版权用斜杠连成一行、字号收小，不加分隔线",
+    family: "hasselblad",
+    layout: "hasselblad-caption",
+    ink: "#EEECE7",
+    inkOnLight: "#232323",
+    accent: "#D2CCBF",
+  },
+  {
+    id: "ledger",
+    name: "哈苏 · 左上名录",
+    description: "左上角左对齐：机型在上，参数与版权逐行以一道短横线起头，逐行缩窄",
+    family: "hasselblad",
+    layout: "hasselblad-ledger",
+    ink: "#E1DED7",
+    inkOnLight: "#262626",
+    accent: "#A49D8E",
   },
   {
     id: "none",

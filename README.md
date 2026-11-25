@@ -33,7 +33,7 @@ Monorepo 结构，前端 React，后端 Go，数据落在 PostgreSQL + Redis，�
 - 点赞、收藏、评论、关注、个人主页、搜索、城市与景点聚合
 
 ### 个人空间与水印
-- 10 套可选照片水印模版，按设计语言分成徕卡系 5 套（银盐落款 / 机背刻线 / 素白双行 / 竖排侧签 / 双线夹签）与哈苏系 5 套（中轴铭文 / 右下极简 / 竖线铭条 / 单行斜杠 / 分栏铭牌），另有「不添加水印」
+- 20 套可选照片水印模版，按设计语言分成徕卡系 10 套（银盐落款 / 机背刻线 / 素白双行 / 竖排侧签 / 双线夹签 / 发丝画框 / 对角双签 / 等宽铭牌 / 底栏双分 / 右上角标）与哈苏系 10 套（中轴铭文 / 右下极简 / 竖线铭条 / 单行斜杠 / 分栏铭牌 / 线上双行 / 索引条目 / 细框铭牌 / 居中图注 / 左上名录），另有「不添加水印」
 - 模版定义（id / 名称 / 说明 / 系别 `family` / 版式 `layout` / 深色底字色 `ink` / 浅色底字色 `inkOnLight` / 强调色 `accent`）由 `packages/shared` 的 `WATERMARK_TEMPLATES` 统一维护，后端 `GET /api/watermarks/templates` 下发同一份列表
 - 模版 id 只增不删：旧配置（`classic` / `film` / `minimal` / `badge` / `postcard` / `ticket` / `frame` / `ribbon` / `hud` / `none`）全部保持兼容（仅重做视觉，id 不变），配置里的未知 id 读取时回退到默认模版 `classic`
 - 水印署名展示用户性别：`@username · 男` / `@username · 女`（`genderLabel()` 映射）；未设置性别时省略性别而不渲染占位
@@ -247,11 +247,11 @@ pnpm db:backup                     # 生成 backups/trailog-<时间>.sql.gz
 上传时前端用 Canvas 把所选滤镜烘焙进展示图，同时把**原始文件**作为 `original` 一并上传。服务端分别存储两份：成片走展示，原图只用于 EXIF 解析并保留。因此「滤镜可见」与「元数据完整」不互斥。解析失败不会阻断上传，只是 `exif` 为空。
 
 ### 水印
-水印在渲染层根据 `user.watermarkTemplate` 实时叠加，不改动媒体文件。模版的版式由共享包 `WATERMARK_TEMPLATES[].layout` 决定，前端 `<Watermark>` 按它渲染十套差异明显的排版。
-10 套模版按设计语言分成两组（`family` 字段），设置页也按这两组分组预览：
+水印在渲染层根据 `user.watermarkTemplate` 实时叠加，不改动媒体文件。模版的版式由共享包 `WATERMARK_TEMPLATES[].layout` 决定，前端 `<Watermark>` 按它渲染二十套差异明显的排版。
+20 套模版按设计语言分成两组（`family` 字段），设置页也按这两组分组预览：
 
-- **徕卡系（`family=leica`，5 套）**：细体无衬线 / 衬线混排、极紧字距（`0.02em` 起）、左下角或右下角留白区，两行结构「机型 + 光圈 / 快门 / ISO」，可选一枚克制的小红点做标识（全套只出现一次）；
-- **哈苏系（`family=hasselblad`，5 套）**：居中或右下的极简排版、细分隔线（1px 发丝线）、大写字母宽字距（`0.2em` 以上）、参数用斜杠分隔，整体低对比（白 80% / 黑 60%）。
+- **徕卡系（`family=leica`，10 套）**：细体无衬线 / 衬线混排、极紧字距（`0.02em` 起）、左下角或右下角留白区，两行结构「机型 + 光圈 / 快门 / ISO」，可选一枚克制的小红点做标识（每套只出现一次）；
+- **哈苏系（`family=hasselblad`，10 套）**：居中或右下的极简排版、细分隔线（1px 发丝线）、大写字母宽字距（`0.2em` 以上）、参数用斜杠分隔，整体低对比（白 80% / 黑 60%）。
 
 两系都不含厚重阴影与描边，只靠留白、透明度与发丝线；三级字号层级统一为「机型 > 参数 > 版权」；每套模版都有独立配色，且 `ink`（深色底）/ `inkOnLight`（浅色底）成对下发，设置页可在「深色底 / 浅色底」之间切换预览。
 
@@ -262,14 +262,24 @@ pnpm db:backup                     # 生成 backups/trailog-<时间>.sql.gz
 | `leica-plain` | 徕卡 · 素白双行（`minimal`） | leica | 左下角两行白字，无红点无线条，字距压到最紧 |
 | `leica-side` | 徕卡 · 竖排侧签（`badge`） | leica | 左侧竖排三列（机型 / 参数 / 版权），底部一枚小红点 |
 | `leica-bracket` | 徕卡 · 双线夹签（`postcard`） | leica | 左下角：机型与参数左右分列，被上下两条发丝线夹住 |
+| `leica-frame` | 徕卡 · 发丝画框（`silhouette`） | leica | 四边内嵌一条发丝细框，机型与参数落在框内左下角 |
+| `leica-diagonal` | 徕卡 · 对角双签（`diagonal`） | leica | 机型与红点在左上角，参数与版权在右下角，沿对角线呼应 |
+| `leica-mono` | 徕卡 · 等宽铭牌（`mono`） | leica | 左下角两行等宽字，参数收在方括号里，版权行首一道短横线 |
+| `leica-footer` | 徕卡 · 底栏双分（`footer`） | leica | 底部通栏一条发丝线：线上机型左、参数右，版权在线下右侧 |
+| `leica-mark` | 徕卡 · 右上角标（`mark`） | leica | 右上角两行右对齐，右侧一根发丝竖线收边，省略版权 |
 | `hasselblad-center` | 哈苏 · 中轴铭文（`ticket`） | hasselblad | 底部居中：大写机型、细分隔线、斜杠参数与版权 |
 | `hasselblad-corner` | 哈苏 · 右下极简（`frame`） | hasselblad | 右下角右对齐三行，不加任何分隔线 |
 | `hasselblad-rail` | 哈苏 · 竖线铭条（`ribbon`） | hasselblad | 左下角：文字左侧一条竖向细分隔线 |
 | `hasselblad-inline` | 哈苏 · 单行斜杠（`hud`） | hasselblad | 底部居中单行：机型与参数全部用斜杠串起 |
 | `hasselblad-pair` | 哈苏 · 分栏铭牌（`square`） | hasselblad | 右下角：机型与参数用竖向细线分成两栏 |
+| `hasselblad-duo` | 哈苏 · 线上双行（`axis`） | hasselblad | 底部居中：机型、斜杠参数、一条横贯细线、版权 |
+| `hasselblad-index` | 哈苏 · 索引条目（`column`） | hasselblad | 右下角右对齐三行，每行行首一枚小中点 |
+| `hasselblad-box` | 哈苏 · 细框铭牌（`plinth`） | hasselblad | 右下角一圈发丝细框，框内机型与斜杠参数两行 |
+| `hasselblad-caption` | 哈苏 · 居中图注（`caption`） | hasselblad | 底部居中两行：机型在上，参数与版权斜杠连成一行 |
+| `hasselblad-ledger` | 哈苏 · 左上名录（`ledger`） | hasselblad | 左上角左对齐，参数与版权逐行以短横线起头 |
 | `none` | 不添加水印（`none`） | none | 保持照片原始构图 |
 
-可读性：不再用晕影或描边拓轮廓，而是按照片明暗取色 —— 深色照片用模版的 `ink`（浅色文字），浅色照片用 `inkOnLight`（深色文字），同一套模版在两种照片上都可用；渲染层再用透明度分出机型 / 参数 / 版权三级（徕卡系略高、哈苏系压到白 80% / 黑 60%）。模版 id 只增不删：`classic` / `film` / `minimal` / `badge` / `none` 与 `postcard` / `ticket` / `frame` / `ribbon` / `hud` 沿用旧值，`square` 是本次为凑满哈苏系 5 套新增的 id，视觉重做但配置结构不变。
+可读性：不再用晕影或描边拓轮廓，而是按照片明暗取色 —— 深色照片用模版的 `ink`（浅色文字），浅色照片用 `inkOnLight`（深色文字），同一套模版在两种照片上都可用；渲染层再用透明度分出机型 / 参数 / 版权三级（徕卡系略高、哈苏系压到白 80% / 黑 60%）。模版 id 只增不删：`classic` / `film` / `minimal` / `badge` / `none` 与 `postcard` / `ticket` / `frame` / `ribbon` / `hud` 及后来追加的 `square` / `silhouette` / `diagonal` / `mono` / `footer` / `mark` / `axis` / `column` / `plinth` / `caption` / `ledger` 全部沿用旧值，视觉重做但配置结构不变。
 
 设置页提供各模版的真实照片预览，切换模版或开关水印会立即 `PUT /api/watermarks/config` 落库，对外展示同步生效；关闭开关后不再叠加。署名会带上作者性别：`@username · 男` / `@username · 女`（`genderLabel()` 映射），性别未设置（空串）时只显示 `@username`，不渲染占位。模版 id 只增不删，重做视觉不影响已保存的旧配置；读到列表外的未知 id 时前端 `findWatermarkTemplate()` 与后端 `normalizeWatermark()` 都回退到 `classic`（现为徕卡 · 银盐落款）。
 
