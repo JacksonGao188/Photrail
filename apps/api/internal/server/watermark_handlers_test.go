@@ -12,8 +12,8 @@ import (
 	"trailog/internal/model"
 )
 
-// 模版列表接口下发 10 套模版（9 套可选 + 「不添加水印」），
-// 每套可选模版的版式（layout）互不相同，前端才能渲染出风格差异明显的预览。
+// 模版列表接口下发 11 条：「不添加水印」+ 10 套设计模版（排卡系 5 套 + 哈苏系 5 套），
+// 每套设计模版的版式（layout）互不相同，前端才能渲染出风格差异明显的预览。
 func TestListWatermarkTemplatesHasTenTemplates(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
@@ -29,23 +29,25 @@ func TestListWatermarkTemplatesHasTenTemplates(t *testing.T) {
 			ID          string `json:"id"`
 			Name        string `json:"name"`
 			Description string `json:"description"`
+			Family      string `json:"family"`
 			Layout      string `json:"layout"`
 			Accent      string `json:"accent"`
 			Ink         string `json:"ink"`
+			InkOnLight  string `json:"inkOnLight"`
 		} `json:"templates"`
 	}
 	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("响应不是合法 JSON：%v（body=%s）", err, w.Body.String())
 	}
-	if len(resp.Templates) != 10 {
-		t.Fatalf("模版数 = %d, want 10", len(resp.Templates))
+	if len(resp.Templates) != 11 {
+		t.Fatalf("模版数 = %d, want 11（10 套设计模版 + 不添加水印）", len(resp.Templates))
 	}
 
 	selectable := 0
 	layouts := map[string]bool{}
 	ids := map[string]bool{}
 	for _, tpl := range resp.Templates {
-		if tpl.ID == "" || tpl.Name == "" || tpl.Description == "" || tpl.Layout == "" || tpl.Accent == "" || tpl.Ink == "" {
+		if tpl.ID == "" || tpl.Name == "" || tpl.Description == "" || tpl.Layout == "" || tpl.Accent == "" || tpl.Ink == "" || tpl.Family == "" || tpl.InkOnLight == "" {
 			t.Fatalf("模版字段不完整：%+v", tpl)
 		}
 		if ids[tpl.ID] {
@@ -64,18 +66,18 @@ func TestListWatermarkTemplatesHasTenTemplates(t *testing.T) {
 		}
 		layouts[tpl.Layout] = true
 	}
-	if selectable != 9 {
-		t.Fatalf("可选水印模版 = %d 套, want 9", selectable)
+	if selectable != 10 {
+		t.Fatalf("可选水印模版 = %d 套, want 10", selectable)
 	}
 }
 
-// 原有 5 个模版 id 必须仍然有效（不破坏已保存配置），新增 5 个模版 id 也要在名单里。
+// 原有 5 个模版 id 必须仍然有效（不破坏已保存配置），新增模版 id 也要在名单里。
 func TestWatermarkTemplateIDsStayCompatible(t *testing.T) {
-	if len(watermarkTemplates) != 10 {
-		t.Fatalf("模版数量 = %d, want 10（9 套可选 + 不添加水印）", len(watermarkTemplates))
+	if len(watermarkTemplates) != 11 {
+		t.Fatalf("模版数量 = %d, want 11（10 套设计模版 + 不添加水印）", len(watermarkTemplates))
 	}
 	legacy := []string{"classic", "film", "minimal", "badge", "none"}
-	added := []string{"postcard", "ticket", "frame", "ribbon", "hud"}
+	added := []string{"postcard", "ticket", "frame", "ribbon", "hud", "square"}
 	for _, id := range append(append([]string{}, legacy...), added...) {
 		if !validWatermark(id) {
 			t.Fatalf("模版 id %q 未通过 validWatermark，已保存的配置会失效", id)
@@ -86,12 +88,50 @@ func TestWatermarkTemplateIDsStayCompatible(t *testing.T) {
 	}
 }
 
+// 10 套模版必须明确分成徕卡系 5 套 + 哈苏系 5 套（+ 不添加水印），
+// 且每套都有独立配色（ink / inkOnLight 成对，深色底与浅色底都可用）。
+func TestWatermarkTemplatesGroupedByFamily(t *testing.T) {
+	counts := map[string]int{}
+	inks := map[string]bool{}
+	for _, tpl := range watermarkTemplates {
+		switch tpl.Family {
+		case "leica", "hasselblad":
+			counts[tpl.Family]++
+		case "none":
+			if tpl.ID != "none" {
+				t.Fatalf("模版 %s 的 family = none，只有关闭项才能这样标", tpl.ID)
+			}
+			continue
+		default:
+			t.Fatalf("模版 %s 的 family = %q，只能是 leica / hasselblad / none", tpl.ID, tpl.Family)
+		}
+		if !strings.HasPrefix(tpl.Layout, tpl.Family+"-") {
+			t.Fatalf("模版 %s 的版式 %q 与系别 %q 不匹配", tpl.ID, tpl.Layout, tpl.Family)
+		}
+		if tpl.Ink == tpl.InkOnLight {
+			t.Fatalf("模版 %s 的深底 / 浅底字色相同（%s），浅色照片上会看不见", tpl.ID, tpl.Ink)
+		}
+		if inks[tpl.Ink] {
+			t.Fatalf("模版 %s 与他人共用主字色 %s，每套应有独立配色", tpl.ID, tpl.Ink)
+		}
+		inks[tpl.Ink] = true
+	}
+	if counts["leica"] != 5 {
+		t.Fatalf("徕卡系模版 = %d 套, want 5", counts["leica"])
+	}
+	if counts["hasselblad"] != 5 {
+		t.Fatalf("哈苏系模版 = %d 套, want 5", counts["hasselblad"])
+	}
+}
+
 // 旧版装饰性版式（粗白边 / 色块徽章 / 斜角丝带 / 邮戳 / 票根 / 取景刻度）必须彻底下线：
 // 10 套模版全部换成徕卡 / 哈苏风格后，下发列表里不能再出现这些 layout。
 func TestWatermarkLayoutsAreRedesigned(t *testing.T) {
 	legacy := map[string]bool{
 		"matte": true, "camera": true, "type": true, "gender-badge": true,
 		"postcard": true, "ticket": true, "corner-frame": true, "ribbon": true, "hud": true,
+		"waistline": true, "stacked": true, "single": true, "vertical": true,
+		"cinema": true, "triplet": true, "hairline": true, "plate": true, "engraved": true,
 	}
 	for _, tpl := range watermarkTemplates {
 		if legacy[tpl.Layout] {
