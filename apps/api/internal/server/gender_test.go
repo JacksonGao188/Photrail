@@ -103,6 +103,25 @@ func TestPublicUserKeepsGender(t *testing.T) {
 	}
 }
 
+// 转发到私信的照片快照（聊天卡片）也要带 author.gender，
+// 前端 ChatPostCard → Watermark 才能按 男/女 渲染水印署名。
+func TestSnapshotFromPostKeepsAuthorGender(t *testing.T) {
+	for _, gender := range []string{"male", "female", ""} {
+		p := &model.Post{
+			ID:   "p1",
+			Type: "photo",
+			User: &model.User{ID: "u1", Username: "tester", DisplayName: "Tester", Gender: gender},
+		}
+		snapshot := snapshotFromPost(p)
+		if snapshot == nil || snapshot.Author == nil {
+			t.Fatalf("gender=%q: snapshot.author 不能为空", gender)
+		}
+		if snapshot.Author.Gender != gender {
+			t.Fatalf("gender=%q: snapshot.author.gender = %q, want %q", gender, snapshot.Author.Gender, gender)
+		}
+	}
+}
+
 // 注册接口同样只接受 male / female / 空串。
 func TestRegisterRejectsInvalidGender(t *testing.T) {
 	s := &Server{}
