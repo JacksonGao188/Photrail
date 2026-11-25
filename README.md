@@ -229,9 +229,9 @@ pnpm db:backup                     # 生成 backups/trailog-<时间>.sql.gz
 
 - **取值**：`male`（男）/ `female`（女）/ `""`（未设置）。数据库 `users.gender text NOT NULL DEFAULT ''`，并由 `migrations/016_user_gender.sql` 的 `users_gender_check` 约束兜底（只允许这三个值）。接口与库中始终只存机器值，中文文案只出现在展示层。
 - **接收**：`POST /auth/register`（可选）、`PATCH /users/me`（可选，传 `""` 表示清除）。
-- **返回**：`GET /auth/me`、`GET /users/:username`、`PATCH /users/me`、`GET /users/:username/followers|following`、`GET /users/:username/footprints`、`GET /messages/users`（找人聊天），以及动态 / 评论 / 攻略 / 会话成员里的 `user` 摘要，都带 `gender` 字段。
+- **返回**：`GET /auth/me`、`GET /users/:username`、`PATCH /users/me`、`GET /users/:username/followers|following`、`GET /users/:username/footprints`、`GET /messages/users`（找人聊天），以及动态 / 评论 / 攻略 / 会话成员里的 `user` 摘要，都带 `gender` 字段；私信里的动态卡片快照（`PostSnapshot.author`）同样带 `gender`，供聊天卡片的水印展示性别。
 - **校验**：只接受 `male` / `female` / `""`。其它取值（含 `MALE`、` male`、`female `、`男`）一律返回 400，错误体为 `{"error":{"code":"invalid_gender","message":"性别只能选择男或女"}}`，服务端不做大小写或空格纠正，避免脏值写库。
-- **展示映射**：`packages/shared` 的 `genderLabel()`（`male → 男`、`female → 女`、空串 → 无）是唯一映射来源，前端个人主页、名片、设置页均据此渲染。
+- **展示映射**：`packages/shared` 的 `genderLabel()`（`male → 男`、`female → 女`、空串 → 无）是唯一映射来源，前端个人主页、名片、设置页、照片水印均据此渲染。
 - **兼容性**：非破坏性变更。`gender` 是新增的可选字段，旧前端不传该字段时资料更新不会改动既有值；空串继续表示「未设置」，因此设置页「不填写」选项仍可正常清空。仅当将来要求「空值也必须 400」时，才需同步修改前端并作为破坏性变更发布。
 
 ---
@@ -242,7 +242,7 @@ pnpm db:backup                     # 生成 backups/trailog-<时间>.sql.gz
 上传时前端用 Canvas 把所选滤镜烘焙进展示图，同时把**原始文件**作为 `original` 一并上传。服务端分别存储两份：成片走展示，原图只用于 EXIF 解析并保留。因此「滤镜可见」与「元数据完整」不互斥。解析失败不会阻断上传，只是 `exif` 为空。
 
 ### 水印
-水印在渲染层根据 `user.watermarkTemplate` 实时叠加，不改动媒体文件。设置页提供 5 种模版的真实照片预览；关闭开关后对外展示不再叠加。
+水印在渲染层根据 `user.watermarkTemplate` 实时叠加，不改动媒体文件。设置页提供 5 种模版的真实照片预览；关闭开关后对外展示不再叠加。署名会带上作者性别：`@username · 男` / `@username · 女`（`genderLabel()` 映射），性别未设置（空串）时只显示 `@username`，不渲染占位。
 
 ### 缓存与限流
 攻略按请求参数哈希缓存 30 分钟；AI 生成按用户每小时限流。Redis 不可用时缓存与限流自动降级，不影响主流程。

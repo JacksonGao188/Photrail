@@ -430,6 +430,7 @@ export function PostDetailPage() {
                       enabled={post.user.watermarkEnabled}
                       username={post.user.username}
                       displayName={post.user.displayName}
+                      gender={post.user.gender}
                       city={post.city}
                       date={formatDate(post.createdAt)}
                       exif={media.exif}

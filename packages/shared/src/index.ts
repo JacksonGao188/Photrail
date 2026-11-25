@@ -526,6 +526,8 @@ export interface ChatPostAuthor {
   username: string;
   displayName: string;
   avatarUrl: string;
+  /** 性别：male 男 / female 女 / 空串未设置；聊天卡片的水印据此展示性别 */
+  gender?: Gender;
   watermarkTemplate?: string;
   watermarkEnabled?: boolean;
 }
