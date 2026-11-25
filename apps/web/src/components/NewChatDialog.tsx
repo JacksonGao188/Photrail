@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Search, X } from "lucide-react";
-import type { Conversation } from "@trailog/shared";
+import { genderLabel, type Conversation } from "@trailog/shared";
 import { Avatar } from "@/components/Avatar";
 import { useToast } from "@/components/Toast";
 import * as api from "@/api";
@@ -124,6 +124,7 @@ export function NewChatDialog({ open, onClose, onSelect }: NewChatDialogProps) {
                       <span className="block truncate text-[11px] text-stone">
                         @{user.username}
                         {user.homeCity ? ` · ${user.homeCity}` : ""}
+                        {genderLabel(user.gender) ? ` · ${genderLabel(user.gender)}` : ""}
                       </span>
                     </span>
                     {busy === user.username && <Loader2 size={16} className="animate-spin text-ink-soft" />}

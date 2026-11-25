@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Search, X } from "lucide-react";
-import type { PublicUser } from "@trailog/shared";
+import { genderLabel, type PublicUser } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { useToast } from "@/components/Toast";
@@ -172,9 +172,15 @@ export function FollowListDialog({ open, mode, username, onClose }: FollowListDi
                       <Avatar name={user.displayName} src={user.avatarUrl} size="md" ring={false} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-semibold">{user.username}</span>
-                        <span className="block truncate text-[11px] text-stone">
+                        <span className="flex items-center gap-1 truncate text-[11px] text-stone">
                           {user.displayName}
-                          {user.homeCity ? ` · ${user.homeCity}` : ""}
+                          {/* 名片展示性别；未设置时不占位。 */}
+                          {genderLabel(user.gender) && (
+                            <span className="shrink-0 rounded-full border border-line px-1.5 py-px text-[10px] text-ink-soft">
+                              {genderLabel(user.gender)}
+                            </span>
+                          )}
+                          {user.homeCity ? <span className="truncate"> · {user.homeCity}</span> : null}
                         </span>
                       </span>
                     </Link>
