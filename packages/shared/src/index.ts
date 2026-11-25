@@ -368,26 +368,28 @@ export interface RegionCountry {
 /**
  * 水印模版的版式风格：前端 <Watermark> 按它选择一套排版，
  * 后端的模版列表接口下发同一个值，前后端因此不会各说各话。
+ * 全部版式沿用徕卡 / 哈苏的影像语言：极简留白、小字号细字重、大字符间距、单行短文案，
+ * 不使用粗白边、色块徽章和斜角丝带这类装饰。
  */
 export type WatermarkLayout =
-  /** 经典白边：白色卡纸边框 + 底边说明文字 */
-  | "matte"
-  /** 相机参数风：底部信息条，标注相机、镜头与拍摄参数 */
-  | "camera"
-  /** 极简文字叠印：画面角落直接叠字，无底衬 */
-  | "type"
-  /** 性别徽章风：圆形徽章展示性别（男 / 女）与署名 */
-  | "gender-badge"
-  /** 明信片邮戳：底部米色纸条 + 圆形邮戳，地名与日期像写信人落款 */
-  | "postcard"
-  /** 车票票根：底部票据条 + 虚线撕口，像登机牌票根 */
-  | "ticket"
-  /** 四角描边：只画四角 L 形细线 + 一行小字 */
-  | "corner-frame"
-  /** 斜角丝带：右上角斜拉的丝带，写着性别与署名 */
-  | "ribbon"
-  /** 取景器 HUD：四角刻度 + 等宽字体参数 */
-  | "hud"
+  /** 腰线：右下角单行细字，上下各一条发丝线 */
+  | "waistline"
+  /** 双行参数：机型号一行、光圈 / 快门 / ISO 一行，右对齐堆叠 */
+  | "stacked"
+  /** 极简单行：左下角一行署名，无框无底衬 */
+  | "single"
+  /** 竖排侧签：左侧竖排的一行细字，像书脊上的落款 */
+  | "vertical"
+  /** 电影字幕：底部居中的宽字距单行，压一层极淡暗色渐变 */
+  | "cinema"
+  /** 参数三联：品牌 / 参数 / 署名三段，用发丝竖线分隔成一行 */
+  | "triplet"
+  /** 细线画框：内缩一根发丝细线框 + 右下角一行小字 */
+  | "hairline"
+  /** 机身铭牌：左上角两行铭牌小字（品牌 / 署名） */
+  | "plate"
+  /** 机顶刻字：顶部居中的等宽刻字 + 一条细线 */
+  | "engraved"
   /** 不添加水印 */
   | "none";
 
@@ -397,7 +399,7 @@ export interface WatermarkTemplate {
   description: string;
   /** 版式风格，决定水印组件渲染哪一套排版 */
   layout: WatermarkLayout;
-  /** 强调色：边框、邮戳、丝带等装饰元素的主色 */
+  /** 强调色：发丝线等极少数装饰元素的主色（设置页的选择器色点也用它） */
   accent: string;
   /** 模版默认主文字 / 线条色，渲染层按它上色 */
   ink: string;
@@ -407,80 +409,81 @@ export interface WatermarkTemplate {
 export const DEFAULT_WATERMARK_TEMPLATE_ID = "classic";
 
 // 系统支持的水印模板（前端渲染，后端校验 ID；模版列表由 GET /api/watermarks/templates 下发）。
-// 前 5 条是 REQ-124 的原有模版，id / 参数保持不变，已保存的旧配置照旧可用；
-// 新增的 5 套模版追加在「不添加水印」之前，版式各不相同。
+// 10 条模版全部按徕卡 / 哈苏的影像语言重做过视觉，但 id 一条都没改：
+// classic / film / minimal / badge / none 是 REQ-124 的原有 id，postcard / ticket / frame / ribbon / hud
+// 是后续新增的 id，已保存的配置照旧可用，只是渲染出的版式换成了新设计。
 export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
   {
     id: "classic",
-    name: "经典白边",
-    description: "白色卡纸边框 + 底边说明文字，像一张刚冲印出来的相片",
-    layout: "matte",
-    accent: "#F4E9D8",
-    ink: "#1F1C18",
+    name: "徕卡腰线",
+    description: "单行细字夹在上下两条发丝线之间，像徕卡机背的刻字",
+    layout: "waistline",
+    accent: "#F5F2EC",
+    ink: "#FFFFFF",
   },
   {
     id: "film",
-    name: "相机参数风",
-    description: "底部黑色信息条，标注相机、镜头、ISO 与快门",
-    layout: "camera",
-    accent: "#E8C547",
-    ink: "#E8C547",
+    name: "哈苏双行",
+    description: "上下两行右对齐：相机与光圈 · 快门 · ISO 在上，署名在下",
+    layout: "stacked",
+    accent: "#E4DFD4",
+    ink: "#F7F5F1",
   },
   {
     id: "minimal",
-    name: "极简文字叠印",
-    description: "右下角直接叠一行署名，不加任何底衬",
-    layout: "type",
+    name: "极简单行",
+    description: "左下角一行署名，无框无底衬，留白最大",
+    layout: "single",
     accent: "#FFFFFF",
     ink: "#FFFFFF",
   },
   {
     id: "badge",
-    name: "性别徽章风",
-    description: "左上角圆形徽章，把性别（男 / 女）与署名做成个人印记",
-    layout: "gender-badge",
-    accent: "#E4572E",
+    name: "竖排侧签",
+    description: "左侧竖排的一行细字落款，像书脊上的签名",
+    layout: "vertical",
+    accent: "#D9D2C4",
     ink: "#FFFFFF",
   },
   {
     id: "postcard",
-    name: "明信片邮戳",
-    description: "底部米色纸条配一枚圆形邮戳，把城市与日期写成寄给自己的明信片",
-    layout: "postcard",
-    accent: "#C86B4A",
-    ink: "#3F3128",
+    name: "电影黑白",
+    description: "底部居中的宽字距单行字幕，压一层极淡暗色渐变",
+    layout: "cinema",
+    accent: "#CFCAC0",
+    ink: "#FFFFFF",
   },
   {
     id: "ticket",
-    name: "车票票根",
-    description: "底部票据条 + 虚线撕口，像一张随身带走的登机牌票根",
-    layout: "ticket",
-    accent: "#2F6F5E",
-    ink: "#F2EFE6",
+    name: "参数三联",
+    description: "品牌 / 参数 / 署名三段，用发丝竖线分隔成一行",
+    layout: "triplet",
+    accent: "#C6C0B3",
+    ink: "#FFFFFF",
   },
   {
     id: "frame",
-    name: "四角描边",
-    description: "只画四角 L 形细线与一行小字，画面干净得像取景框",
-    layout: "corner-frame",
-    accent: "#F5F1E8",
+    name: "细线画框",
+    description: "内缩一根发丝细线框，右下角只留一行小字",
+    layout: "hairline",
+    accent: "#FFFFFF",
     ink: "#FFFFFF",
   },
   {
     id: "ribbon",
-    name: "斜角丝带",
-    description: "右上角斜拉一条丝带，把性别（男 / 女）与署名绣在带上",
-    layout: "ribbon",
-    accent: "#7C5CBF",
+    name: "机身铭牌",
+    description: "左上角两行铭牌小字：品牌在上，署名与性别在下",
+    layout: "plate",
+    accent: "#EDE7DB",
     ink: "#FFFFFF",
   },
   {
     id: "hud",
-    name: "取景器 HUD",
-    description: "四角取景刻度 + 等宽字体参数，像相机取景器里的信息层",
-    layout: "hud",
-    accent: "#4DE1C1",
-    ink: "#4DE1C1",
+    name: "机顶刻字",
+    description: "顶部居中的等宽刻字与一条细线，像相机机顶的铭文",
+    layout: "engraved",
+    accent: "#B8B0A0",
+    ink: "#FFFFFF",
   },
   {
     id: "none",
