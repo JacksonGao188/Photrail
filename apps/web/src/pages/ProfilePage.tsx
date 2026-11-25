@@ -338,6 +338,7 @@ export function ProfilePage() {
               enabled={p.watermarkEnabled}
               username={p.username}
               displayName={p.displayName}
+              gender={p.gender}
               city={p.homeCity || "在路上"}
               date={formatDate(new Date().toISOString())}
               compact
