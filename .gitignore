@@ -13,3 +13,7 @@ apps/api/uploads/
 /uploads/
 .turbo/
 coverage/
+# 本地工具目录（CodeGraph 索引、编辑器缓存等）不入库
+.codegraph/
+.idea/
+.vscode/

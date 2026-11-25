@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+
+	"trailog/internal/model"
 )
 
 // 性别落库只允许 male（男）/ female（女）与空串（未设置），
@@ -74,6 +76,30 @@ func TestUpdateProfileRejectsInvalidGender(t *testing.T) {
 		if code := errorCode(t, w); code != "invalid_gender" {
 			t.Fatalf("gender=%q: 错误码 = %q, want invalid_gender", gender, code)
 		}
+	}
+}
+
+// 读路径：对外返回的用户摘要必须原样带上 gender（male / female / 空串），
+// 只抹掉邮箱与密码哈希，否则前端个人主页与名片拿不到性别。
+func TestPublicUserKeepsGender(t *testing.T) {
+	for _, gender := range []string{"male", "female", ""} {
+		u := &model.User{ID: "u1", Username: "tester", Email: "tester@example.com", PasswordHash: "hash", Gender: gender}
+		got := publicUser(u)
+		if got == nil {
+			t.Fatalf("gender=%q: publicUser 返回 nil", gender)
+		}
+		if got.Gender != gender {
+			t.Fatalf("gender=%q: publicUser 的 gender = %q, 不能为空或变体", gender, got.Gender)
+		}
+		if got.Email != "" || got.PasswordHash != "" {
+			t.Fatalf("gender=%q: 公开用户不能带邮箱或密码哈希", gender)
+		}
+		if u.Email == "" || u.PasswordHash == "" {
+			t.Fatalf("gender=%q: publicUser 不能修改原对象", gender)
+		}
+	}
+	if publicUser(nil) != nil {
+		t.Fatal("publicUser(nil) 应返回 nil")
 	}
 }
 

@@ -16,7 +16,7 @@ import {
   Share2,
   TrendingUp,
 } from "lucide-react";
-import type { FootprintPoint } from "@trailog/shared";
+import { genderLabel, type FootprintPoint } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { FootprintMap, type FootprintCluster } from "@/components/FootprintMap";
@@ -284,6 +284,12 @@ export function FootprintsPage() {
           </h1>
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-stone">
             <span className="font-mono">@{user.username}</span>
+            {/* 名片展示性别：未设置时不渲染任何占位。 */}
+            {genderLabel(user.gender) && (
+              <span className="rounded-full border border-line px-1.5 py-px text-[10px] text-ink-soft">
+                {genderLabel(user.gender)}
+              </span>
+            )}
             {user.homeCity && (
               <span className="flex items-center gap-1">
                 <MapPin size={12} strokeWidth={1.5} /> 常驻 {user.homeCity}
