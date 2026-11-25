@@ -305,6 +305,7 @@ export function SettingsPage() {
                       enabled
                       username={user.username}
                       displayName={displayName}
+                      gender={gender}
                       city={homeCity || "在路上"}
                       date={formatDate(new Date().toISOString())}
                       compact
@@ -412,6 +413,7 @@ export function SettingsPage() {
                 enabled={enabled}
                 username={user.username}
                 displayName={displayName || user.displayName}
+                gender={gender}
                 city={homeCity || "在路上"}
                 date={formatDate(new Date().toISOString())}
                 exif={{ camera: "FUJIFILM X-T5", lens: "XF 23mm F1.4", iso: "200", aperture: "f/2.8", shutter: "1/500s" }}
