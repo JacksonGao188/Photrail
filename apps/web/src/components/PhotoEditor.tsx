@@ -182,7 +182,6 @@ export function PhotoEditor({
                         enabled={user.watermarkEnabled}
                         username={user.username}
                         displayName={user.displayName}
-                        gender={user.gender}
                         city={city}
                         date={date}
                         exif={{}}

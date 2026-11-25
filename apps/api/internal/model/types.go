@@ -119,13 +119,10 @@ type Post struct {
 
 // SnapshotAuthor 是转发动态时随消息保存的作者摘要，避免依赖原动态是否仍然可见。
 type SnapshotAuthor struct {
-	ID          string `json:"id"`
-	Username    string `json:"username"`
-	DisplayName string `json:"displayName"`
-	AvatarURL   string `json:"avatarUrl"`
-	// Gender 与 User.Gender 一致：male（男）/ female（女）/ 空字符串（未设置），
-	// 聊天卡片的水印据此展示性别，未设置时水印跳过性别而不报错。
-	Gender            string `json:"gender"`
+	ID                string `json:"id"`
+	Username          string `json:"username"`
+	DisplayName       string `json:"displayName"`
+	AvatarURL         string `json:"avatarUrl"`
 	WatermarkTemplate string `json:"watermarkTemplate"`
 	WatermarkEnabled  bool   `json:"watermarkEnabled"`
 }
