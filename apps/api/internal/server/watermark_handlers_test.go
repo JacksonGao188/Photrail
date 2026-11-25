@@ -12,9 +12,17 @@ import (
 	"trailog/internal/model"
 )
 
-// 模版列表接口下发 11 条：「不添加水印」+ 10 套设计模版（排卡系 5 套 + 哈苏系 5 套），
-// 每套设计模版的版式（layout）互不相同，前端才能渲染出风格差异明显的预览。
-func TestListWatermarkTemplatesHasTenTemplates(t *testing.T) {
+// 设计模版总数与各系别套数（不含「不添加水印」）：新增模版时只改这三个常量，
+// 下面的用例都按它们推导期望值，避免逐个改写硬编码数字。
+const (
+	wantDesignTemplates     = 20
+	wantLeicaTemplates      = 10
+	wantHasselbladTemplates = 10
+)
+
+// 模版列表接口下发「不添加水印」+ 全部设计模版，每套设计模版的版式（layout）互不相同，
+// 前端才能渲染出风格差异明显的预览。
+func TestListWatermarkTemplatesAreComplete(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
@@ -39,8 +47,8 @@ func TestListWatermarkTemplatesHasTenTemplates(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("响应不是合法 JSON：%v（body=%s）", err, w.Body.String())
 	}
-	if len(resp.Templates) != 11 {
-		t.Fatalf("模版数 = %d, want 11（10 套设计模版 + 不添加水印）", len(resp.Templates))
+	if len(resp.Templates) != wantDesignTemplates+1 {
+		t.Fatalf("模版数 = %d, want %d（设计模版 + 不添加水印）", len(resp.Templates), wantDesignTemplates+1)
 	}
 
 	selectable := 0
@@ -66,18 +74,18 @@ func TestListWatermarkTemplatesHasTenTemplates(t *testing.T) {
 		}
 		layouts[tpl.Layout] = true
 	}
-	if selectable != 10 {
-		t.Fatalf("可选水印模版 = %d 套, want 10", selectable)
+	if selectable != wantDesignTemplates {
+		t.Fatalf("可选水印模版 = %d 套, want %d", selectable, wantDesignTemplates)
 	}
 }
 
 // 原有 5 个模版 id 必须仍然有效（不破坏已保存配置），新增模版 id 也要在名单里。
 func TestWatermarkTemplateIDsStayCompatible(t *testing.T) {
-	if len(watermarkTemplates) != 11 {
-		t.Fatalf("模版数量 = %d, want 11（10 套设计模版 + 不添加水印）", len(watermarkTemplates))
+	if len(watermarkTemplates) != wantDesignTemplates+1 {
+		t.Fatalf("模版数量 = %d, want %d（设计模版 + 不添加水印）", len(watermarkTemplates), wantDesignTemplates+1)
 	}
 	legacy := []string{"classic", "film", "minimal", "badge", "none"}
-	added := []string{"postcard", "ticket", "frame", "ribbon", "hud", "square"}
+	added := []string{"postcard", "ticket", "frame", "ribbon", "hud", "square", "silhouette", "diagonal", "mono", "footer", "mark", "axis", "column", "plinth", "caption", "ledger"}
 	for _, id := range append(append([]string{}, legacy...), added...) {
 		if !validWatermark(id) {
 			t.Fatalf("模版 id %q 未通过 validWatermark，已保存的配置会失效", id)
@@ -88,7 +96,7 @@ func TestWatermarkTemplateIDsStayCompatible(t *testing.T) {
 	}
 }
 
-// 10 套模版必须明确分成徕卡系 5 套 + 哈苏系 5 套（+ 不添加水印），
+// 10 套模版必须明确分成徕卡系与哈苏系两组（+ 不添加水印），
 // 且每套都有独立配色（ink / inkOnLight 成对，深色底与浅色底都可用）。
 func TestWatermarkTemplatesGroupedByFamily(t *testing.T) {
 	counts := map[string]int{}
@@ -116,16 +124,16 @@ func TestWatermarkTemplatesGroupedByFamily(t *testing.T) {
 		}
 		inks[tpl.Ink] = true
 	}
-	if counts["leica"] != 5 {
-		t.Fatalf("徕卡系模版 = %d 套, want 5", counts["leica"])
+	if counts["leica"] != wantLeicaTemplates {
+		t.Fatalf("徕卡系模版 = %d 套, want %d", counts["leica"], wantLeicaTemplates)
 	}
-	if counts["hasselblad"] != 5 {
-		t.Fatalf("哈苏系模版 = %d 套, want 5", counts["hasselblad"])
+	if counts["hasselblad"] != wantHasselbladTemplates {
+		t.Fatalf("哈苏系模版 = %d 套, want %d", counts["hasselblad"], wantHasselbladTemplates)
 	}
 }
 
 // 旧版装饰性版式（粗白边 / 色块徽章 / 斜角丝带 / 邮戳 / 票根 / 取景刻度）必须彻底下线：
-// 10 套模版全部换成徕卡 / 哈苏风格后，下发列表里不能再出现这些 layout。
+// 全部模版都是徕卡 / 哈苏风格后，下发列表里不能再出现这些 layout。
 func TestWatermarkLayoutsAreRedesigned(t *testing.T) {
 	legacy := map[string]bool{
 		"matte": true, "camera": true, "type": true, "gender-badge": true,

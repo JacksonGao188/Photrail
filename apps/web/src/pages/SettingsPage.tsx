@@ -62,8 +62,8 @@ export function SettingsPage() {
     ? templatesQuery.data.templates
     : WATERMARK_TEMPLATES;
 
-  // 模版按设计系别分组：徕卡系 5 套 + 哈苏系 5 套，另把「不添加水印」单独放一行，
-  // 分组顺序固定，切换时能直接对比同一系别内 5 套版式的差异。
+  // 模版按设计系别分组：徕卡系 10 套 + 哈苏系 10 套，另把「不添加水印」单独放一行，
+  // 分组顺序固定，切换时能直接对比同一系别内各套版式的差异。
   const leicaTemplates = templates.filter((t) => familyOf(t) === "leica");
   const hasselbladTemplates = templates.filter((t) => familyOf(t) === "hasselblad");
   const offTemplates = templates.filter((t) => familyOf(t) === "none");
@@ -480,7 +480,7 @@ export function SettingsPage() {
             <p className="mt-4 flex items-start gap-1.5 rounded-xl bg-cream/70 px-3 py-2.5 text-[10px] leading-relaxed text-stone">
               <ShieldCheck size={13} className="mt-0.5 shrink-0 text-ink-soft" />
               模版与水印开关会立即保存，上面的预览、主页与信息流同步更新；水印只影响平台内的展示效果与导出图片，
-              服务器始终保留未加水印的原图与完整 EXIF。10 套模版按设计语言分为徕卡系 5 套与哈苏系 5 套，
+              服务器始终保留未加水印的原图与完整 EXIF。20 套模版按设计语言分为徕卡系 10 套与哈苏系 10 套，
               若配置里的模版已下线会自动回退到默认模版（徕卡 · 银盐落款）。
             </p>
           </section>
