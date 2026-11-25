@@ -56,8 +56,6 @@ function snapshotAsPost(snapshot: ChatPostSnapshot): Post {
       displayName: author?.displayName ?? "",
       avatarUrl: author?.avatarUrl ?? "",
       bio: "",
-      // 性别随快照作者一起带过来，聊天卡片的水印同样能展示性别
-      gender: author?.gender ?? "",
       homeCity: "",
       watermarkTemplate: author?.watermarkTemplate ?? "classic",
       watermarkEnabled: author?.watermarkEnabled ?? true,
@@ -98,7 +96,6 @@ export function ChatPostCard({ post }: { post: ChatPostSnapshot }) {
             enabled={view.user.watermarkEnabled}
             username={view.user.username}
             displayName={view.user.displayName}
-            gender={view.user.gender}
             city={post.city}
             date={post.createdAt ? formatDate(post.createdAt) : ""}
             exif={media.exif}

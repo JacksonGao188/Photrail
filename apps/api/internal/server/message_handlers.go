@@ -52,7 +52,6 @@ func snapshotFromPost(p *model.Post) *model.PostSnapshot {
 			Username:          p.User.Username,
 			DisplayName:       p.User.DisplayName,
 			AvatarURL:         p.User.AvatarURL,
-			Gender:            p.User.Gender,
 			WatermarkTemplate: p.User.WatermarkTemplate,
 			WatermarkEnabled:  p.User.WatermarkEnabled,
 		}

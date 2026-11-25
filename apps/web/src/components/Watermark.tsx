@@ -1,4 +1,4 @@
-import { genderLabel, type ExifMeta } from "@trailog/shared";
+import type { ExifMeta } from "@trailog/shared";
 import { cn } from "@/lib/utils";
 
 interface WatermarkProps {
@@ -6,8 +6,6 @@ interface WatermarkProps {
   enabled?: boolean;
   username: string;
   displayName?: string;
-  /** 作者性别：male → 男、female → 女；未设置（空串）时水印整段省略性别 */
-  gender?: string;
   city?: string;
   date?: string;
   exif?: ExifMeta;
@@ -27,7 +25,6 @@ export function Watermark({
   enabled = true,
   username,
   displayName,
-  gender,
   city,
   date,
   exif,
@@ -37,16 +34,12 @@ export function Watermark({
 }: WatermarkProps) {
   if (!enabled || template === "none" || !username) return null;
 
-  // 性别一律经 genderLabel 映射：未设置或脏值得到空串，水印跳过性别而不渲染占位、也不报错
-  const genderText = genderLabel(gender);
   const location = [city, date].filter(Boolean).join(" · ");
   const camera = [exif?.camera, exif?.lens].filter(Boolean).join(" · ");
   const params = [exif?.iso && `ISO ${exif.iso}`, exif?.aperture, exif?.shutter, exif?.focalLength]
     .filter(Boolean)
     .join("  ");
   const author = `@${username}`;
-  // 署名行带上性别：@name · 男；未设置性别时保持只有 @name
-  const signature = genderText ? `${author} · ${genderText}` : author;
 
   if (template === "classic") {
     return (
@@ -73,7 +66,7 @@ export function Watermark({
                   micro ? "text-[4px] tracking-[0.08em]" : compact ? "text-[7px] tracking-[0.22em]" : "text-[10px] tracking-[0.22em]",
                 )}
               >
-                {`${signature} · TRAILOG`}
+                {author} · TRAILOG
               </p>
             </div>
             {!compact && (
@@ -99,7 +92,7 @@ export function Watermark({
         )}
       >
         <span className={cn("rounded-full bg-white/80", micro ? "h-0.5 w-0.5" : "h-1 w-1")} />
-        <span className="font-medium tracking-wide">{signature}</span>
+        <span className="font-medium tracking-wide">{author}</span>
       </div>
     );
   }
@@ -122,7 +115,7 @@ export function Watermark({
                   micro ? "text-[4.5px] tracking-[0.08em]" : compact ? "text-[7px] tracking-[0.18em]" : "text-[10px] tracking-[0.18em]",
                 )}
               >
-                {signature}
+                {author}
               </span>
             </div>
             {!micro && (
@@ -173,7 +166,7 @@ export function Watermark({
               : cn("mt-1 max-w-[120px] px-2 py-0.5", compact ? "text-[7px]" : "text-[10px]"),
           )}
         >
-          {signature}
+          {author}
         </span>
       </div>
     );
