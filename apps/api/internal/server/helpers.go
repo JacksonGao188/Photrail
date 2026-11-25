@@ -78,8 +78,8 @@ func publicUser(u *model.User) *model.User {
 }
 
 func validWatermark(id string) bool {
-	for _, t := range supportedWatermarks {
-		if t["id"] == id {
+	for _, t := range watermarkTemplates {
+		if t.ID == id {
 			return true
 		}
 	}

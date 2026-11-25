@@ -67,7 +67,10 @@ func (s *Server) routes() {
 	api := s.router.Group("/api")
 	api.GET("/health", s.health)
 	api.GET("/themes", s.listThemes)
-	api.GET("/watermarks/templates", s.watermarkTemplates)
+	// 水印：模版列表公开下发；每个用户的模版 / 开关 / 性别走登录态配置接口。
+	api.GET("/watermarks/templates", s.listWatermarkTemplates)
+	api.GET("/watermarks/config", s.authRequired, s.getWatermarkConfig)
+	api.PUT("/watermarks/config", s.authRequired, s.updateWatermarkConfig)
 	api.POST("/auth/register", s.register)
 	api.POST("/auth/login", s.login)
 	api.GET("/auth/me", s.authRequired, s.me)
@@ -175,18 +178,6 @@ func (s *Server) health(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, body)
-}
-
-var supportedWatermarks = []gin.H{
-	{"id": "classic", "name": "旅行手记", "description": "左下角城市 · 日期，像一本随行手账", "accent": "#F4E9D8"},
-	{"id": "minimal", "name": "极简署名", "description": "右下角 @用户名，轻巧不打扰画面", "accent": "#FFFFFF"},
-	{"id": "film", "name": "胶片边框", "description": "底部胶卷式信息条，记录相机与参数", "accent": "#E8C547"},
-	{"id": "badge", "name": "行迹徽章", "description": "左上角圆形徽章，强化个人品牌", "accent": "#E4572E"},
-	{"id": "none", "name": "不添加水印", "description": "保持照片原始构图", "accent": "#78716C"},
-}
-
-func (s *Server) watermarkTemplates(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"templates": supportedWatermarks})
 }
 
 func (s *Server) corsMiddleware(c *gin.Context) {
