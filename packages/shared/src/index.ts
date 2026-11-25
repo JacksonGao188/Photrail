@@ -366,30 +366,44 @@ export interface RegionCountry {
 }
 
 /**
- * 水印模版的版式风格：前端 <Watermark> 按它选择一套排版，
- * 后端的模版列表接口下发同一个值，前后端因此不会各说各话。
- * 全部版式沿用徕卡 / 哈苏的影像语言：极简留白、小字号细字重、大字符间距、单行短文案，
- * 不使用粗白边、色块徽章和斜角丝带这类装饰。
+ * 水印的设计系别：照片水印模块（REQ-124）的 10 套模版按设计语言分成 5 + 5 两组，
+ * 设置页也按它分组预览，一套模版只属于一个系别，不允许混排。
+ * - leica（徕卡系）：细体无衬线 / 衬线混排、极紧字距、左下角或右下角留白区，
+ *   两行结构（机型 + 光圈 / 快门 / ISO），可选一枚克制的红点；
+ * - hasselblad（哈苏系）：居中或右下的极简排版、细分隔线、大写字母宽字距（tracking 拉大）、
+ *   参数用斜杠分隔，整体低对比（白 80% / 黑 60%），禁止厚重阴影与描边。
+ * none 是「不添加水印」开关项，不属于任何一个系别。
+ */
+export type WatermarkFamily = "leica" | "hasselblad" | "none";
+
+/**
+ * 水印模版的版式：前端 <Watermark> 按它选择一套排版，后端的模版列表接口下发同一个值。
+ * 版式与系别一一对应（leica-* 只出现在徕卡系，hasselblad-* 只出现在哈苏系），
+ * 10 套版式互不重复，逐套切换时视觉差异一眼可辨。
  */
 export type WatermarkLayout =
-  /** 腰线：右下角单行细字，上下各一条发丝线 */
-  | "waistline"
-  /** 双行参数：机型号一行、光圈 / 快门 / ISO 一行，右对齐堆叠 */
-  | "stacked"
-  /** 极简单行：左下角一行署名，无框无底衬 */
-  | "single"
-  /** 竖排侧签：左侧竖排的一行细字，像书脊上的落款 */
-  | "vertical"
-  /** 电影字幕：底部居中的宽字距单行，压一层极淡暗色渐变 */
-  | "cinema"
-  /** 参数三联：品牌 / 参数 / 署名三段，用发丝竖线分隔成一行 */
-  | "triplet"
-  /** 细线画框：内缩一根发丝细线框 + 右下角一行小字 */
-  | "hairline"
-  /** 机身铭牌：左上角两行铭牌小字（品牌 / 署名） */
-  | "plate"
-  /** 机顶刻字：顶部居中的等宽刻字 + 一条细线 */
-  | "engraved"
+  // ── 徕卡系：留白区 + 机型 / 参数两行 + 极紧字距 ──
+  /** 徕卡 · 落款：左下角三行，机型前一枚克制红点，参数用中点分隔的衬线斜体 */
+  | "leica-signature"
+  /** 徕卡 · 刻线：右下角，衬线机型压住一条发丝刻线，等宽参数紧随其下 */
+  | "leica-rule"
+  /** 徕卡 · 素白：左下角两行，无红点无线条，字距压到最紧 */
+  | "leica-plain"
+  /** 徕卡 · 侧签：左侧竖排三列（机型 / 参数 / 版权），底部一枚红点 */
+  | "leica-side"
+  /** 徕卡 · 夹签：左下角，机型与参数左右分列，被上下两条发丝线夹住 */
+  | "leica-bracket"
+  // ── 哈苏系：居中 / 右下 + 细分隔线 + 大写宽字距 + 斜杠分隔参数 ──
+  /** 哈苏 · 中轴：底部居中，机型 / 细分隔线 / 斜杠参数 / 版权 */
+  | "hasselblad-center"
+  /** 哈苏 · 右下：右下角右对齐三行，不加任何分隔线 */
+  | "hasselblad-corner"
+  /** 哈苏 · 铭条：左下角，文字左侧一条竖向细分隔线 */
+  | "hasselblad-rail"
+  /** 哈苏 · 单行：底部居中一行，机型与参数全部用斜杠串起 */
+  | "hasselblad-inline"
+  /** 哈苏 · 分栏：右下角，机型与参数用一条竖向细线分成两栏 */
+  | "hasselblad-pair"
   /** 不添加水印 */
   | "none";
 
@@ -397,103 +411,145 @@ export interface WatermarkTemplate {
   id: string;
   name: string;
   description: string;
-  /** 版式风格，决定水印组件渲染哪一套排版 */
+  /** 设计系别：徕卡系 / 哈苏系 / 关闭（none），设置页按它分组预览 */
+  family: WatermarkFamily;
+  /** 版式，决定水印组件渲染哪一套排版 */
   layout: WatermarkLayout;
-  /** 强调色：发丝线等极少数装饰元素的主色（设置页的选择器色点也用它） */
-  accent: string;
-  /** 模版默认主文字 / 线条色，渲染层按它上色 */
+  /** 深色照片上的主文字色（渲染层再按层级压透明度） */
   ink: string;
+  /** 浅色照片上的主文字色：与 ink 成对，同一套模版在深底 / 浅底上都能用 */
+  inkOnLight: string;
+  /** 强调色：红点 / 发丝刻线这类极少量装饰的颜色，设置页的色点也用它 */
+  accent: string;
 }
 
 /** 默认模版 id：新用户 / 未知 id（历史数据、已下线模版）的兜底值，与后端 defaultWatermarkID 一致 */
 export const DEFAULT_WATERMARK_TEMPLATE_ID = "classic";
 
 // 系统支持的水印模板（前端渲染，后端校验 ID；模版列表由 GET /api/watermarks/templates 下发）。
-// 10 条模版全部按徕卡 / 哈苏的影像语言重做过视觉，但 id 一条都没改：
-// classic / film / minimal / badge / none 是 REQ-124 的原有 id，postcard / ticket / frame / ribbon / hud
-// 是后续新增的 id，已保存的配置照旧可用，只是渲染出的版式换成了新设计。
+// 10 套设计模版按徕卡系 5 套 + 哈苏系 5 套重新设计视觉，id 一条都没改：
+// classic / film / minimal / badge 是 REQ-124 的原有 id，postcard / ticket / frame / ribbon / hud
+// 是后续追加的 id，square 是本次为凑满哈苏系 5 套新增的 id（id 只增不删）。
+// 已保存的配置照旧可用，只是渲染出的版式换成了新设计；none 仍是「不添加水印」开关项。
 export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
+  // ── 徕卡系 5 套：细体无衬线 / 衬线混排、极紧字距、左下或右下留白区 ──
   {
     id: "classic",
-    name: "徕卡腰线",
-    description: "单行细字夹在上下两条发丝线之间，像徕卡机背的刻字",
-    layout: "waistline",
-    accent: "#F5F2EC",
-    ink: "#FFFFFF",
+    name: "徕卡 · 银盐落款",
+    description: "左下角三行落款：机型、光圈 / 快门 / ISO、版权，机型前一枚克制红点",
+    family: "leica",
+    layout: "leica-signature",
+    ink: "#FAF8F4",
+    inkOnLight: "#1B1917",
+    accent: "#D0201D",
   },
   {
     id: "film",
-    name: "哈苏双行",
-    description: "上下两行右对齐：相机与光圈 · 快门 · ISO 在上，署名在下",
-    layout: "stacked",
-    accent: "#E4DFD4",
-    ink: "#F7F5F1",
+    name: "徕卡 · 机背刻线",
+    description: "右下角：衬线机型压在一条发丝刻线上，等宽参数与版权紧随其下",
+    family: "leica",
+    layout: "leica-rule",
+    ink: "#F1E8D8",
+    inkOnLight: "#2A231B",
+    accent: "#C9A87C",
   },
   {
     id: "minimal",
-    name: "极简单行",
-    description: "左下角一行署名，无框无底衬，留白最大",
-    layout: "single",
-    accent: "#FFFFFF",
+    name: "徕卡 · 素白双行",
+    description: "左下角两行白字，无红点无线条，机型字号最大、字距压到最紧",
+    family: "leica",
+    layout: "leica-plain",
     ink: "#FFFFFF",
+    inkOnLight: "#101010",
+    accent: "#9C9A94",
   },
   {
     id: "badge",
-    name: "竖排侧签",
-    description: "左侧竖排的一行细字落款，像书脊上的签名",
-    layout: "vertical",
-    accent: "#D9D2C4",
-    ink: "#FFFFFF",
+    name: "徕卡 · 竖排侧签",
+    description: "左侧竖排三列：机型 / 参数 / 版权并排，底部一枚小红点",
+    family: "leica",
+    layout: "leica-side",
+    ink: "#F6F1E7",
+    inkOnLight: "#232019",
+    accent: "#C0332B",
   },
   {
     id: "postcard",
-    name: "电影黑白",
-    description: "底部居中的宽字距单行字幕，压一层极淡暗色渐变",
-    layout: "cinema",
-    accent: "#CFCAC0",
-    ink: "#FFFFFF",
+    name: "徕卡 · 双线夹签",
+    description: "左下角：机型与参数左右分列，被上下两条发丝线夹住",
+    family: "leica",
+    layout: "leica-bracket",
+    ink: "#FBF6EB",
+    inkOnLight: "#33291E",
+    accent: "#B4A88F",
   },
+  // ── 哈苏系 5 套：居中或右下极简、细分隔线、大写宽字距、斜杠分隔参数、低对比 ──
   {
     id: "ticket",
-    name: "参数三联",
-    description: "品牌 / 参数 / 署名三段，用发丝竖线分隔成一行",
-    layout: "triplet",
-    accent: "#C6C0B3",
-    ink: "#FFFFFF",
+    name: "哈苏 · 中轴铭文",
+    description: "底部居中：大写机型、一条细分隔线、斜杠分隔的参数与版权",
+    family: "hasselblad",
+    layout: "hasselblad-center",
+    ink: "#E8E6E1",
+    inkOnLight: "#1A1A1A",
+    accent: "#C7C1B4",
   },
   {
     id: "frame",
-    name: "细线画框",
-    description: "内缩一根发丝细线框，右下角只留一行小字",
-    layout: "hairline",
-    accent: "#FFFFFF",
-    ink: "#FFFFFF",
+    name: "哈苏 · 右下极简",
+    description: "右下角右对齐三行：机型在上，斜杠参数与版权在下，不加分隔线",
+    family: "hasselblad",
+    layout: "hasselblad-corner",
+    ink: "#EDEBE6",
+    inkOnLight: "#212121",
+    accent: "#D9D5CC",
   },
   {
     id: "ribbon",
-    name: "机身铭牌",
-    description: "左上角两行铭牌小字：品牌在上，署名与性别在下",
-    layout: "plate",
-    accent: "#EDE7DB",
-    ink: "#FFFFFF",
+    name: "哈苏 · 竖线铭条",
+    description: "左下角：文字左侧一条竖向细分隔线，机型 / 参数 / 版权三行依次收窄",
+    family: "hasselblad",
+    layout: "hasselblad-rail",
+    ink: "#E4E1DA",
+    inkOnLight: "#272727",
+    accent: "#B6AF9F",
   },
   {
     id: "hud",
-    name: "机顶刻字",
-    description: "顶部居中的等宽刻字与一条细线，像相机机顶的铭文",
-    layout: "engraved",
-    accent: "#B8B0A0",
-    ink: "#FFFFFF",
+    name: "哈苏 · 单行斜杠",
+    description: "底部居中单行：机型与参数全部用斜杠串起，版权收窄一号",
+    family: "hasselblad",
+    layout: "hasselblad-inline",
+    ink: "#EAE8E3",
+    inkOnLight: "#1E1E1E",
+    accent: "#CFC8BA",
+  },
+  {
+    id: "square",
+    name: "哈苏 · 分栏铭牌",
+    description: "右下角：机型与参数用一条竖向细线分成两栏，版权在下方",
+    family: "hasselblad",
+    layout: "hasselblad-pair",
+    ink: "#E7E4DE",
+    inkOnLight: "#242424",
+    accent: "#A8A192",
   },
   {
     id: "none",
     name: "不添加水印",
     description: "保持照片原始构图",
+    family: "none",
     layout: "none",
-    accent: "#78716C",
     ink: "#78716C",
+    inkOnLight: "#78716C",
+    accent: "#78716C",
   },
 ];
+
+/** 按系别取模版：设置页按徕卡系 / 哈苏系分组渲染，顺序即 WATERMARK_TEMPLATES 里的顺序 */
+export function watermarkTemplatesByFamily(family: Exclude<WatermarkFamily, "none">): WatermarkTemplate[] {
+  return WATERMARK_TEMPLATES.filter((template) => template.family === family);
+}
 
 /** 只读查询：未知 id（历史数据 / 脏值 / 已下线模版）回退到默认模版，渲染层不会拿到 undefined */
 export function findWatermarkTemplate(id: string | null | undefined): WatermarkTemplate {

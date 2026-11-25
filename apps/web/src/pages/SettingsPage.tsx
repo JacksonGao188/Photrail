@@ -2,18 +2,29 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, Lock, LogOut, Save, ShieldCheck, Upload, Wand2 } from "lucide-react";
-import type { Gender, Me } from "@trailog/shared";
+import type { Gender, Me, WatermarkTemplate } from "@trailog/shared";
 import { GENDER_OPTIONS, WATERMARK_TEMPLATES, findWatermarkTemplate, genderLabel } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { SmartImage } from "@/components/SmartImage";
-import { Watermark } from "@/components/Watermark";
+import { Watermark, type WatermarkTone } from "@/components/Watermark";
 import { useToast } from "@/components/Toast";
 import { convertHeicToJpeg, isHeicFile } from "@/lib/heic";
 import { cn, formatDate, squareAvatar } from "@/lib/utils";
 import * as api from "@/api";
 
 const SAMPLE = "https://picsum.photos/seed/trailog-watermark-sample/900/1120";
+
+/** 预览底片的明暗档：照片偏暗用浅字，偏亮用深字，两档都能在设置页切到 */
+const TONE_OPTIONS: { id: WatermarkTone; label: string }[] = [
+  { id: "dark", label: "深色底" },
+  { id: "light", label: "浅色底" },
+];
+
+/** 模版在设计语言上属于哪个系别，以共享包的 WATERMARK_TEMPLATES 为准（后端只下发 id 与文案） */
+function familyOf(template: WatermarkTemplate): string {
+  return findWatermarkTemplate(template.id).family;
+}
 
 export function SettingsPage() {
   const { user, loading, setUser, logout } = useAuth();
@@ -30,6 +41,8 @@ export function SettingsPage() {
   const [avatarProgress, setAvatarProgress] = useState(0);
   const [template, setTemplate] = useState("classic");
   const [enabled, setEnabled] = useState(true);
+  /** 预览底片的明暗：决定水印用 ink（深色底）还是 inkOnLight（浅色底） */
+  const [previewTone, setPreviewTone] = useState<WatermarkTone>("dark");
   const [followListsPublic, setFollowListsPublic] = useState(false);
   const [footprintsPublic, setFootprintsPublic] = useState(false);
   const [initialized, setInitialized] = useState(false);
@@ -48,6 +61,12 @@ export function SettingsPage() {
   const templates = templatesQuery.data?.templates?.length
     ? templatesQuery.data.templates
     : WATERMARK_TEMPLATES;
+
+  // 模版按设计系别分组：徕卡系 5 套 + 哈苏系 5 套，另把「不添加水印」单独放一行，
+  // 分组顺序固定，切换时能直接对比同一系别内 5 套版式的差异。
+  const leicaTemplates = templates.filter((t) => familyOf(t) === "leica");
+  const hasselbladTemplates = templates.filter((t) => familyOf(t) === "hasselblad");
+  const offTemplates = templates.filter((t) => familyOf(t) === "none");
 
   // 当前登录用户的水印配置（模版 / 开关 / gender）
   const watermarkConfigQuery = useQuery({
@@ -164,6 +183,57 @@ export function SettingsPage() {
     toast("已退出登录");
     navigate("/", { replace: true });
   }
+
+  // 单个模版卡：上半是带水印的样片（按当前底片明暗渲染），下半是名称 / 说明 / 强调色。
+  // 「不添加水印」不渲染水印层，只展示原始样片。
+  // username 由调用方传入（这里在 user 判空之前定义，闭包里拿不到类型收窄）。
+  const renderTemplateTile = (t: WatermarkTemplate, username: string) => {
+    const off = familyOf(t) === "none";
+    return (
+      <button
+        key={t.id}
+        type="button"
+        onClick={() => {
+          // 先更新本地 state（预览即时生效），再写入后端完成持久化
+          setTemplate(t.id);
+          persistWatermark.mutate({ template: t.id });
+        }}
+        className={cn(
+          "group relative overflow-hidden rounded-lg border text-left transition",
+          template === t.id ? "border-ink ring-2 ring-ink/10" : "border-line hover:border-ink/30",
+        )}
+      >
+        <div className={cn("relative aspect-[4/3] overflow-hidden", previewTone === "light" && "bg-[#EFE9DE]")}>
+          <SmartImage src={SAMPLE} alt={t.name} seed={`wm-${t.id}`} className="h-full w-full" />
+          {!off && (
+            <Watermark
+              template={t.id}
+              enabled
+              username={username}
+              displayName={displayName}
+              gender={gender}
+              city={homeCity || "在路上"}
+              date={formatDate(new Date().toISOString())}
+              tone={previewTone}
+              compact
+            />
+          )}
+          {template === t.id && enabled && (
+            <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-paper shadow">
+              <Check size={13} />
+            </span>
+          )}
+        </div>
+        <div className="flex items-start justify-between gap-2 bg-paper px-3 py-2.5">
+          <div className="min-w-0">
+            <p className="text-xs font-medium">{t.name}</p>
+            <p className="mt-0.5 text-[10px] leading-relaxed text-stone">{t.description}</p>
+          </div>
+          <span className="mt-1 h-3 w-3 shrink-0 rounded-full ring-1 ring-black/10" style={{ background: t.accent }} />
+        </div>
+      </button>
+    );
+  };
 
   if (loading) {
     return <div className="mx-auto max-w-3xl px-5 py-10"><div className="skeleton h-96 rounded-lg" /></div>;
@@ -347,54 +417,71 @@ export function SettingsPage() {
               </label>
             </div>
 
-            <div className={cn("mt-5 grid gap-3 sm:grid-cols-2", !enabled && "opacity-50")}>
-              {templates.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => {
-                    // 先更新本地 state（预览即时生效），再写入后端完成持久化
-                    setTemplate(t.id);
-                    persistWatermark.mutate({ template: t.id });
-                  }}
-                  className={cn(
-                    "group relative overflow-hidden rounded-lg border text-left transition",
-                    template === t.id ? "border-ink ring-2 ring-ink/10" : "border-line hover:border-ink/30",
-                  )}
-                >
-                  <div className="relative aspect-[4/3] overflow-hidden">
-                    <SmartImage src={SAMPLE} alt={t.name} seed={`wm-${t.id}`} className="h-full w-full" />
-                    <Watermark
-                      template={t.id}
-                      enabled
-                      username={user.username}
-                      displayName={displayName}
-                      gender={gender}
-                      city={homeCity || "在路上"}
-                      date={formatDate(new Date().toISOString())}
-                      compact
-                    />
-                    {template === t.id && enabled && (
-                      <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-paper shadow">
-                        <Check size={13} />
-                      </span>
+            {/* 底片明暗：同一套模版在深 / 浅底上分别取 ink / inkOnLight，两档都可切到 */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cream/60 px-3 py-2">
+              <p className="text-[10px] leading-relaxed text-stone">
+                {previewTone === "dark" ? "深色照片：水印用浅字" : "浅色照片：水印用深字"}
+              </p>
+              <div className="flex items-center gap-0.5 rounded-full border border-line bg-paper p-0.5">
+                {TONE_OPTIONS.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => setPreviewTone(option.id)}
+                    className={cn(
+                      "rounded-full px-2.5 py-1 text-[10px] transition",
+                      previewTone === option.id ? "bg-ink text-paper" : "text-stone hover:text-ink",
                     )}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={cn("mt-4 space-y-5", !enabled && "opacity-50")}>
+              {[
+                {
+                  id: "leica",
+                  title: "徕卡系",
+                  caption: "细体无衬线 / 衬线混排 · 极紧字距 · 左下或右下留白 · 机型 + 参数两行",
+                  items: leicaTemplates,
+                },
+                {
+                  id: "hasselblad",
+                  title: "哈苏系",
+                  caption: "居中或右下极简 · 细分隔线 · 大写宽字距 · 参数用斜杠分隔 · 低对比",
+                  items: hasselbladTemplates,
+                },
+              ].map((group) => (
+                <div key={group.id}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                    <h3 className="flex items-center gap-1.5 text-xs font-medium">
+                      {group.title}
+                      <span className="rounded-full border border-line px-1.5 py-px text-[10px] font-normal text-stone">
+                        {group.items.length} 套
+                      </span>
+                    </h3>
+                    <p className="text-[10px] text-stone">{group.caption}</p>
                   </div>
-                  <div className="flex items-center justify-between gap-2 bg-paper px-3 py-2.5">
-                    <div>
-                      <p className="text-xs font-medium">{t.name}</p>
-                      <p className="mt-0.5 text-[10px] text-stone">{t.description}</p>
-                    </div>
-                    <span className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/10" style={{ background: t.accent }} />
+                  <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                    {group.items.map((t) => renderTemplateTile(t, user.username))}
                   </div>
-                </button>
+                </div>
               ))}
+
+              {offTemplates.length > 0 && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {offTemplates.map((t) => renderTemplateTile(t, user.username))}
+                </div>
+              )}
             </div>
 
             <p className="mt-4 flex items-start gap-1.5 rounded-xl bg-cream/70 px-3 py-2.5 text-[10px] leading-relaxed text-stone">
               <ShieldCheck size={13} className="mt-0.5 shrink-0 text-ink-soft" />
               模版与水印开关会立即保存，上面的预览、主页与信息流同步更新；水印只影响平台内的展示效果与导出图片，
-              服务器始终保留未加水印的原图与完整 EXIF。已保存的模版始终可用，若配置里的模版已下线会自动回退到默认模版（徕卡腰线）。
+              服务器始终保留未加水印的原图与完整 EXIF。10 套模版按设计语言分为徕卡系 5 套与哈苏系 5 套，
+              若配置里的模版已下线会自动回退到默认模版（徕卡 · 银盐落款）。
             </p>
           </section>
 
@@ -469,9 +556,11 @@ export function SettingsPage() {
           <div className="surface overflow-hidden">
             <div className="border-b border-line/70 px-4 py-3">
               <p className="text-xs font-medium">对外展示预览</p>
-              <p className="mt-0.5 text-[10px] text-stone">其他旅行者看到的照片样式 · 徕卡 / 哈苏风格的极简排版</p>
+              <p className="mt-0.5 text-[10px] text-stone">
+                其他旅行者看到的照片样式 · {familyOf(templates.find((t) => t.id === template) ?? templates[0]) === "hasselblad" ? "哈苏系" : "徕卡系"} · {findWatermarkTemplate(template).name}
+              </p>
             </div>
-            <div className="relative aspect-[4/5] overflow-hidden bg-mist">
+            <div className={cn("relative aspect-[4/5] overflow-hidden", previewTone === "light" ? "bg-[#EFE9DE]" : "bg-mist")}>
               <SmartImage src={SAMPLE} alt="水印效果预览" seed="settings-preview" className="h-full w-full" eager />
               <Watermark
                 template={template}
@@ -481,6 +570,7 @@ export function SettingsPage() {
                 gender={gender}
                 city={homeCity || "在路上"}
                 date={formatDate(new Date().toISOString())}
+                tone={previewTone}
                 exif={{ camera: "LEICA Q3", lens: "SUMMILUX 28mm", iso: "200", aperture: "f/2.8", shutter: "1/500s" }}
               />
             </div>

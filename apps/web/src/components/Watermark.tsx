@@ -1,6 +1,9 @@
 import { findWatermarkTemplate, genderLabel, type ExifMeta } from "@trailog/shared";
 import { cn } from "@/lib/utils";
 
+/** 底片明暗：深色照片用模版的 ink，浅色照片用 inkOnLight（设置页预览可切换） */
+export type WatermarkTone = "dark" | "light";
+
 interface WatermarkProps {
   template: string;
   enabled?: boolean;
@@ -11,39 +14,55 @@ interface WatermarkProps {
   city?: string;
   date?: string;
   exif?: ExifMeta;
+  /** 照片明暗：深色底用 ink、浅色底用 inkOnLight，缺省按深色底 */
+  tone?: WatermarkTone;
   /** 小尺寸预览（网格 / 设置页缩略图） */
   compact?: boolean;
-  /** 极小尺寸（个人主页 44×58 的水印样片），统一缩小内边距与字号，避免文字被裁切 */
+  /** 极小尺寸（个人主页 44×58 的水印样片），只留机型与参数，避免文字被裁切 */
   micro?: boolean;
   className?: string;
 }
-
-/**
- * 自适应文字色：半透明浅白 + 一层柔和深色晕影。深色照片上是通透的白，
- * 浅色照片（雪地、天空、白墙）靠晕影拓出轮廓 —— 一套文字在两种场景下都清楚，
- * 不需要为「浅色 / 深色场景」各做一套模版。
- */
-const SOFT_SHADOW = "0 0 3px rgba(0, 0, 0, 0.45), 0 1px 1px rgba(0, 0, 0, 0.32)";
-/** 更轻的晕影，用在发丝线与极小字号上，避免糊成一块 */
-const HAIR_SHADOW = "0 0 2px rgba(0, 0, 0, 0.4)";
 
 /** 品牌名只出现在水印里一处，改文案时只改这里 */
 const BRAND = "TRAILOG";
 
 /**
- * 照片水印渲染层（REQ-124）。10 套模版的视觉全部参考徕卡 / 哈苏：
- * 极简留白、小字号细字重（font-light）、大字符间距（tracking）、单行短文案（品牌 + 机型 / 参数），
- * 文字落在右下 / 左下角并留安全边距，不再使用粗白边、色块徽章、斜角丝带这类装饰。
+ * 把 #RRGGBB 按透明度压下来：徕卡 / 哈苏的低对比全靠透明度和留白，
+ * 不用任何 text-shadow / border / 色块，避免出现厚重阴影与描边。
+ */
+function withAlpha(hex: string, alpha: number): string {
+  const value = Math.round(Math.min(Math.max(alpha, 0), 1) * 255)
+    .toString(16)
+    .padStart(2, "0");
+  return /^#[0-9a-fA-F]{6}$/.test(hex) ? `${hex}${value}` : hex;
+}
+
+/** 徕卡系唯一的装饰：一枚很小的红点，全套只出现一次，克制不喧宾夺主 */
+function Dot({ size, color }: { size: string; color: string }) {
+  return (
+    <span
+      aria-hidden
+      className="block shrink-0 rounded-full"
+      style={{ width: size, height: size, background: color }}
+    />
+  );
+}
+
+/**
+ * 照片水印渲染层（REQ-124）。10 套模版按设计语言分成两组，逐套切换时视觉差异明显：
  *
- * 版式由共享包 WATERMARK_TEMPLATES 的 layout 决定，彼此差异明显：
- * 腰线（waistline）/ 双行参数（stacked）/ 极简单行（single）/ 竖排侧签（vertical）
- * / 电影字幕（cinema）/ 参数三联（triplet）/ 细线画框（hairline）/ 机身铭牌（plate）
- * / 机顶刻字（engraved）；none 不渲染。
+ * 徕卡系（family=leica，5 套）：细体无衬线 / 衬线混排、极紧字距（0.02em 起）、
+ * 左下角或右下角留白区，两行结构「机型 + 光圈 / 快门 / ISO」，排版可选一枚克制红点，
+ * 版式为 落款（leica-signature）/ 刻线（leica-rule）/ 素白（leica-plain）
+ * / 侧签（leica-side）/ 夹签（leica-bracket）。
  *
- * 可读性策略：浅色半透明白字（white/70~95）+ 一层柔和深色晕影，深色照片上是通透的白、
- * 浅色照片靠晕影拓出轮廓（同一个模版自适应两种场景）；电影字幕版另外压一层极淡的
- * 底部暗色渐变，幕布式的黑白对照。
- * 性别统一经 genderLabel 映射（male → 男 / female → 女），未设置时整段省略而不留占位。
+ * 哈苏系（family=hasselblad，5 套）：居中或右下的极简排版、细分隔线（1px 发丝线）、
+ * 大写字母宽字距（0.2em 以上）、参数用斜杠分隔、整体低对比（白 80% / 黑 60%），
+ * 版式为 中轴（hasselblad-center）/ 右下（hasselblad-corner）/ 铭条（hasselblad-rail）
+ * / 单行（hasselblad-inline）/ 分栏（hasselblad-pair）。
+ *
+ * 三级字号层级贯穿所有版式：机型 > 参数 > 版权；性别统一经 genderLabel 映射
+ * （male → 男 / female → 女），未设置时整段省略而不留占位。
  */
 export function Watermark({
   template,
@@ -54,6 +73,7 @@ export function Watermark({
   city,
   date,
   exif,
+  tone = "dark",
   compact = false,
   micro = false,
   className,
@@ -61,314 +81,466 @@ export function Watermark({
   const definition = findWatermarkTemplate(template);
   if (!enabled || definition.layout === "none" || !username) return null;
 
-  // 三档尺寸阶梯：micro（44×58 样片）/ compact（网格缩略图）/ 默认（详情页大图）
+  // 三档尺寸：micro（44×58 样片）/ compact（信息流与设置页缩略图）/ 默认（详情页大图）
   const sz = <T,>(microValue: T, compactValue: T, value: T): T =>
     micro ? microValue : compact ? compactValue : value;
 
+  const leica = definition.family === "leica";
+  const ink = tone === "light" ? definition.inkOnLight : definition.ink;
+
+  // 三级字色：机型最实、参数次之、版权最淡。哈苏系整体压到 80% / 60% 的低对比，
+  // 徕卡系略高一点（细字重在小图上容易被吃掉）；两者都不用阴影 / 描边来提亮。
+  const inkModel = withAlpha(ink, leica ? 0.94 : 0.8);
+  const inkParams = withAlpha(ink, leica ? 0.7 : 0.6);
+  const inkCopy = withAlpha(ink, leica ? 0.5 : 0.42);
+  const rule = withAlpha(definition.accent, leica ? 0.5 : 0.32);
+  const dot = withAlpha(definition.accent, 0.9);
+
+  // 内容三级：机型 > 参数（光圈 / 快门 / ISO）> 版权（含 gender，中文由 genderLabel 映射）
   const genderText = genderLabel(gender);
   const author = `@${username}`;
-  // 署名行带上性别：@name · 男；未设置性别时保持只有 @name
-  const signature = genderText ? `${author} · ${genderText}` : author;
-  const place = [city, date].filter(Boolean).join(" · ");
-  const cameraLine = [exif?.camera, exif?.lens].filter(Boolean).join(" ");
-  const paramsLine = [
-    exif?.iso && `ISO ${exif.iso}`,
-    exif?.aperture,
-    exif?.shutter,
-    exif?.focalLength,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  // 短文案：机型 + 参数（徕卡 / 哈苏的水印只写这一行）；缺 EXIF 时退回地名与日期，
-  // 保证每套模版在任何照片上都有内容可渲染。
-  const caption = [cameraLine, paramsLine].filter(Boolean).join(" · ") || place || (displayName ?? "");
-  // 参数三联的一段：优先拍摄参数，没有就用机型，再退回地名日期
-  const spec = paramsLine || cameraLine || place;
-  const accentLine = `${definition.accent}80`;
+  const year =
+    ((exif?.dateTaken || date || "").match(/\d{4}/) ?? [String(new Date().getFullYear())])[0];
+  const model = (exif?.camera || displayName || BRAND).trim();
+  const copyright = `© ${year} ${author}${genderText ? ` · ${genderText}` : ""}`;
+  // 参数：徕卡用中点分隔（镜头 · 光圈 · 快门 · ISO），哈苏用斜杠分隔；
+  // 照片没有 EXIF 时退回地名与日期，任何照片上都有内容可渲染。
+  const spec = [exif?.focalLength, exif?.aperture, exif?.shutter, exif?.iso && `ISO ${exif.iso}`]
+    .map((part) => (part ?? "").trim())
+    .filter(Boolean);
+  const place = [city, date].filter(Boolean).join(leica ? " · " : " / ");
+  const params = spec.length ? spec.join(leica ? " · " : " / ") : place;
 
-  // 1. 腰线：右下角单行细字，上下各一条发丝线 —— 徕卡机背刻字的味道。
-  if (definition.layout === "waistline") {
+  // 三级字号：机型 > 参数 > 版权；micro 档整体缩一号，缩略图里才不会糊成一块
+  const sizeModel = sz("text-[3.5px]", "text-[6.5px]", "text-[13px]");
+  const sizeParams = sz("text-[2.75px]", "text-[4.75px]", "text-[9px]");
+  const sizeCopy = sz("text-[2.5px]", "text-[4px]", "text-[7px]");
+  const lineGap = sz("mt-[1px]", "mt-[2px]", "mt-1");
+  // 徕卡：极紧字距；哈苏：大写 + 字距拉到 0.2em 以上
+  const trackModel = leica
+    ? "tracking-[0.02em]"
+    : sz("tracking-[0.2em]", "tracking-[0.32em]", "tracking-[0.4em]");
+  const trackParams = leica
+    ? "tracking-[0.06em]"
+    : sz("tracking-[0.16em]", "tracking-[0.26em]", "tracking-[0.34em]");
+  const trackCopy = leica
+    ? "tracking-[0.1em]"
+    : sz("tracking-[0.18em]", "tracking-[0.28em]", "tracking-[0.36em]");
+  // 留白区：两系都只占用左下 / 右下角，安全边距随尺寸档缩放
+  const atBottomLeft = sz("bottom-1 left-1", "bottom-3 left-3", "bottom-7 left-7");
+  const atBottomRight = sz("bottom-1 right-1", "bottom-3 right-3", "bottom-7 right-7");
+  const dotSize = sz("1px", "2.5px", "4px");
+
+  // 1. 徕卡 · 落款：左下角三行，机型前一枚红点，参数是衬线斜体（无衬线 / 衬线混排）。
+  if (definition.layout === "leica-signature") {
     return (
       <div
         className={cn(
-          "pointer-events-none absolute z-10 flex flex-col items-end",
-          sz("bottom-1 right-1", "bottom-3 right-3", "bottom-7 right-7"),
+          "pointer-events-none absolute z-10 flex max-w-[80%] flex-col items-start",
+          atBottomLeft,
+          className,
+        )}
+      >
+        <span className={cn("flex max-w-full items-center truncate", sz("gap-[1px]", "gap-1", "gap-1.5"))}>
+          <Dot size={dotSize} color={dot} />
+          <span
+            className={cn("truncate font-light uppercase", sizeModel, trackModel)}
+            style={{ color: inkModel }}
+          >
+            {model}
+          </span>
+        </span>
+        {params && (
+          <span
+            className={cn(lineGap, "max-w-full truncate font-serif italic", sizeParams, trackParams)}
+            style={{ color: inkParams }}
+          >
+            {params}
+          </span>
+        )}
+        {!micro && (
+          <span
+            className={cn(lineGap, "max-w-full truncate font-light", sizeCopy, trackCopy)}
+            style={{ color: inkCopy }}
+          >
+            {copyright}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  // 2. 徕卡 · 刻线：右下角，衬线机型在上、一条发丝刻线居中、等宽参数与版权在下。
+  if (definition.layout === "leica-rule") {
+    return (
+      <div
+        className={cn(
+          "pointer-events-none absolute z-10 flex max-w-[80%] flex-col items-end",
+          atBottomRight,
+          className,
+        )}
+      >
+        <span
+          className={cn("max-w-full truncate font-serif uppercase", sizeModel, trackModel)}
+          style={{ color: inkModel }}
+        >
+          {model}
+        </span>
+        <span
+          aria-hidden
+          className={cn("block w-full border-t border-solid", sz("mt-[1px]", "mt-1", "mt-1.5"))}
+          style={{ borderColor: rule }}
+        />
+        {params && (
+          <span
+            className={cn(lineGap, "max-w-full truncate font-mono", sizeParams, trackParams)}
+            style={{ color: inkParams }}
+          >
+            {params}
+          </span>
+        )}
+        {!micro && (
+          <span
+            className={cn(lineGap, "max-w-full truncate font-mono uppercase", sizeCopy, trackCopy)}
+            style={{ color: inkCopy }}
+          >
+            {copyright}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  // 3. 徕卡 · 素白：左下角两行，无红点、无线条，机型字号最大、字距压到最紧。
+  if (definition.layout === "leica-plain") {
+    return (
+      <div
+        className={cn(
+          "pointer-events-none absolute z-10 flex max-w-[80%] flex-col items-start",
+          atBottomLeft,
           className,
         )}
       >
         <span
           className={cn(
-            "max-w-full truncate border-y border-solid font-light uppercase text-white/90",
-            sz(
-              "py-[1px] text-[3.5px] tracking-[0.2em]",
-              "py-[3px] text-[6.5px] tracking-[0.3em]",
-              "py-1.5 text-[10px] tracking-[0.4em]",
-            ),
+            "max-w-full truncate font-light uppercase tracking-[-0.01em]",
+            sz("text-[4px]", "text-[7.5px]", "text-[15px]"),
           )}
-          style={{ borderColor: accentLine, textShadow: HAIR_SHADOW }}
+          style={{ color: inkModel }}
         >
-          {BRAND} · {signature}
+          {model}
         </span>
-      </div>
-    );
-  }
-
-  // 2. 上下双行参数式：上行机型与光圈 / 快门 / ISO，下行品牌与署名，右对齐堆叠。
-  if (definition.layout === "stacked") {
-    return (
-      <div
-        className={cn(
-          "pointer-events-none absolute z-10 flex flex-col items-end",
-          sz("bottom-1 right-1", "bottom-3 right-3", "bottom-7 right-7"),
-          className,
+        {params && (
+          <span
+            className={cn(lineGap, "max-w-full truncate font-light", sizeParams, "tracking-[0.02em]")}
+            style={{ color: inkParams }}
+          >
+            {params}
+          </span>
         )}
-      >
-        <span
-          className={cn(
-            "max-w-full truncate font-light uppercase text-white/70",
-            sz(
-              "text-[3px] tracking-[0.16em]",
-              "text-[5px] tracking-[0.24em]",
-              "text-[8px] tracking-[0.3em]",
-            ),
-          )}
-          style={{ textShadow: HAIR_SHADOW }}
-        >
-          {caption}
-        </span>
-        <span
-          className={cn(
-            "mt-px max-w-full truncate font-light uppercase text-white/95",
-            sz(
-              "text-[4.5px] tracking-[0.1em]",
-              "text-[8px] tracking-[0.18em]",
-              "text-[12px] tracking-[0.22em]",
-            ),
-          )}
-          style={{ textShadow: SOFT_SHADOW }}
-        >
-          {BRAND} · {signature}
-        </span>
-      </div>
-    );
-  }
-
-  // 3. 极简单行：左下角一行署名，无框无底衬，留白最大。
-  if (definition.layout === "single") {
-    return (
-      <div
-        className={cn(
-          "pointer-events-none absolute z-10 max-w-[85%]",
-          sz("bottom-1 left-1", "bottom-3 left-3", "bottom-7 left-7"),
-          className,
+        {!micro && (
+          <span
+            className={cn(lineGap, "max-w-full truncate font-light", sizeCopy, "tracking-[0.04em]")}
+            style={{ color: inkCopy }}
+          >
+            {copyright}
+          </span>
         )}
-      >
-        <span
-          className={cn(
-            "block truncate font-light uppercase text-white/85",
-            sz(
-              "text-[4px] tracking-[0.14em]",
-              "text-[7.5px] tracking-[0.24em]",
-              "text-[11px] tracking-[0.34em]",
-            ),
-          )}
-          style={{ textShadow: SOFT_SHADOW }}
-        >
-          {signature}
-          <span className="ml-1 opacity-55">{BRAND}</span>
-        </span>
       </div>
     );
   }
 
-  // 4. 竖排侧签：左侧竖排的一行细字落款，像书脊上的签名。
-  if (definition.layout === "vertical") {
+  // 4. 徕卡 · 侧签：左侧竖排三列（机型 / 参数 / 版权），底部一枚小红点。
+  if (definition.layout === "leica-side") {
     return (
       <div
         className={cn(
           "pointer-events-none absolute z-10 flex items-end",
-          sz("bottom-1 left-1", "bottom-3 left-2", "bottom-8 left-6"),
+          sz("bottom-1 left-1 gap-[1px]", "bottom-3 left-2 gap-1", "bottom-8 left-5 gap-2"),
           className,
         )}
       >
         <span
-          className={cn(
-            "whitespace-nowrap font-light text-white/85",
-            sz(
-              "text-[3.5px] tracking-[0.06em]",
-              "text-[6px] tracking-[0.28em]",
-              "text-[9px] tracking-[0.42em]",
-            ),
-          )}
-          style={{ writingMode: "vertical-rl", textShadow: HAIR_SHADOW }}
+          className={cn("whitespace-nowrap font-light uppercase", sizeModel, "tracking-[0.04em]")}
+          style={{ writingMode: "vertical-rl", color: inkModel }}
         >
-          {/* 极小样片（44×58）放不下「署名 + 品牌」，只留署名，避免竖排文字被裁切 */}
-          {micro ? signature : `${signature} · ${BRAND}`}
+          {model}
         </span>
+        {!micro && params && (
+          <span
+            className={cn("whitespace-nowrap font-serif italic", sizeParams, "tracking-[0.08em]")}
+            style={{ writingMode: "vertical-rl", color: inkParams }}
+          >
+            {params}
+          </span>
+        )}
+        {!micro && (
+          <span
+            className={cn("whitespace-nowrap font-light", sizeCopy, "tracking-[0.1em]")}
+            style={{ writingMode: "vertical-rl", color: inkCopy }}
+          >
+            {copyright}
+          </span>
+        )}
+        <Dot size={dotSize} color={dot} />
       </div>
     );
   }
 
-  // 5. 电影黑白：底部居中的宽字距单行字幕，压一层极淡的暗色渐变把字托住。
-  if (definition.layout === "cinema") {
+  // 5. 徕卡 · 夹签：左下角，机型与参数左右分列，被上下两条发丝线夹住。
+  if (definition.layout === "leica-bracket") {
     return (
-      <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 z-10", className)}>
+      <div
+        className={cn(
+          "pointer-events-none absolute z-10 flex flex-col",
+          atBottomLeft,
+          sz("w-[64%]", "w-[70%]", "w-[62%]"),
+          className,
+        )}
+      >
+        <span aria-hidden className="block w-full border-t border-solid" style={{ borderColor: rule }} />
         <span
           className={cn(
-            "absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/45 via-black/12 to-transparent",
-            sz("h-5", "h-12", "h-24"),
+            "flex w-full items-baseline justify-between",
+            sz("gap-1 py-px", "gap-2 py-[2px]", "gap-3 py-1"),
           )}
-          aria-hidden
-        />
-        <div className={cn("relative flex justify-center", sz("px-1 pb-[2px]", "px-3 pb-2", "px-6 pb-4"))}>
+        >
+          <span
+            className={cn("min-w-0 truncate font-light uppercase", sizeModel, trackModel)}
+            style={{ color: inkModel }}
+          >
+            {model}
+          </span>
+          {params && (
+            <span
+              className={cn("min-w-0 truncate text-right font-mono", sizeParams, trackParams)}
+              style={{ color: inkParams }}
+            >
+              {params}
+            </span>
+          )}
+        </span>
+        <span aria-hidden className="block w-full border-t border-solid" style={{ borderColor: rule }} />
+        {!micro && (
           <span
             className={cn(
-              "max-w-full truncate font-light uppercase text-white/90",
-              sz(
-                "text-[3.5px] tracking-[0.24em]",
-                "text-[6px] tracking-[0.36em]",
-                "text-[10px] tracking-[0.5em]",
-              ),
+              "self-start font-light",
+              sz("mt-[1px]", "mt-[2px]", "mt-1"),
+              sizeCopy,
+              trackCopy,
             )}
-            style={{ textShadow: HAIR_SHADOW }}
+            style={{ color: inkCopy }}
           >
-            {signature} · {BRAND}
+            {copyright}
           </span>
-        </div>
+        )}
       </div>
     );
   }
 
-  // 6. 参数三联：品牌 / 参数 / 署名三段，用发丝竖线分隔成同一行。
-  if (definition.layout === "triplet") {
+  // 6. 哈苏 · 中轴：底部居中，大写机型 / 一条细分隔线 / 斜杠参数 / 版权。
+  if (definition.layout === "hasselblad-center") {
     return (
       <div
         className={cn(
-          "pointer-events-none absolute z-10 flex justify-end",
-          sz("bottom-1 right-1", "bottom-3 right-3", "bottom-7 right-7"),
+          "pointer-events-none absolute inset-x-0 z-10 flex flex-col items-center",
+          sz("bottom-1", "bottom-3", "bottom-6"),
           className,
         )}
       >
-        <div
-          className={cn(
-            "flex max-w-full items-center font-light uppercase",
-            sz("gap-1 text-[3px] tracking-[0.14em]", "gap-2 text-[5.5px] tracking-[0.22em]", "gap-3 text-[8.5px] tracking-[0.28em]"),
-          )}
-          style={{ textShadow: HAIR_SHADOW }}
-        >
-          <span className="shrink-0 text-white/70">{BRAND}</span>
-          <span
-            className={cn("truncate border-l border-solid text-white/80", sz("pl-1", "pl-2", "pl-3"))}
-            style={{ borderColor: accentLine }}
-          >
-            {spec}
-          </span>
-          <span
-            className={cn("shrink-0 truncate border-l border-solid text-white/95", sz("pl-1", "pl-2", "pl-3"))}
-            style={{ borderColor: accentLine }}
-          >
-            {signature}
-          </span>
-        </div>
-      </div>
-    );
-  }
-
-  // 7. 细线画框：内缩一根发丝细线框（1px，不是粗白边），框内右下角只留一行小字。
-  if (definition.layout === "hairline") {
-    return (
-      <div
-        className={cn("pointer-events-none absolute z-10", sz("inset-1", "inset-2", "inset-6"), className)}
-      >
         <span
-          className="absolute inset-0 border border-solid"
-          style={{ borderColor: `${definition.accent}59` }}
+          className={cn("max-w-[86%] truncate font-light uppercase", sizeModel, trackModel)}
+          style={{ color: inkModel }}
+        >
+          {model}
+        </span>
+        <span
           aria-hidden
-        />
-        <span
           className={cn(
-            "absolute truncate font-light uppercase text-white/85",
-            sz(
-              "bottom-[2px] right-[2px] text-[3px] tracking-[0.18em]",
-              "bottom-1 right-1 text-[5px] tracking-[0.24em]",
-              "bottom-2.5 right-3 text-[8px] tracking-[0.32em]",
-            ),
+            "block border-t border-solid",
+            sz("mt-[1px] w-3", "mt-[2px] w-8", "mt-1.5 w-16"),
           )}
-          style={{ textShadow: HAIR_SHADOW }}
-        >
-          {signature}
-        </span>
+          style={{ borderColor: rule }}
+        />
+        {params && (
+          <span
+            className={cn(lineGap, "max-w-[86%] truncate font-light uppercase", sizeParams, trackParams)}
+            style={{ color: inkParams }}
+          >
+            {params}
+          </span>
+        )}
+        {!micro && (
+          <span
+            className={cn(lineGap, "max-w-[86%] truncate font-light uppercase", sizeCopy, trackCopy)}
+            style={{ color: inkCopy }}
+          >
+            {copyright}
+          </span>
+        )}
       </div>
     );
   }
 
-  // 8. 机身铭牌：左上角两行铭牌小字 —— 品牌在上，署名与性别在下。
-  if (definition.layout === "plate") {
+  // 7. 哈苏 · 右下：右对齐三行，不加任何分隔线，最克制的一版。
+  if (definition.layout === "hasselblad-corner") {
     return (
       <div
         className={cn(
-          "pointer-events-none absolute z-10 flex max-w-[70%] flex-col items-start",
-          sz("left-1 top-1", "left-3 top-3", "left-7 top-7"),
+          "pointer-events-none absolute z-10 flex max-w-[80%] flex-col items-end",
+          atBottomRight,
+          className,
+        )}
+      >
+        <span
+          className={cn("max-w-full truncate font-light uppercase", sizeModel, trackModel)}
+          style={{ color: inkModel }}
+        >
+          {model}
+        </span>
+        {params && (
+          <span
+            className={cn(lineGap, "max-w-full truncate font-light uppercase", sizeParams, trackParams)}
+            style={{ color: inkParams }}
+          >
+            {params}
+          </span>
+        )}
+        {!micro && (
+          <span
+            className={cn(lineGap, "max-w-full truncate font-light uppercase", sizeCopy, trackCopy)}
+            style={{ color: inkCopy }}
+          >
+            {copyright}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  // 8. 哈苏 · 铭条：左下角，文字左侧一条竖向细分隔线。
+  if (definition.layout === "hasselblad-rail") {
+    return (
+      <div
+        className={cn(
+          "pointer-events-none absolute z-10 flex max-w-[80%] flex-col items-start border-l border-solid",
+          atBottomLeft,
+          sz("pl-[2px]", "pl-1.5", "pl-3"),
+          className,
+        )}
+        style={{ borderColor: rule }}
+      >
+        <span
+          className={cn("max-w-full truncate font-light uppercase", sizeModel, trackModel)}
+          style={{ color: inkModel }}
+        >
+          {model}
+        </span>
+        {params && (
+          <span
+            className={cn(lineGap, "max-w-full truncate font-light uppercase", sizeParams, trackParams)}
+            style={{ color: inkParams }}
+          >
+            {params}
+          </span>
+        )}
+        {!micro && (
+          <span
+            className={cn(lineGap, "max-w-full truncate font-light uppercase", sizeCopy, trackCopy)}
+            style={{ color: inkCopy }}
+          >
+            {copyright}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  // 9. 哈苏 · 单行：底部居中一行，机型与参数全部用斜杠串起，版权收窄一号。徕卡系是
+  //    「机型 + 参数」两行结构，这里刻意只留一行，和徕卡系的排版彻底区分开。
+  if (definition.layout === "hasselblad-inline") {
+    return (
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-x-0 z-10 flex justify-center",
+          sz("bottom-1", "bottom-3", "bottom-6"),
           className,
         )}
       >
         <span
           className={cn(
-            "truncate font-light uppercase text-white/65",
-            sz(
-              "text-[3px] tracking-[0.26em]",
-              "text-[5px] tracking-[0.4em]",
-              "text-[8px] tracking-[0.55em]",
-            ),
+            "flex max-w-[92%] items-baseline uppercase",
+            sz("gap-[2px]", "gap-1", "gap-1.5"),
+            sizeParams,
+            trackParams,
           )}
-          style={{ textShadow: HAIR_SHADOW }}
+          style={{ color: inkParams }}
         >
-          {BRAND}
-        </span>
-        <span
-          className={cn(
-            "mt-px truncate font-light text-white/95",
-            sz(
-              "text-[4px] tracking-[0.12em]",
-              "text-[7.5px] tracking-[0.2em]",
-              "text-[11px] tracking-[0.26em]",
-            ),
+          <span className={cn("shrink-0", sizeModel, trackModel)} style={{ color: inkModel }}>
+            {model}
+          </span>
+          {params && (
+            <>
+              <span aria-hidden className="shrink-0 opacity-60">/</span>
+              <span className="min-w-0 truncate">{params}</span>
+            </>
           )}
-          style={{ textShadow: SOFT_SHADOW }}
-        >
-          {signature}
+          {!micro && (
+            <>
+              <span aria-hidden className="shrink-0 opacity-60">/</span>
+              <span className={cn("shrink-0", sizeCopy, trackCopy)} style={{ color: inkCopy }}>
+                {copyright}
+              </span>
+            </>
+          )}
         </span>
       </div>
     );
   }
 
-  // 9. 机顶刻字：顶部居中的等宽刻字 + 一条发丝短线，像相机机顶的铭文。
-  return (
-    <div
-      className={cn(
-        "pointer-events-none absolute inset-x-0 z-10 flex flex-col items-center",
-        sz("top-1", "top-2", "top-6"),
-        className,
-      )}
-    >
-      <span
+  // 10. 哈苏 · 分栏：右下角，机型与参数被一条竖向细线分成两栏，版权在下方。
+  if (definition.layout === "hasselblad-pair") {
+    return (
+      <div
         className={cn(
-          "max-w-[80%] truncate font-mono uppercase text-white/85",
-          sz(
-            "text-[3px] tracking-[0.12em]",
-            "text-[5px] tracking-[0.2em]",
-            "text-[8px] tracking-[0.3em]",
-          ),
+          "pointer-events-none absolute z-10 flex max-w-[86%] flex-col items-end",
+          atBottomRight,
+          className,
         )}
-        style={{ textShadow: HAIR_SHADOW }}
       >
-        {BRAND} · {signature}
-      </span>
-      <span
-        className={cn("mt-[2px] block border-t border-solid", sz("w-6", "w-12", "w-28"))}
-        style={{ borderColor: accentLine }}
-        aria-hidden
-      />
-    </div>
-  );
+        <span className={cn("flex max-w-full items-center", sz("gap-1", "gap-1.5", "gap-2.5"))}>
+          <span
+            className={cn("min-w-0 truncate font-light uppercase", sizeModel, trackModel)}
+            style={{ color: inkModel }}
+          >
+            {model}
+          </span>
+          <span
+            aria-hidden
+            className={cn("block shrink-0 self-stretch border-l border-solid", sz("h-[3px]", "h-3", "h-5"))}
+            style={{ borderColor: rule }}
+          />
+          {params && (
+            <span
+              className={cn("min-w-0 truncate font-light uppercase", sizeParams, trackParams)}
+              style={{ color: inkParams }}
+            >
+              {params}
+            </span>
+          )}
+        </span>
+        {!micro && (
+          <span
+            className={cn(lineGap, "max-w-full truncate font-light uppercase", sizeCopy, trackCopy)}
+            style={{ color: inkCopy }}
+          >
+            {copyright}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  // 「不添加水印」以及未来新增的未知版式都不渲染，保持照片原始构图。
+  return null;
 }
