@@ -32,6 +32,15 @@ export interface WatermarkConfig {
 }
 
 /**
+ * 单个用户的水印配置，对应 GET/PUT /api/watermarks/config。
+ * gender 来自用户资料（male → 男 / female → 女，空串未设置），水印据此渲染性别；
+ * 接口只下发机器值，中文文案由展示层的 genderLabel() 映射。
+ */
+export interface UserWatermarkConfig extends WatermarkConfig {
+  gender: Gender;
+}
+
+/**
  * 性别：male 男 / female 女 / 空字符串表示未设置。
  * 接口与数据库都只认这三个值（严格小写），不做大小写 / 空格纠错，
  * 传 'MALE'、' male'、'男' 之类的值会拿到 400 invalid_gender。
@@ -356,46 +365,79 @@ export interface RegionCountry {
   provinces: RegionProvince[];
 }
 
+/**
+ * 水印模版的版式风格：前端 <Watermark> 按它选择一套排版，
+ * 后端的模版列表接口下发同一个值，前后端因此不会各说各话。
+ */
+export type WatermarkLayout =
+  /** 经典白边：白色卡纸边框 + 底边说明文字 */
+  | "matte"
+  /** 相机参数风：底部信息条，标注相机、镜头与拍摄参数 */
+  | "camera"
+  /** 极简文字叠印：画面角落直接叠字，无底衬 */
+  | "type"
+  /** 性别徽章风：圆形徽章展示性别（男 / 女）与署名 */
+  | "gender-badge"
+  /** 不添加水印 */
+  | "none";
+
 export interface WatermarkTemplate {
   id: string;
   name: string;
   description: string;
+  /** 版式风格，决定水印组件渲染哪一套排版 */
+  layout: WatermarkLayout;
   accent: string;
 }
 
-// 系统支持的水印模板（前端渲染，后端校验 ID）
+// 系统支持的水印模板（前端渲染，后端校验 ID；模版列表由 GET /api/watermarks/templates 下发）
 export const WATERMARK_TEMPLATES: WatermarkTemplate[] = [
   {
     id: "classic",
-    name: "旅行手记",
-    description: "左下角城市 · 日期，像一本随行手账",
+    name: "经典白边",
+    description: "白色卡纸边框 + 底边说明文字，像一张刚冲印出来的相片",
+    layout: "matte",
     accent: "#F4E9D8",
   },
   {
-    id: "minimal",
-    name: "极简署名",
-    description: "右下角 @用户名，轻巧不打扰画面",
-    accent: "#FFFFFF",
-  },
-  {
     id: "film",
-    name: "胶片边框",
-    description: "底部胶卷式信息条，记录相机与参数",
+    name: "相机参数风",
+    description: "底部黑色信息条，标注相机、镜头、ISO 与快门",
+    layout: "camera",
     accent: "#E8C547",
   },
   {
+    id: "minimal",
+    name: "极简文字叠印",
+    description: "右下角直接叠一行署名，不加任何底衬",
+    layout: "type",
+    accent: "#FFFFFF",
+  },
+  {
     id: "badge",
-    name: "行迹徽章",
-    description: "左上角圆形徽章，强化个人品牌",
+    name: "性别徽章风",
+    description: "左上角圆形徽章，把性别（男 / 女）与署名做成个人印记",
+    layout: "gender-badge",
     accent: "#E4572E",
   },
   {
     id: "none",
     name: "不添加水印",
     description: "保持照片原始构图",
+    layout: "none",
     accent: "#78716C",
   },
 ];
+
+/** 只读查询：未知 id（历史数据 / 脏值）回退到第一套模版，渲染层不会拿到 undefined */
+export function findWatermarkTemplate(id: string | null | undefined): WatermarkTemplate {
+  return WATERMARK_TEMPLATES.find((template) => template.id === id) ?? WATERMARK_TEMPLATES[0];
+}
+
+/** 模版 ID 白名单校验，与后端 validWatermark 用同一份 id 列表 */
+export function isWatermarkTemplateId(id: unknown): id is string {
+  return typeof id === "string" && WATERMARK_TEMPLATES.some((template) => template.id === id);
+}
 
 /**
  * 主题色（五态）：浅色 → 暗夜 → 粉色 → 蓝色 → 黄色。

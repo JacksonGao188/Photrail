@@ -16,7 +16,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import type { Guide, Post } from "@trailog/shared";
-import { genderLabel } from "@trailog/shared";
+import { findWatermarkTemplate, genderLabel } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -355,7 +355,7 @@ export function ProfilePage() {
                 )}
               />
               <span className="font-medium text-ink-soft">
-                {p.watermarkEnabled ? templateName(p.watermarkTemplate) : "已关闭"}
+                {p.watermarkEnabled ? findWatermarkTemplate(p.watermarkTemplate).name : "已关闭"}
               </span>
             </p>
             <p className="mt-1 truncate text-[10px] text-stone/85">
@@ -533,15 +533,4 @@ function Empty({ text, cta }: { text: string; cta?: { to: string; label: string 
       )}
     </div>
   );
-}
-
-function templateName(id: string): string {
-  const map: Record<string, string> = {
-    classic: "旅行手记",
-    minimal: "极简署名",
-    film: "胶片边框",
-    badge: "行迹徽章",
-    none: "不添加水印",
-  };
-  return map[id] || "旅行手记";
 }

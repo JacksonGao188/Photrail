@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, Lock, LogOut, Save, ShieldCheck, Upload, Wand2 } from "lucide-react";
 import type { Gender, Me } from "@trailog/shared";
 import { GENDER_OPTIONS, WATERMARK_TEMPLATES, genderLabel } from "@trailog/shared";
@@ -34,6 +34,49 @@ export function SettingsPage() {
   const [footprintsPublic, setFootprintsPublic] = useState(false);
   const [initialized, setInitialized] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  // 水印配置接口只用来做一次初始对齐（含 gender），之后以页面内的即时编辑为准，
+  // 避免后台重新拉取把用户还没保存的性别改动覆盖掉。
+  const configSynced = useRef(false);
+
+  // 可选模版由后端 /api/watermarks/templates 下发，共享包定义作为首屏兜底
+  const templatesQuery = useQuery({
+    queryKey: ["watermark-templates"],
+    queryFn: api.fetchWatermarkTemplates,
+    initialData: { templates: WATERMARK_TEMPLATES },
+    staleTime: Infinity,
+  });
+  const templates = templatesQuery.data?.templates?.length
+    ? templatesQuery.data.templates
+    : WATERMARK_TEMPLATES;
+
+  // 当前登录用户的水印配置（模版 / 开关 / gender）
+  const watermarkConfigQuery = useQuery({
+    queryKey: ["watermark-config"],
+    queryFn: api.fetchWatermarkConfig,
+    enabled: Boolean(user),
+    staleTime: 60_000,
+  });
+
+  // 切换模版 / 开关立即写入后端，预览与持久化同一次交互完成
+  const persistWatermark = useMutation({
+    mutationFn: (patch: { template?: string; enabled?: boolean }) => api.saveWatermarkConfig(patch),
+    onSuccess: ({ config }) => {
+      if (user) {
+        setUser({
+          ...user,
+          watermarkTemplate: config.template,
+          watermarkEnabled: config.enabled,
+          gender: config.gender,
+        });
+        // 水印出现在主页、信息流与详情页，清缓存避免返回时仍是旧模版
+        void queryClient.invalidateQueries({ queryKey: ["profile", user.username] });
+        void queryClient.invalidateQueries({ queryKey: ["user-posts", user.username] });
+        void queryClient.invalidateQueries({ queryKey: ["posts"] });
+      }
+      toast("水印设置已保存");
+    },
+    onError: (err) => toast(err instanceof Error ? err.message : "水印设置保存失败", "error"),
+  });
 
   useEffect(() => {
     if (!user || initialized) return;
@@ -48,6 +91,15 @@ export function SettingsPage() {
     setFootprintsPublic(Boolean(user.footprintsPublic));
     setInitialized(true);
   }, [user, initialized]);
+
+  useEffect(() => {
+    const config = watermarkConfigQuery.data?.config;
+    if (!config || configSynced.current) return;
+    configSynced.current = true;
+    setTemplate(config.template);
+    setEnabled(config.enabled);
+    setGender((prev) => prev || config.gender);
+  }, [watermarkConfigQuery.data]);
 
   const save = useMutation({
     mutationFn: () =>
@@ -270,6 +322,7 @@ export function SettingsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="flex items-center gap-2 text-sm font-medium">
                 <Wand2 size={15} className="text-ink-soft" /> 照片水印模版
+                {persistWatermark.isPending && <Loader2 size={12} className="animate-spin text-stone" />}
               </h2>
               <label className="flex cursor-pointer items-center gap-2.5 text-xs text-stone">
                 对外展示时启用水印
@@ -277,7 +330,11 @@ export function SettingsPage() {
                   <input
                     type="checkbox"
                     checked={enabled}
-                    onChange={(e) => setEnabled(e.target.checked)}
+                    onChange={(e) => {
+                      setEnabled(e.target.checked);
+                      // 开关水印立即生效并持久化，不依赖「保存设置」按钮
+                      persistWatermark.mutate({ enabled: e.target.checked });
+                    }}
                     className="peer sr-only"
                   />
                   <span className="block h-6 w-10 rounded-full bg-line transition peer-checked:bg-ink" />
@@ -287,12 +344,15 @@ export function SettingsPage() {
             </div>
 
             <div className={cn("mt-5 grid gap-3 sm:grid-cols-2", !enabled && "opacity-50")}>
-              {WATERMARK_TEMPLATES.map((t) => (
+              {templates.map((t) => (
                 <button
                   key={t.id}
                   type="button"
-                  disabled={!enabled}
-                  onClick={() => setTemplate(t.id)}
+                  onClick={() => {
+                    // 先更新本地 state（预览即时生效），再写入后端完成持久化
+                    setTemplate(t.id);
+                    persistWatermark.mutate({ template: t.id });
+                  }}
                   className={cn(
                     "group relative overflow-hidden rounded-lg border text-left transition",
                     template === t.id ? "border-ink ring-2 ring-ink/10" : "border-line hover:border-ink/30",
@@ -329,7 +389,8 @@ export function SettingsPage() {
 
             <p className="mt-4 flex items-start gap-1.5 rounded-xl bg-cream/70 px-3 py-2.5 text-[10px] leading-relaxed text-stone">
               <ShieldCheck size={13} className="mt-0.5 shrink-0 text-ink-soft" />
-              水印只影响平台内的展示效果与导出图片；服务器始终保留未加水印的原图与完整 EXIF。
+              模版与水印开关会立即保存，上面的预览、主页与信息流同步更新；水印只影响平台内的展示效果与导出图片，
+              服务器始终保留未加水印的原图与完整 EXIF。
             </p>
           </section>
 
@@ -439,7 +500,7 @@ export function SettingsPage() {
             </div>
           </div>
           <p className="mt-3 text-center text-[10px] text-stone">
-            保存后，新发布的照片会立即使用该模版。
+            切模版后立即生效并已保存，新发布的照片会使用当前模版。
           </p>
         </aside>
       </div>
