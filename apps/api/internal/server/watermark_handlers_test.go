@@ -71,6 +71,9 @@ func TestListWatermarkTemplatesHasTenTemplates(t *testing.T) {
 
 // 原有 5 个模版 id 必须仍然有效（不破坏已保存配置），新增 5 个模版 id 也要在名单里。
 func TestWatermarkTemplateIDsStayCompatible(t *testing.T) {
+	if len(watermarkTemplates) != 10 {
+		t.Fatalf("模版数量 = %d, want 10（9 套可选 + 不添加水印）", len(watermarkTemplates))
+	}
 	legacy := []string{"classic", "film", "minimal", "badge", "none"}
 	added := []string{"postcard", "ticket", "frame", "ribbon", "hud"}
 	for _, id := range append(append([]string{}, legacy...), added...) {
@@ -80,6 +83,31 @@ func TestWatermarkTemplateIDsStayCompatible(t *testing.T) {
 		if got := normalizeWatermark(id); got != id {
 			t.Fatalf("normalizeWatermark(%q) = %q, 已知 id 不能改写成其它值", id, got)
 		}
+	}
+}
+
+// 旧版装饰性版式（粗白边 / 色块徽章 / 斜角丝带 / 邮戳 / 票根 / 取景刻度）必须彻底下线：
+// 10 套模版全部换成徕卡 / 哈苏风格后，下发列表里不能再出现这些 layout。
+func TestWatermarkLayoutsAreRedesigned(t *testing.T) {
+	legacy := map[string]bool{
+		"matte": true, "camera": true, "type": true, "gender-badge": true,
+		"postcard": true, "ticket": true, "corner-frame": true, "ribbon": true, "hud": true,
+	}
+	for _, tpl := range watermarkTemplates {
+		if legacy[tpl.Layout] {
+			t.Fatalf("模版 %s 仍在用旧版式 %s，重做后不应残留粗边框 / 色块徽章等旧设计", tpl.ID, tpl.Layout)
+		}
+	}
+	// 风格间要能一眼区分：除 none 外每套模版的 layout 不重复。
+	seen := map[string]string{}
+	for _, tpl := range watermarkTemplates {
+		if tpl.Layout == "none" {
+			continue
+		}
+		if prev, ok := seen[tpl.Layout]; ok {
+			t.Fatalf("模版 %s 与 %s 共用版式 %s，风格区分度不够", tpl.ID, prev, tpl.Layout)
+		}
+		seen[tpl.Layout] = tpl.ID
 	}
 }
 

@@ -33,10 +33,10 @@ Monorepo 结构，前端 React，后端 Go，数据落在 PostgreSQL + Redis，�
 - 点赞、收藏、评论、关注、个人主页、搜索、城市与景点聚合
 
 ### 个人空间与水印
-- 9 套可选照片水印模版（风格差异明显）：经典白边 / 相机参数风 / 极简文字叠印 / 性别徽章风 / 明信片邮戳 / 车票票根 / 四角描边 / 斜角丝带 / 取景器 HUD，另有「不添加水印」
+- 9 套可选照片水印模版（徕卡 / 哈苏风格的极简设计，版式差异明显）：徕卡腰线 / 哈苏双行 / 极简单行 / 竖排侧签 / 电影黑白 / 参数三联 / 细线画框 / 机身铭牌 / 机顶刻字，另有「不添加水印」
 - 模版定义（id / 名称 / 说明 / 版式 `layout` / 主色 `accent` / 文字色 `ink`）由 `packages/shared` 的 `WATERMARK_TEMPLATES` 统一维护，后端 `GET /api/watermarks/templates` 下发同一份列表
-- 模版 id 只增不删：旧配置（`classic` / `film` / `minimal` / `badge` / `none`）保持兼容，配置里的未知 id 读取时回退到默认模版 `classic`
-- 水印署名展示用户性别：`@username · 男` / `@username · 女`（`genderLabel()` 映射），性别徽章风把「男 / 女」直接做成圆形徽章；未设置性别时省略性别
+- 模版 id 只增不删：旧配置（`classic` / `film` / `minimal` / `badge` / `postcard` / `ticket` / `frame` / `ribbon` / `hud` / `none`）全部保持兼容（仅重做视觉，id 不变），配置里的未知 id 读取时回退到默认模版 `classic`
+- 水印署名展示用户性别：`@username · 男` / `@username · 女`（`genderLabel()` 映射）；未设置性别时省略性别而不渲染占位
 - 设置页实时预览并切换模版，切换与开关立即调用 `PUT /api/watermarks/config` 持久化
 - 水印只影响展示层，服务端始终保留未加水印的原图与 EXIF
 - 可单独开关水印
@@ -247,22 +247,25 @@ pnpm db:backup                     # 生成 backups/trailog-<时间>.sql.gz
 上传时前端用 Canvas 把所选滤镜烘焙进展示图，同时把**原始文件**作为 `original` 一并上传。服务端分别存储两份：成片走展示，原图只用于 EXIF 解析并保留。因此「滤镜可见」与「元数据完整」不互斥。解析失败不会阻断上传，只是 `exif` 为空。
 
 ### 水印
-水印在渲染层根据 `user.watermarkTemplate` 实时叠加，不改动媒体文件。模版的版式由共享包 `WATERMARK_TEMPLATES[].layout` 决定，前端 `<Watermark>` 按它渲染九套差异明显的排版：
+水印在渲染层根据 `user.watermarkTemplate` 实时叠加，不改动媒体文件。模版的版式由共享包 `WATERMARK_TEMPLATES[].layout` 决定，前端 `<Watermark>` 按它渲染九套差异明显的排版。
+整套视觉参考徕卡 / 哈苏：极简留白、小字号细字重、大字符间距、单行短文案（品牌名 + 机型 / 参数），文字默认落在右下 / 左下角并留安全边距；已取消粗白边、色块徽章、斜角丝带等装饰。
 
-| layout | 模版 | 观感 |
+| layout | 模版（id） | 观感 |
 | --- | --- | --- |
-| `matte` | 经典白边 | 白色卡纸边框 + 底边城市 / 日期 / 署名 |
-| `camera` | 相机参数风 | 底部黑色信息条，左边相机与 ISO / 光圈 / 快门，右边带性别署名 |
-| `type` | 极简文字叠印 | 右下角直接叠两行白字，无底衬 |
-| `gender-badge` | 性别徽章风 | 左上角圆形徽章直接展示性别（男 / 女） |
-| `postcard` | 明信片邮戳 | 底部米色纸条 + 虚线撕口，圆形邮戳里写性别，像真的寄出去的明信片 |
-| `ticket` | 车票票根 | 底部深色票据条 + 虚线撕口，烫印色 BOARDING 小字与地名 |
-| `corner-frame` | 四角描边 | 只画四角 L 形细线与一行署名，构图不被遮挡 |
-| `ribbon` | 斜角丝带 | 右上角斜拉一条彩色丝带，把性别与署名绣在带上 |
-| `hud` | 取景器 HUD | 四角取景刻度 + 等宽字体参数条，像相机取景器信息层 |
-| `none` | 不添加水印 | 保持照片原始构图 |
+| `waistline` | 徕卡腰线（`classic`） | 右下角单行细字，上下各一条发丝线，像徕卡机背的刻字 |
+| `stacked` | 哈苏双行（`film`） | 右对齐两行：机型与光圈 / 快门 / ISO 在上，品牌与署名在下 |
+| `single` | 极简单行（`minimal`） | 左下角一行署名 + 品牌，无框无底衬，留白最大 |
+| `vertical` | 竖排侧签（`badge`） | 左侧竖排的一行细字落款，像书脊上的签名 |
+| `cinema` | 电影黑白（`postcard`） | 底部居中的宽字距单行字幕，压一层极淡暗色渐变 |
+| `triplet` | 参数三联（`ticket`） | 品牌 / 参数 / 署名三段，用发丝竖线分隔成一行 |
+| `hairline` | 细线画框（`frame`） | 内缩一根 1px 发丝细线框，右下角只留一行小字 |
+| `plate` | 机身铭牌（`ribbon`） | 左上角两行铭牌小字：品牌在上，署名与性别在下 |
+| `engraved` | 机顶刻字（`hud`） | 顶部居中的等宽刻字 + 一条发丝短线，像机顶铭文 |
+| `none` | 不添加水印（`none`） | 保持照片原始构图 |
 
-设置页提供各模版的真实照片预览，切换模版或开关水印会立即 `PUT /api/watermarks/config` 落库，对外展示同步生效；关闭开关后不再叠加。署名会带上作者性别：`@username · 男` / `@username · 女`（`genderLabel()` 映射），性别未设置（空串）时只显示 `@username`，不渲染占位。模版 id 只增不删，新增模版不影响已保存的旧配置；读到列表外的未知 id 时前端 `findWatermarkTemplate()` 与后端 `normalizeWatermark()` 都回退到 `classic`。
+可读性：文字统一是浅色半透明白字（`white/65~95`）配一层柔和深色晕影，深色照片上是通透的白、浅色照片（雪地、天空、白墙）靠晕影拓出轮廓 —— 同一套模版自适应两种场景，不需要为深浅背景各做一套；电影黑白版另外压一层极淡的底部渐变，幕布式的黑白对照。模版 id 全部沿用旧值（`classic` / `film` / `minimal` / `badge` / `none` + `postcard` / `ticket` / `frame` / `ribbon` / `hud`），视觉重做但配置结构不变。
+
+设置页提供各模版的真实照片预览，切换模版或开关水印会立即 `PUT /api/watermarks/config` 落库，对外展示同步生效；关闭开关后不再叠加。署名会带上作者性别：`@username · 男` / `@username · 女`（`genderLabel()` 映射），性别未设置（空串）时只显示 `@username`，不渲染占位。模版 id 只增不删，重做视觉不影响已保存的旧配置；读到列表外的未知 id 时前端 `findWatermarkTemplate()` 与后端 `normalizeWatermark()` 都回退到 `classic`（现为徕卡腰线）。
 
 ### 缓存与限流
 攻略按请求参数哈希缓存 30 分钟；AI 生成按用户每小时限流。Redis 不可用时缓存与限流自动降级，不影响主流程。

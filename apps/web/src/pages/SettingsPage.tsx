@@ -394,7 +394,7 @@ export function SettingsPage() {
             <p className="mt-4 flex items-start gap-1.5 rounded-xl bg-cream/70 px-3 py-2.5 text-[10px] leading-relaxed text-stone">
               <ShieldCheck size={13} className="mt-0.5 shrink-0 text-ink-soft" />
               模版与水印开关会立即保存，上面的预览、主页与信息流同步更新；水印只影响平台内的展示效果与导出图片，
-              服务器始终保留未加水印的原图与完整 EXIF。已保存的模版始终可用，若配置里的模版已下线会自动回退到经典白边。
+              服务器始终保留未加水印的原图与完整 EXIF。已保存的模版始终可用，若配置里的模版已下线会自动回退到默认模版（徕卡腰线）。
             </p>
           </section>
 
@@ -469,7 +469,7 @@ export function SettingsPage() {
           <div className="surface overflow-hidden">
             <div className="border-b border-line/70 px-4 py-3">
               <p className="text-xs font-medium">对外展示预览</p>
-              <p className="mt-0.5 text-[10px] text-stone">其他旅行者看到的照片样式</p>
+              <p className="mt-0.5 text-[10px] text-stone">其他旅行者看到的照片样式 · 徕卡 / 哈苏风格的极简排版</p>
             </div>
             <div className="relative aspect-[4/5] overflow-hidden bg-mist">
               <SmartImage src={SAMPLE} alt="水印效果预览" seed="settings-preview" className="h-full w-full" eager />
@@ -481,7 +481,7 @@ export function SettingsPage() {
                 gender={gender}
                 city={homeCity || "在路上"}
                 date={formatDate(new Date().toISOString())}
-                exif={{ camera: "FUJIFILM X-T5", lens: "XF 23mm F1.4", iso: "200", aperture: "f/2.8", shutter: "1/500s" }}
+                exif={{ camera: "LEICA Q3", lens: "SUMMILUX 28mm", iso: "200", aperture: "f/2.8", shutter: "1/500s" }}
               />
             </div>
             <div className="p-4">
