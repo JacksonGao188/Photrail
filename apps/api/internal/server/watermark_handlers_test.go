@@ -12,9 +12,9 @@ import (
 	"trailog/internal/model"
 )
 
-// 模版列表接口至少下发 4 套可选模版（外加「不添加水印」），
-// 每套模版的版式（layout）互不相同，前端才能渲染出风格差异明显的预览。
-func TestListWatermarkTemplatesHasFourDistinctLayouts(t *testing.T) {
+// 模版列表接口下发 10 套模版（9 套可选 + 「不添加水印」），
+// 每套可选模版的版式（layout）互不相同，前端才能渲染出风格差异明显的预览。
+func TestListWatermarkTemplatesHasTenTemplates(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
@@ -31,17 +31,21 @@ func TestListWatermarkTemplatesHasFourDistinctLayouts(t *testing.T) {
 			Description string `json:"description"`
 			Layout      string `json:"layout"`
 			Accent      string `json:"accent"`
+			Ink         string `json:"ink"`
 		} `json:"templates"`
 	}
 	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("响应不是合法 JSON：%v（body=%s）", err, w.Body.String())
+	}
+	if len(resp.Templates) != 10 {
+		t.Fatalf("模版数 = %d, want 10", len(resp.Templates))
 	}
 
 	selectable := 0
 	layouts := map[string]bool{}
 	ids := map[string]bool{}
 	for _, tpl := range resp.Templates {
-		if tpl.ID == "" || tpl.Name == "" || tpl.Layout == "" || tpl.Accent == "" {
+		if tpl.ID == "" || tpl.Name == "" || tpl.Description == "" || tpl.Layout == "" || tpl.Accent == "" || tpl.Ink == "" {
 			t.Fatalf("模版字段不完整：%+v", tpl)
 		}
 		if ids[tpl.ID] {
@@ -60,8 +64,36 @@ func TestListWatermarkTemplatesHasFourDistinctLayouts(t *testing.T) {
 		}
 		layouts[tpl.Layout] = true
 	}
-	if selectable < 4 {
-		t.Fatalf("可选水印模版 = %d 套, want >= 4", selectable)
+	if selectable != 9 {
+		t.Fatalf("可选水印模版 = %d 套, want 9", selectable)
+	}
+}
+
+// 原有 5 个模版 id 必须仍然有效（不破坏已保存配置），新增 5 个模版 id 也要在名单里。
+func TestWatermarkTemplateIDsStayCompatible(t *testing.T) {
+	legacy := []string{"classic", "film", "minimal", "badge", "none"}
+	added := []string{"postcard", "ticket", "frame", "ribbon", "hud"}
+	for _, id := range append(append([]string{}, legacy...), added...) {
+		if !validWatermark(id) {
+			t.Fatalf("模版 id %q 未通过 validWatermark，已保存的配置会失效", id)
+		}
+		if got := normalizeWatermark(id); got != id {
+			t.Fatalf("normalizeWatermark(%q) = %q, 已知 id 不能改写成其它值", id, got)
+		}
+	}
+}
+
+// 未知 / 已下线的模版 id 读取时归一化到默认模版，而不是把脏值原样下发给前端。
+func TestWatermarkConfigFallsBackForUnknownTemplate(t *testing.T) {
+	for _, id := range []string{"hologram", "MAYBE", "", "classic "} {
+		u := &model.User{ID: "u1", Username: "tester", Gender: "male", WatermarkTemplate: id, WatermarkEnabled: true}
+		cfg := watermarkConfig(u)
+		if cfg["template"] != "classic" {
+			t.Fatalf("模板 id %q: 已知配置回退值 = %v, want classic", id, cfg["template"])
+		}
+		if cfg["gender"] != "male" {
+			t.Fatalf("模板 id %q: 回退不应影响 gender，got %v", id, cfg["gender"])
+		}
 	}
 }
 
