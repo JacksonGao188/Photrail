@@ -55,6 +55,7 @@ func snapshotFromPost(p *model.Post) *model.PostSnapshot {
 			Gender:            p.User.Gender,
 			WatermarkTemplate: p.User.WatermarkTemplate,
 			WatermarkEnabled:  p.User.WatermarkEnabled,
+			CameraBrand:       p.User.CameraBrand,
 		}
 	}
 	return snapshot

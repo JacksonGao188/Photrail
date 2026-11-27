@@ -29,6 +29,11 @@ export type Pace = "relaxed" | "balanced" | "intense";
 export interface WatermarkConfig {
   template: string;
   enabled: boolean;
+  /**
+   * 相机品牌：空串表示「无品牌」。为「无品牌」时渲染层不叠加任何品牌角标，
+   * 输出与新增该字段之前完全一致；选了品牌才在照片角落多画一枚自绘简标。
+   */
+  cameraBrand: CameraBrand;
 }
 
 /**
@@ -63,6 +68,42 @@ export function genderLabel(value: string | null | undefined): string {
   return GENDER_OPTIONS.find((option) => option.id === value)?.label ?? "";
 }
 
+/**
+ * 水印的相机品牌：空字符串表示「无品牌」（默认值，输出与旧版本一致）。
+ * 接口与数据库都只认这里列出的取值（严格小写），传 'Canon' / 'canon ' 之类会拿到
+ * 400 invalid_camera_brand，不做大小写与空格纠错，避免脏值进库。
+ * 品牌标识由渲染层用自绘 SVG 简标实现，不引入任何第三方商标图片资源。
+ */
+export type CameraBrand =
+  | ""
+  | "canon"
+  | "nikon"
+  | "sony"
+  | "fujifilm"
+  | "leica"
+  | "dji";
+
+/** 顺序即下拉框展示顺序；空串单独作为「无品牌」选项排在最前 */
+export const CAMERA_BRAND_OPTIONS: { id: CameraBrand; label: string }[] = [
+  { id: "", label: "无品牌" },
+  { id: "canon", label: "Canon" },
+  { id: "nikon", label: "Nikon" },
+  { id: "sony", label: "Sony" },
+  { id: "fujifilm", label: "Fujifilm" },
+  { id: "leica", label: "Leica" },
+  { id: "dji", label: "DJI" },
+];
+
+/** 品牌白名单校验：只有 CAMERA_BRAND_OPTIONS 里的机器值合法（含「无品牌」空串） */
+export function isCameraBrand(value: unknown): value is CameraBrand {
+  return typeof value === "string" && CAMERA_BRAND_OPTIONS.some((option) => option.id === value);
+}
+
+/** 把品牌机器值转成展示文案（canon → Canon），「无品牌」与未知值返回空串 */
+export function cameraBrandLabel(value: string | null | undefined): string {
+  return CAMERA_BRAND_OPTIONS.find((option) => option.id === value && option.id !== "")?.label ?? "";
+}
+
 export interface PublicUser {
   id: string;
   username: string;
@@ -71,6 +112,8 @@ export interface PublicUser {
   bio: string;
   /** 性别：male 男 / female 女 / 空串未设置 */
   gender?: Gender;
+  /** 相机品牌水印：空串（或缺失）= 无品牌，渲染层不加品牌角标 */
+  cameraBrand?: CameraBrand;
   homeCity: string;
   watermarkTemplate: string;
   watermarkEnabled: boolean;
@@ -817,6 +860,8 @@ export interface ChatPostAuthor {
   avatarUrl: string;
   /** 性别：male 男 / female 女 / 空串未设置；聊天卡片的水印据此展示性别 */
   gender?: Gender;
+  /** 相机品牌水印：空串（或缺失）= 无品牌 */
+  cameraBrand?: CameraBrand;
   watermarkTemplate?: string;
   watermarkEnabled?: boolean;
 }

@@ -1,4 +1,12 @@
-import { findWatermarkTemplate, genderLabel, type ExifMeta } from "@trailog/shared";
+import {
+  cameraBrandLabel,
+  findWatermarkTemplate,
+  genderLabel,
+  isCameraBrand,
+  type CameraBrand,
+  type ExifMeta,
+  type WatermarkLayout,
+} from "@trailog/shared";
 import { cn } from "@/lib/utils";
 
 /** 底片明暗：深色照片用模版的 ink，浅色照片用 inkOnLight（设置页预览可切换） */
@@ -11,6 +19,11 @@ interface WatermarkProps {
   displayName?: string;
   /** 作者性别：male → 男、female → 女；未设置（空串）时水印省略性别 */
   gender?: string;
+  /**
+   * 相机品牌（canon / nikon / sony / fujifilm / leica / dji）。
+   * 空串或未传 = 「无品牌」，渲染结果与新增该能力之前完全一致。
+   */
+  cameraBrand?: string;
   city?: string;
   date?: string;
   exif?: ExifMeta;
@@ -49,6 +62,143 @@ function Dot({ size, color }: { size: string; color: string }) {
 }
 
 /**
+ * 相机品牌的自绘简标（12×12 视图，全部用几何图元画成，不引入任何第三方商标图片）：
+ * 每家的标识只保留最具识别度的一两个几何特征——横键 / 竖腱 / 环 + 斜线 / 交叉线 /
+ * 环 + 心点 / 人形折线，在照片角落里只作极小的一枚点缀，不抢模版本身的排版。
+ */
+function BrandGlyph({ brand, size, color }: { brand: CameraBrand; size: number; color: string }) {
+  if (!brand) return null;
+  const stroke = { stroke: color, strokeWidth: 1.3, strokeLinecap: "round" as const };
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 12 12"
+      width={size}
+      height={size}
+      className="block shrink-0"
+      fill="none"
+    >
+      {brand === "canon" && (
+        <g fill={color}>
+          <rect x="1" y="2" width="10" height="1.4" rx="0.3" />
+          <rect x="3" y="5.3" width="6" height="1.4" rx="0.3" />
+          <rect x="4.5" y="8.6" width="3" height="1.4" rx="0.3" />
+        </g>
+      )}
+      {brand === "nikon" && (
+        <g fill={color}>
+          <rect x="1" y="3" width="1.4" height="7" rx="0.3" />
+          <rect x="5.3" y="1.5" width="1.4" height="8.5" rx="0.3" />
+          <rect x="9.6" y="3" width="1.4" height="7" rx="0.3" />
+        </g>
+      )}
+      {brand === "sony" && (
+        <g {...stroke}>
+          <circle cx="6" cy="6" r="4.4" />
+          <path d="M3.6 8.4 8.4 3.6" />
+        </g>
+      )}
+      {brand === "fujifilm" && (
+        <g {...stroke}>
+          <path d="M2 2.2 8.2 9.8" />
+          <path d="M8.2 2.2 2 9.8" />
+          <path d="M9.2 2.2 10 3.2" />
+        </g>
+      )}
+      {brand === "leica" && (
+        <g {...stroke}>
+          <circle cx="6" cy="6" r="4.3" />
+          <circle cx="6" cy="6" r="1.4" fill={color} stroke="none" />
+        </g>
+      )}
+      {brand === "dji" && <path d="M1.6 3 6 9.8 10.4 3" {...stroke} />}
+    </svg>
+  );
+}
+
+/**
+ * 品牌角标摆在哪一角：默认左上角，避开模版文字所在的留白区；
+ * 文字本身就在左上角的版式（对角双签 / 左上名录）或右上角的版式（右上角标）才换对角。
+ */
+function brandCorner(layout: WatermarkLayout): "left" | "right" {
+  if (layout === "leica-mark" || layout === "leica-diagonal") return "right";
+  if (layout === "hasselblad-ledger") return "right";
+  return "left";
+}
+
+/**
+ * 相机品牌角标：品牌名 + 一枚自绘简标，只占照片一个角，低对比、无底色、无描边。
+ * 未选品牌（空串 / 未知值）时整块不渲染，保证「无品牌」的输出与旧版本完全一致。
+ */
+function CameraBrandMark({
+  template,
+  enabled = true,
+  username,
+  cameraBrand,
+  tone = "dark",
+  compact = false,
+  micro = false,
+  className,
+}: WatermarkProps) {
+  const definition = findWatermarkTemplate(template);
+  const label = cameraBrandLabel(cameraBrand);
+  if (!enabled || definition.layout === "none" || !username || !label) return null;
+  if (!isCameraBrand(cameraBrand)) return null;
+
+  const sz = <T,>(microValue: T, compactValue: T, value: T): T =>
+    micro ? microValue : compact ? compactValue : value;
+  const leica = definition.family === "leica";
+  const ink = tone === "light" ? definition.inkOnLight : definition.ink;
+  // 品牌是水印里最次要的一级信息，透明度压到版权行同一档，只用字形差异做识别
+  const inkBrand = withAlpha(ink, leica ? 0.52 : 0.44);
+
+  const corner = brandCorner(definition.layout);
+  const atCorner =
+    corner === "left"
+      ? definition.layout === "leica-frame"
+        ? sz("left-1 top-1", "left-3 top-3", "left-[14px] top-[14px]")
+        : sz("left-1 top-1", "left-3 top-3", "left-7 top-7")
+      : sz("right-1 top-1", "right-3 top-3", "right-7 top-7");
+
+  return (
+    <span
+      className={cn(
+        "pointer-events-none absolute z-10 flex max-w-[60%] items-center",
+        sz("gap-[1px]", "gap-1", "gap-1.5"),
+        atCorner,
+        className,
+      )}
+      style={{ color: inkBrand }}
+    >
+      <BrandGlyph brand={cameraBrand} size={sz(3, 6, 11)} color={inkBrand} />
+      <span
+        className={cn(
+          "truncate uppercase",
+          sz("text-[2.75px]", "text-[4.75px]", "text-[8px]"),
+          leica ? "tracking-[0.12em] font-light" : "tracking-[0.24em] font-light",
+        )}
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * 对外组件：模版排版（原 REQ-124 的全部版式）+ 可选的相机品牌角标。
+ * 两层都是照片容器里的绝对定位元素，先渲染模版、再渲染品牌角标；
+ * 「无品牌」时品牌层返回 null，DOM 输出与新增品牌之前完全一致。
+ */
+export function Watermark(props: WatermarkProps) {
+  return (
+    <>
+      <WatermarkBody {...props} />
+      <CameraBrandMark {...props} />
+    </>
+  );
+}
+
+/**
  * 照片水印渲染层（REQ-124）。模版按设计语言分成两组，逐套切换时视觉差异明显：
  *
  * 徕卡系（family=leica）：细体无衬线 / 衬线混排、极紧字距（0.02em 起）、
@@ -62,7 +212,7 @@ function Dot({ size, color }: { size: string; color: string }) {
  * 三级字号层级贯穿所有版式：机型 > 参数 > 版权；性别统一经 genderLabel 映射
  * （male → 男 / female → 女），未设置时整段省略而不留占位。
  */
-export function Watermark({
+function WatermarkBody({
   template,
   enabled = true,
   username,

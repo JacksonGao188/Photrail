@@ -213,3 +213,72 @@ func TestWatermarkConfigCarriesGender(t *testing.T) {
 		}
 	}
 }
+
+// 相机品牌白名单：空串（无品牌）与 6 个品牌合法，其余（含大小写 / 空格偏差与已下线值）一律非法。
+func TestValidCameraBrandWhitelist(t *testing.T) {
+	for _, brand := range []string{"", "canon", "nikon", "sony", "fujifilm", "leica", "dji"} {
+		if !validCameraBrand(brand) {
+			t.Fatalf("validCameraBrand(%q) = false, want true", brand)
+		}
+	}
+	for _, brand := range []string{"Canon", "CANON", "canon ", " canon", "olympus", "panasonic", "hasselblad", "unknown"} {
+		if validCameraBrand(brand) {
+			t.Fatalf("validCameraBrand(%q) = true, want false（不在枚举白名单内）", brand)
+		}
+	}
+	if len(cameraBrands) != len(cameraBrandOptions) {
+		t.Fatalf("品牌白名单 %d 项与下发选项 %d 项不一致", len(cameraBrands), len(cameraBrandOptions))
+	}
+	if cameraBrandOptions[0].ID != "" || cameraBrandOptions[0].Label != "无品牌" {
+		t.Fatalf("首个品牌选项应为「无品牌」空串，got %+v", cameraBrandOptions[0])
+	}
+}
+
+// 「无品牌」是默认值：配置接口必须下发空串，且不影响模版 / 开关 / 性别的输出。
+func TestWatermarkConfigDefaultsToNoBrand(t *testing.T) {
+	u := &model.User{ID: "u1", Username: "tester", Gender: "male", WatermarkTemplate: "classic", WatermarkEnabled: true}
+	cfg := watermarkConfig(u)
+	if cfg["cameraBrand"] != "" {
+		t.Fatalf("未选品牌时 cameraBrand = %v, want 空串（无品牌）", cfg["cameraBrand"])
+	}
+	if cfg["template"] != "classic" || cfg["enabled"] != true || cfg["gender"] != "male" {
+		t.Fatalf("新增字段不应影响既有配置输出：%+v", cfg)
+	}
+}
+
+// 品牌值原样下发（前端 cameraBrandLabel 据此渲染），库里的脏值归一化到「无品牌」。
+func TestWatermarkConfigCarriesCameraBrand(t *testing.T) {
+	cases := map[string]string{
+		"canon":    "canon",
+		"nikon":    "nikon",
+		"sony":     "sony",
+		"fujifilm": "fujifilm",
+		"leica":    "leica",
+		"dji":      "dji",
+		"":         "",
+		"Canon":    "",
+		"phone":    "",
+	}
+	for stored, want := range cases {
+		u := &model.User{ID: "u1", Username: "tester", WatermarkTemplate: "classic", CameraBrand: stored}
+		if got := watermarkConfig(u)["cameraBrand"]; got != want {
+			t.Fatalf("库中 brand=%q: 下发 cameraBrand = %v, want %q", stored, got, want)
+		}
+	}
+}
+
+// 非法品牌必须在写库前被拒绝，返回 400 invalid_camera_brand（错误信息明确到字段）。
+func TestUpdateWatermarkConfigRejectsUnknownCameraBrand(t *testing.T) {
+	s := &Server{}
+	for _, brand := range []string{"Canon", "canon ", "olympus", "hasselblad"} {
+		body := `{"cameraBrand":"` + brand + `"}`
+		c, w := genderRequest(t, http.MethodPut, "/api/watermarks/config", body)
+		s.updateWatermarkConfig(c)
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("brand=%q: 状态码 = %d, want 400（body=%s）", brand, w.Code, w.Body.String())
+		}
+		if code := errorCode(t, w); code != "invalid_camera_brand" {
+			t.Fatalf("brand=%q: 错误码 = %q, want invalid_camera_brand", brand, code)
+		}
+	}
+}
