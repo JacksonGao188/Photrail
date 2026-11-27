@@ -431,6 +431,7 @@ export function PostDetailPage() {
                       username={post.user.username}
                       displayName={post.user.displayName}
                       gender={post.user.gender}
+                      cameraBrand={post.user.cameraBrand}
                       city={post.city}
                       date={formatDate(post.createdAt)}
                       exif={media.exif}

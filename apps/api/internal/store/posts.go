@@ -19,7 +19,7 @@ const postSelect = `
 SELECT p.id, p.type, p.title, p.content, p.city, p.location_name, p.lat, p.lng,
        p.metadata, p.tags, p.visibility, p.like_count, p.comment_count, p.save_count, p.created_at,
        u.id, u.username, u.display_name, u.avatar_url, u.bio, u.gender, u.home_city,
-       u.watermark_template, u.watermark_enabled, u.created_at,
+       u.watermark_template, u.watermark_enabled, u.camera_brand, u.created_at,
        COALESCE(p.poi_id::text, '') AS poi_id,
        EXISTS(SELECT 1 FROM likes l WHERE l.post_id=p.id AND l.user_id=$1) AS liked,
        EXISTS(SELECT 1 FROM saves s WHERE s.post_id=p.id AND s.user_id=$1) AS saved
@@ -43,7 +43,7 @@ func scanPost(row scanner) (*scannedPost, error) {
 		&lat, &lng, &metadata, &sp.post.Tags, &sp.post.Visibility,
 		&sp.post.LikeCount, &sp.post.CommentCount, &sp.post.SaveCount, &sp.post.CreatedAt,
 		&sp.user.ID, &sp.user.Username, &sp.user.DisplayName, &sp.user.AvatarURL, &sp.user.Bio,
-		&sp.user.Gender, &sp.user.HomeCity, &sp.user.WatermarkTemplate, &sp.user.WatermarkEnabled, &userCreated,
+		&sp.user.Gender, &sp.user.HomeCity, &sp.user.WatermarkTemplate, &sp.user.WatermarkEnabled, &sp.user.CameraBrand, &userCreated,
 		&sp.poiID, &sp.liked, &sp.saved,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -503,7 +503,7 @@ func (s *Store) ListComments(ctx context.Context, postID string) ([]model.Commen
 		SELECT c.id, c.content, c.created_at, COALESCE(c.parent_id::text, ''),
 			COALESCE(parent_user.username, ''), COALESCE(parent_user.display_name, ''),
 			u.id, u.username, u.display_name, u.avatar_url, u.bio, u.gender, u.home_city,
-			u.watermark_template, u.watermark_enabled, u.created_at
+			u.watermark_template, u.watermark_enabled, u.camera_brand, u.created_at
 		FROM comments c
 		JOIN users u ON u.id=c.user_id
 		LEFT JOIN comments parent ON parent.id=c.parent_id
@@ -520,7 +520,7 @@ func (s *Store) ListComments(ctx context.Context, postID string) ([]model.Commen
 		if err := rows.Scan(&c.ID, &c.Content, &c.CreatedAt, &c.ParentID,
 			&c.ReplyToUsername, &c.ReplyToDisplayName,
 			&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.Gender, &u.HomeCity,
-			&u.WatermarkTemplate, &u.WatermarkEnabled, &u.CreatedAt); err != nil {
+			&u.WatermarkTemplate, &u.WatermarkEnabled, &u.CameraBrand, &u.CreatedAt); err != nil {
 			return nil, err
 		}
 		c.User = &u

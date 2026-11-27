@@ -38,6 +38,8 @@ type updateProfileRequest struct {
 	AvatarURL         *string `json:"avatarUrl"`
 	WatermarkTemplate *string `json:"watermarkTemplate"`
 	WatermarkEnabled  *bool   `json:"watermarkEnabled"`
+	// CameraBrand 空字符串表示「无品牌」（默认值）；nil 表示本次不改。
+	CameraBrand       *string `json:"cameraBrand"`
 	FollowListsPublic *bool   `json:"followListsPublic"`
 	FootprintsPublic  *bool   `json:"footprintsPublic"`
 }
@@ -76,6 +78,11 @@ func (s *Server) updateProfile(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_watermark", "不支持的水印模版")
 		return
 	}
+	// 相机品牌同样走枚举白名单：空字符串是合法的「无品牌」，大小写 / 空格偏差一律拒绝。
+	if req.CameraBrand != nil && !validCameraBrand(*req.CameraBrand) {
+		fail(c, http.StatusBadRequest, "invalid_camera_brand", "不支持的相机品牌")
+		return
+	}
 	if req.AvatarURL != nil {
 		v := strings.TrimSpace(*req.AvatarURL)
 		req.AvatarURL = &v
@@ -89,6 +96,7 @@ func (s *Server) updateProfile(c *gin.Context) {
 		AvatarURL:         req.AvatarURL,
 		WatermarkTemplate: req.WatermarkTemplate,
 		WatermarkEnabled:  req.WatermarkEnabled,
+		CameraBrand:       req.CameraBrand,
 		FollowListsPublic: req.FollowListsPublic,
 		FootprintsPublic:  req.FootprintsPublic,
 	})

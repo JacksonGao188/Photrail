@@ -70,19 +70,50 @@ func normalizeWatermark(id string) string {
 	return defaultWatermarkID
 }
 
+// cameraBrandOptions 是相机品牌的可选项（机器值 + 展示名），与 packages/shared 的
+// CAMERA_BRAND_OPTIONS 一一对应；空字符串项的展示名为「无品牌」，是默认值。
+// 品牌标识由前端用自绘 SVG 简标绘制，这里不提供也不引用任何商标图片资源。
+type cameraBrandOption struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+}
+
+var cameraBrandOptions = []cameraBrandOption{
+	{ID: "", Label: "无品牌"},
+	{ID: "canon", Label: "Canon"},
+	{ID: "nikon", Label: "Nikon"},
+	{ID: "sony", Label: "Sony"},
+	{ID: "fujifilm", Label: "Fujifilm"},
+	{ID: "leica", Label: "Leica"},
+	{ID: "dji", Label: "DJI"},
+}
+
+// normalizeCameraBrand 把库里可能残留的非法品牌值归一化到「无品牌」，
+// 保证读取路径永远下发白名单内的值，老用户不会被新字段影响。
+func normalizeCameraBrand(brand string) string {
+	if validCameraBrand(brand) {
+		return brand
+	}
+	return ""
+}
+
 // watermarkConfig 是用户维度的水印配置。gender 只下发机器值（male / female / 空串），
 // 中文「男 / 女」由前端 genderLabel() 映射，保证展示口径只有一处。
+// cameraBrand 同理只下发机器值（canon / nikon / ... / 空串 = 无品牌），
+// 空串时前端渲染层不叠加任何品牌角标，输出与新增该能力之前完全一致。
 func watermarkConfig(u *model.User) gin.H {
 	return gin.H{
-		"template": normalizeWatermark(u.WatermarkTemplate),
-		"enabled":  u.WatermarkEnabled,
-		"gender":   u.Gender,
+		"template":    normalizeWatermark(u.WatermarkTemplate),
+		"enabled":     u.WatermarkEnabled,
+		"gender":      u.Gender,
+		"cameraBrand": normalizeCameraBrand(u.CameraBrand),
 	}
 }
 
-// listWatermarkTemplates 下发可选模版列表，前端据此渲染选择器，避免前后端各维护一份。
+// listWatermarkTemplates 下发可选模版列表与相机品牌选项，前端据此渲染选择器，
+// 避免前后端各维护一份名单。品牌选项单独放在 cameraBrands 字段里，模版列表结构保持不变。
 func (s *Server) listWatermarkTemplates(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"templates": watermarkTemplates})
+	c.JSON(http.StatusOK, gin.H{"templates": watermarkTemplates, "cameraBrands": cameraBrandOptions})
 }
 
 // getWatermarkConfig 读取当前登录用户的水印配置（模版 + 开关 + 性别）。
@@ -98,9 +129,11 @@ func (s *Server) getWatermarkConfig(c *gin.Context) {
 type watermarkConfigRequest struct {
 	Template *string `json:"template"`
 	Enabled  *bool   `json:"enabled"`
+	// CameraBrand 为空字符串表示「无品牌」；nil 表示本次不改（保持旧客户端兼容）。
+	CameraBrand *string `json:"cameraBrand"`
 }
 
-// updateWatermarkConfig 保存当前登录用户的水印配置：切换模版与开关都走这里，
+// updateWatermarkConfig 保存当前登录用户的水印配置：切换模版、开关与相机品牌都走这里，
 // 只更新传入的字段，不碰资料里的其它内容。
 func (s *Server) updateWatermarkConfig(c *gin.Context) {
 	var req watermarkConfigRequest
@@ -108,7 +141,7 @@ func (s *Server) updateWatermarkConfig(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "bad_request", "水印配置格式有误")
 		return
 	}
-	if req.Template == nil && req.Enabled == nil {
+	if req.Template == nil && req.Enabled == nil && req.CameraBrand == nil {
 		fail(c, http.StatusBadRequest, "bad_request", "请至少提交一项水印配置")
 		return
 	}
@@ -116,10 +149,17 @@ func (s *Server) updateWatermarkConfig(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_watermark", "不支持的水印模版")
 		return
 	}
+	// 相机品牌做枚举白名单校验：'Canon'、'leica ' 这类大小写 / 空格偏差也直接拒绝，
+	// 错误码与提示都明确到字段，前端可以把原因直接展示给用户。
+	if req.CameraBrand != nil && !validCameraBrand(*req.CameraBrand) {
+		fail(c, http.StatusBadRequest, "invalid_camera_brand", "不支持的相机品牌")
+		return
+	}
 
 	user, err := s.store.UpdateProfile(c.Request.Context(), currentUserID(c), store.ProfileUpdate{
 		WatermarkTemplate: req.Template,
 		WatermarkEnabled:  req.Enabled,
+		CameraBrand:       req.CameraBrand,
 	})
 	if err != nil || user == nil {
 		fail(c, http.StatusInternalServerError, "internal", "保存水印配置失败")

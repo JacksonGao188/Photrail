@@ -2,8 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, Lock, LogOut, Save, ShieldCheck, Upload, Wand2 } from "lucide-react";
-import type { Gender, Me, WatermarkTemplate } from "@trailog/shared";
-import { GENDER_OPTIONS, WATERMARK_TEMPLATES, findWatermarkTemplate, genderLabel } from "@trailog/shared";
+import type { CameraBrand, Gender, Me, WatermarkTemplate } from "@trailog/shared";
+import {
+  CAMERA_BRAND_OPTIONS,
+  GENDER_OPTIONS,
+  WATERMARK_TEMPLATES,
+  cameraBrandLabel,
+  findWatermarkTemplate,
+  genderLabel,
+  isCameraBrand,
+} from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { SmartImage } from "@/components/SmartImage";
@@ -43,6 +51,11 @@ export function SettingsPage() {
   const [enabled, setEnabled] = useState(true);
   /** 预览底片的明暗：决定水印用 ink（深色底）还是 inkOnLight（浅色底） */
   const [previewTone, setPreviewTone] = useState<WatermarkTone>("dark");
+  /**
+   * 相机品牌角标：空串 = 无品牌（默认值）。
+   * 选「无品牌」时渲染层不叠加任何品牌标记，输出与新增该能力之前完全一致。
+   */
+  const [cameraBrand, setCameraBrand] = useState<CameraBrand>("");
   const [followListsPublic, setFollowListsPublic] = useState(false);
   const [footprintsPublic, setFootprintsPublic] = useState(false);
   const [initialized, setInitialized] = useState(false);
@@ -76,9 +89,10 @@ export function SettingsPage() {
     staleTime: 60_000,
   });
 
-  // 切换模版 / 开关立即写入后端，预览与持久化同一次交互完成
+  // 切换模版 / 开关 / 相机品牌立即写入后端，预览与持久化同一次交互完成
   const persistWatermark = useMutation({
-    mutationFn: (patch: { template?: string; enabled?: boolean }) => api.saveWatermarkConfig(patch),
+    mutationFn: (patch: { template?: string; enabled?: boolean; cameraBrand?: CameraBrand }) =>
+      api.saveWatermarkConfig(patch),
     onSuccess: ({ config }) => {
       if (user) {
         setUser({
@@ -86,6 +100,7 @@ export function SettingsPage() {
           watermarkTemplate: config.template,
           watermarkEnabled: config.enabled,
           gender: config.gender,
+          cameraBrand: config.cameraBrand,
         });
         // 水印出现在主页、信息流与详情页，清缓存避免返回时仍是旧模版
         void queryClient.invalidateQueries({ queryKey: ["profile", user.username] });
@@ -107,6 +122,8 @@ export function SettingsPage() {
     // 历史配置可能存着已下线的模版 id，归一化到默认模版，选择器不会出现「没选中任何项」的空状态
     setTemplate(findWatermarkTemplate(user.watermarkTemplate).id);
     setEnabled(user.watermarkEnabled);
+    // 历史数据可能没有该字段（或存着已下线的品牌），统一归一化到「无品牌」
+    setCameraBrand(isCameraBrand(user.cameraBrand) ? user.cameraBrand : "");
     setFollowListsPublic(Boolean(user.followListsPublic));
     setFootprintsPublic(Boolean(user.footprintsPublic));
     setInitialized(true);
@@ -118,6 +135,7 @@ export function SettingsPage() {
     configSynced.current = true;
     setTemplate(findWatermarkTemplate(config.template).id);
     setEnabled(config.enabled);
+    setCameraBrand((prev) => prev || (isCameraBrand(config.cameraBrand) ? config.cameraBrand : ""));
     setGender((prev) => prev || config.gender);
   }, [watermarkConfigQuery.data]);
 
@@ -212,6 +230,7 @@ export function SettingsPage() {
               username={username}
               displayName={displayName}
               gender={gender}
+              cameraBrand={cameraBrand}
               city={homeCity || "在路上"}
               date={formatDate(new Date().toISOString())}
               tone={previewTone}
@@ -439,6 +458,39 @@ export function SettingsPage() {
               </div>
             </div>
 
+            {/* 相机品牌角标：选「无品牌」时照片角落不加任何标记，输出与旧版本一致 */}
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cream/60 px-3 py-2">
+              <div className="min-w-0">
+                <p className="text-[10px] leading-relaxed text-stone">相机品牌角标</p>
+                <p className="mt-0.5 text-[10px] leading-relaxed text-stone/80">
+                  {cameraBrandLabel(cameraBrand)
+                    ? `照片角落叠加 ${cameraBrandLabel(cameraBrand)} 简标`
+                    : "「无品牌」：照片角落不叠加任何标记"}
+                </p>
+              </div>
+              <label className="flex shrink-0 items-center gap-2">
+                <span className="text-[10px] text-stone">品牌</span>
+                <select
+                  value={cameraBrand}
+                  aria-label="相机品牌"
+                  onChange={(e) => {
+                    // 下拉值不可信：先过一遍白名单，非法值一律归一到「无品牌」
+                    const next: CameraBrand = isCameraBrand(e.target.value) ? e.target.value : "";
+                    // 先改本地 state（预览即时生效），再写入后端完成持久化
+                    setCameraBrand(next);
+                    persistWatermark.mutate({ cameraBrand: next });
+                  }}
+                  className="rounded-full border border-line bg-paper px-2.5 py-1 text-[10px] text-ink outline-none transition hover:border-ink/30 focus:border-ink/40"
+                >
+                  {CAMERA_BRAND_OPTIONS.map((option) => (
+                    <option key={option.id || "none"} value={option.id}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
             <div className={cn("mt-4 space-y-5", !enabled && "opacity-50")}>
               {[
                 {
@@ -479,9 +531,10 @@ export function SettingsPage() {
 
             <p className="mt-4 flex items-start gap-1.5 rounded-xl bg-cream/70 px-3 py-2.5 text-[10px] leading-relaxed text-stone">
               <ShieldCheck size={13} className="mt-0.5 shrink-0 text-ink-soft" />
-              模版与水印开关会立即保存，上面的预览、主页与信息流同步更新；水印只影响平台内的展示效果与导出图片，
+              模版、水印开关与相机品牌会立即保存，上面的预览、主页与信息流同步更新；水印只影响平台内的展示效果与导出图片，
               服务器始终保留未加水印的原图与完整 EXIF。20 套模版按设计语言分为徕卡系 10 套与哈苏系 10 套，
-              若配置里的模版已下线会自动回退到默认模版（徕卡 · 银盐落款）。
+              若配置里的模版已下线会自动回退到默认模版（徕卡 · 银盐落款）。相机品牌用自绘简标绘制在照片角落，
+              不引用任何第三方商标图片；选「无品牌」时输出与未开启该能力前完全一致。
             </p>
           </section>
 
@@ -568,6 +621,7 @@ export function SettingsPage() {
                 username={user.username}
                 displayName={displayName || user.displayName}
                 gender={gender}
+                cameraBrand={cameraBrand}
                 city={homeCity || "在路上"}
                 date={formatDate(new Date().toISOString())}
                 tone={previewTone}
@@ -594,7 +648,7 @@ export function SettingsPage() {
             </div>
           </div>
           <p className="mt-3 text-center text-[10px] text-stone">
-            切模版后立即生效并已保存，新发布的照片会使用当前模版。
+            切模版或品牌后立即生效并已保存，预览、主页与导出图片使用的是同一套水印渲染逻辑。
           </p>
         </aside>
       </div>

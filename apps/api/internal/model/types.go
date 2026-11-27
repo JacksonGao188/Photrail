@@ -16,6 +16,10 @@ type User struct {
 	HomeCity          string    `json:"homeCity"`
 	WatermarkTemplate string    `json:"watermarkTemplate"`
 	WatermarkEnabled  bool      `json:"watermarkEnabled"`
+	// CameraBrand 是相机品牌水印的机器值（canon / nikon / sony / fujifilm / leica / dji），
+	// 空字符串表示「无品牌」（默认值）：渲染层不叠加任何品牌角标，输出与旧版本完全一致。
+	// 品牌标识由前端用自绘 SVG 简标绘制，不使用任何第三方商标图片资源。
+	CameraBrand       string    `json:"cameraBrand"`
 	FollowListsPublic bool      `json:"followListsPublic"`
 	FootprintsPublic  bool      `json:"footprintsPublic"`
 	CreatedAt         time.Time `json:"createdAt"`
@@ -128,6 +132,8 @@ type SnapshotAuthor struct {
 	Gender            string `json:"gender"`
 	WatermarkTemplate string `json:"watermarkTemplate"`
 	WatermarkEnabled  bool   `json:"watermarkEnabled"`
+	// CameraBrand 与 User.CameraBrand 一致：空字符串（无品牌）/ canon / nikon / sony / fujifilm / leica / dji。
+	CameraBrand string `json:"cameraBrand"`
 }
 
 // PostSnapshot 是聊天框里展示的动态卡片。支持照片、视频、随笔、AI 攻略/路线
