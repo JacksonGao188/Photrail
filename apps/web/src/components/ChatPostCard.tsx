@@ -58,6 +58,7 @@ function snapshotAsPost(snapshot: ChatPostSnapshot): Post {
       bio: "",
       gender: author?.gender,
       cameraBrand: author?.cameraBrand,
+      cameraBrandMark: author?.cameraBrandMark,
       homeCity: "",
       watermarkTemplate: author?.watermarkTemplate ?? "classic",
       watermarkEnabled: author?.watermarkEnabled ?? true,
@@ -100,6 +101,7 @@ export function ChatPostCard({ post }: { post: ChatPostSnapshot }) {
             displayName={view.user.displayName}
             gender={view.user.gender}
             cameraBrand={view.user.cameraBrand}
+            cameraBrandMark={view.user.cameraBrandMark}
             city={post.city}
             date={post.createdAt ? formatDate(post.createdAt) : ""}
             exif={media.exif}

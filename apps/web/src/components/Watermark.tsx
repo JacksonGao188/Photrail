@@ -3,7 +3,9 @@ import {
   findWatermarkTemplate,
   genderLabel,
   isCameraBrand,
+  normalizeCameraBrandMark,
   type CameraBrand,
+  type CameraBrandMark as CameraBrandMarkStyle,
   type ExifMeta,
   type WatermarkLayout,
 } from "@trailog/shared";
@@ -24,6 +26,11 @@ interface WatermarkProps {
    * 空串或未传 = 「无品牌」，渲染结果与新增该能力之前完全一致。
    */
   cameraBrand?: string;
+  /**
+   * 品牌位的显示样式：logo（只画 logo 图标）/ logo-text（图标 + 品牌名）/ text（纯文字）。
+   * 未传或非法值按默认的 logo 处理，保证旧调用方渲染不报错。
+   */
+  cameraBrandMark?: string;
   city?: string;
   date?: string;
   exif?: ExifMeta;
@@ -127,7 +134,11 @@ function brandCorner(layout: WatermarkLayout): "left" | "right" {
 }
 
 /**
- * 相机品牌角标：品牌名 + 一枚自绘简标，只占照片一个角，低对比、无底色、无描边。
+ * 相机品牌角标：只占照片一个角，低对比、无底色、无描边。
+ * 品牌位有三档样式（cameraBrandMark）：
+ * - logo：只画自绘 logo 简标（图标比文字更克制，默认档）
+ * - logo-text：简标在前、品牌名文字在后
+ * - text：只写品牌名文字，不加图标（新增 logo 能力之前的旧形态）
  * 未选品牌（空串 / 未知值）时整块不渲染，保证「无品牌」的输出与旧版本完全一致。
  */
 function CameraBrandMark({
@@ -135,6 +146,7 @@ function CameraBrandMark({
   enabled = true,
   username,
   cameraBrand,
+  cameraBrandMark,
   tone = "dark",
   compact = false,
   micro = false,
@@ -152,6 +164,11 @@ function CameraBrandMark({
   // 品牌是水印里最次要的一级信息，透明度压到版权行同一档，只用字形差异做识别
   const inkBrand = withAlpha(ink, leica ? 0.52 : 0.44);
 
+  // 样式缺省 / 非法值统一回落到 logo，旧调用方不传该 prop 也能正常渲染
+  const mark: CameraBrandMarkStyle = normalizeCameraBrandMark(cameraBrandMark);
+  const showGlyph = mark !== "text";
+  const showLabel = mark !== "logo";
+
   const corner = brandCorner(definition.layout);
   const atCorner =
     corner === "left"
@@ -162,6 +179,9 @@ function CameraBrandMark({
 
   return (
     <span
+      // 只画 logo 时视觉上没有品牌名，用 aria-label 把品牌名补回给读屏器
+      role={showLabel ? undefined : "img"}
+      aria-label={showLabel ? undefined : label}
       className={cn(
         "pointer-events-none absolute z-10 flex max-w-[60%] items-center",
         sz("gap-[1px]", "gap-1", "gap-1.5"),
@@ -170,16 +190,27 @@ function CameraBrandMark({
       )}
       style={{ color: inkBrand }}
     >
-      <BrandGlyph brand={cameraBrand} size={sz(3, 6, 11)} color={inkBrand} />
-      <span
-        className={cn(
-          "truncate uppercase",
-          sz("text-[2.75px]", "text-[4.75px]", "text-[8px]"),
-          leica ? "tracking-[0.12em] font-light" : "tracking-[0.24em] font-light",
-        )}
-      >
-        {label}
-      </span>
+      {showGlyph && (
+        <BrandGlyph
+          brand={cameraBrand}
+          // 只剩图标时需要自己承担识别度，比「图标 + 文字」那一档略放大一号
+          size={showLabel ? sz(3, 6, 11) : sz(5, 9, 14)}
+          color={inkBrand}
+        />
+      )}
+      {showLabel && (
+        <span
+          className={cn(
+            "truncate uppercase",
+            showGlyph
+              ? sz("text-[2.75px]", "text-[4.75px]", "text-[8px]")
+              : sz("text-[3px]", "text-[5.25px]", "text-[9px]"),
+            leica ? "tracking-[0.12em] font-light" : "tracking-[0.24em] font-light",
+          )}
+        >
+          {label}
+        </span>
+      )}
     </span>
   );
 }

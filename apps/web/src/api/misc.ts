@@ -1,9 +1,36 @@
-import type { ThemeOption, UserWatermarkConfig, WatermarkConfig, WatermarkTemplate } from "@trailog/shared";
+import type {
+  CameraBrand,
+  CameraBrandMark,
+  ThemeOption,
+  UserWatermarkConfig,
+  WatermarkConfig,
+  WatermarkTemplate,
+} from "@trailog/shared";
 import { request } from "@/api/client";
 
-/** 可选水印模版列表由后端下发（与 packages/shared 的 WATERMARK_TEMPLATES 同源） */
+/** 后端下发的品牌位样式选项（与 packages/shared 的 CAMERA_BRAND_MARK_OPTIONS 同源） */
+export interface CameraBrandMarkOption {
+  id: CameraBrandMark;
+  label: string;
+  description: string;
+}
+
+/** 后端下发的相机品牌选项（与 packages/shared 的 CAMERA_BRAND_OPTIONS 同源） */
+export interface CameraBrandOption {
+  id: CameraBrand;
+  label: string;
+}
+
+/**
+ * 可选水印模版列表由后端下发（与 packages/shared 的 WATERMARK_TEMPLATES 同源）。
+ * cameraBrands / cameraBrandMarks 是追加下发的选项列表，缺失时前端回退到共享包常量。
+ */
 export function fetchWatermarkTemplates() {
-  return request<{ templates: WatermarkTemplate[] }>("/watermarks/templates");
+  return request<{
+    templates: WatermarkTemplate[];
+    cameraBrands?: CameraBrandOption[];
+    cameraBrandMarks?: CameraBrandMarkOption[];
+  }>("/watermarks/templates");
 }
 
 /** 读取当前登录用户的水印配置：模版、开关与 gender（male → 男 / female → 女） */

@@ -3,23 +3,26 @@ package model
 import "time"
 
 type User struct {
-	ID                string    `json:"id"`
-	Email             string    `json:"email,omitempty"`
-	Username          string    `json:"username"`
-	PasswordHash      string    `json:"-"`
-	DisplayName       string    `json:"displayName"`
-	AvatarURL         string    `json:"avatarUrl"`
-	Bio               string    `json:"bio"`
+	ID           string `json:"id"`
+	Email        string `json:"email,omitempty"`
+	Username     string `json:"username"`
+	PasswordHash string `json:"-"`
+	DisplayName  string `json:"displayName"`
+	AvatarURL    string `json:"avatarUrl"`
+	Bio          string `json:"bio"`
 	// Gender 数据库与接口统一存 male（男）/ female（女）/ 空字符串（未设置）；
 	// 接口入参只接受这三种取值，展示层由 packages/shared 的 genderLabel() 映射为男/女。
-	Gender            string    `json:"gender"`
-	HomeCity          string    `json:"homeCity"`
-	WatermarkTemplate string    `json:"watermarkTemplate"`
-	WatermarkEnabled  bool      `json:"watermarkEnabled"`
+	Gender            string `json:"gender"`
+	HomeCity          string `json:"homeCity"`
+	WatermarkTemplate string `json:"watermarkTemplate"`
+	WatermarkEnabled  bool   `json:"watermarkEnabled"`
 	// CameraBrand 是相机品牌水印的机器值（canon / nikon / sony / fujifilm / leica / dji），
 	// 空字符串表示「无品牌」（默认值）：渲染层不叠加任何品牌角标，输出与旧版本完全一致。
 	// 品牌标识由前端用自绘 SVG 简标绘制，不使用任何第三方商标图片资源。
-	CameraBrand       string    `json:"cameraBrand"`
+	CameraBrand string `json:"cameraBrand"`
+	// CameraBrandMark 是品牌位的显示样式（logo / logo-text / text）：logo 只画品牌图标，
+	// logo-text 是图标 + 品牌名，text 是纯文字。空字符串视为默认值 logo。
+	CameraBrandMark   string    `json:"cameraBrandMark"`
 	FollowListsPublic bool      `json:"followListsPublic"`
 	FootprintsPublic  bool      `json:"footprintsPublic"`
 	CreatedAt         time.Time `json:"createdAt"`
@@ -134,6 +137,8 @@ type SnapshotAuthor struct {
 	WatermarkEnabled  bool   `json:"watermarkEnabled"`
 	// CameraBrand 与 User.CameraBrand 一致：空字符串（无品牌）/ canon / nikon / sony / fujifilm / leica / dji。
 	CameraBrand string `json:"cameraBrand"`
+	// CameraBrandMark 与 User.CameraBrandMark 一致：品牌位显示样式 logo / logo-text / text。
+	CameraBrandMark string `json:"cameraBrandMark"`
 }
 
 // PostSnapshot 是聊天框里展示的动态卡片。支持照片、视频、随笔、AI 攻略/路线

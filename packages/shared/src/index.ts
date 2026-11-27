@@ -34,6 +34,11 @@ export interface WatermarkConfig {
    * 输出与新增该字段之前完全一致；选了品牌才在照片角落多画一枚自绘简标。
    */
   cameraBrand: CameraBrand;
+  /**
+   * 品牌位的显示样式：logo 只画品牌 logo 图标，logo-text 是图标 + 品牌名，
+   * text 是纯文字。缺省（旧接口回包）按 logo 处理。
+   */
+  cameraBrandMark?: CameraBrandMark;
 }
 
 /**
@@ -104,6 +109,38 @@ export function cameraBrandLabel(value: string | null | undefined): string {
   return CAMERA_BRAND_OPTIONS.find((option) => option.id === value && option.id !== "")?.label ?? "";
 }
 
+/**
+ * 品牌位的显示样式（与后端 camera_brand_mark 字段、migration 018 的 CHECK 约束一一对应）：
+ * - logo：只画品牌 logo 图标，与品牌名文字区分，最克制的形态（默认）
+ * - logo-text：品牌 logo 图标在前、品牌名文字在后
+ * - text：只写品牌名文字、不加图标（新增能力之前的旧形态）
+ */
+export type CameraBrandMark = "logo" | "logo-text" | "text";
+
+/** 品牌位默认样式：logo 图标最像相机原厂水印，也是缺省值 */
+export const DEFAULT_CAMERA_BRAND_MARK: CameraBrandMark = "logo";
+
+/** 顺序即设置页展示顺序；三档互斥，不设「空」选项 */
+export const CAMERA_BRAND_MARK_OPTIONS: {
+  id: CameraBrandMark;
+  label: string;
+  description: string;
+}[] = [
+  { id: "logo", label: "仅 logo", description: "只画品牌 logo 图标，最克制" },
+  { id: "logo-text", label: "logo + 文字", description: "图标在前，品牌名文字在后" },
+  { id: "text", label: "仅文字", description: "只写品牌名文字，不加图标" },
+];
+
+/** 品牌位样式白名单校验：只接受 logo / logo-text / text */
+export function isCameraBrandMark(value: unknown): value is CameraBrandMark {
+  return typeof value === "string" && CAMERA_BRAND_MARK_OPTIONS.some((option) => option.id === value);
+}
+
+/** 把样式值归一化到白名单内的默认值（logo），旧回包 / 脏值都回落到 logo */
+export function normalizeCameraBrandMark(value: string | null | undefined): CameraBrandMark {
+  return isCameraBrandMark(value) ? value : DEFAULT_CAMERA_BRAND_MARK;
+}
+
 export interface PublicUser {
   id: string;
   username: string;
@@ -114,6 +151,8 @@ export interface PublicUser {
   gender?: Gender;
   /** 相机品牌水印：空串（或缺失）= 无品牌，渲染层不加品牌角标 */
   cameraBrand?: CameraBrand;
+  /** 品牌位显示样式：logo / logo-text / text，缺失按 logo */
+  cameraBrandMark?: CameraBrandMark;
   homeCity: string;
   watermarkTemplate: string;
   watermarkEnabled: boolean;
@@ -862,6 +901,8 @@ export interface ChatPostAuthor {
   gender?: Gender;
   /** 相机品牌水印：空串（或缺失）= 无品牌 */
   cameraBrand?: CameraBrand;
+  /** 品牌位显示样式：logo / logo-text / text，缺失按 logo */
+  cameraBrandMark?: CameraBrandMark;
   watermarkTemplate?: string;
   watermarkEnabled?: boolean;
 }

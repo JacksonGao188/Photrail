@@ -340,6 +340,7 @@ export function ProfilePage() {
               displayName={p.displayName}
               gender={p.gender}
               cameraBrand={p.cameraBrand}
+              cameraBrandMark={p.cameraBrandMark}
               city={p.homeCity || "在路上"}
               date={formatDate(new Date().toISOString())}
               compact

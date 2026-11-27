@@ -29,12 +29,16 @@ type demoUser struct {
 	Watermark string
 	// Gender 演示用户性别：male（男）/ female（女）
 	Gender string
+	// CameraBrand 演示用户选中的相机品牌（空串 = 无品牌）；
+	// CameraBrandMark 品牌位样式（logo / logo-text / text）
+	CameraBrand     string
+	CameraBrandMark string
 }
 
 var demoUsers = []demoUser{
-	{"traveler@trailog.app", "traveler", "林知夏", "用相机收集城市的黄昏。杭州 / 厦门常驻。", "杭州", "classic", "female"},
-	{"chenyu@trailog.app", "chenyu", "陈屿", "古建筑与胶片。走过 62 座城，最喜欢北京的秋天。", "北京", "film", "male"},
-	{"suye@trailog.app", "suye", "苏野", "茶馆、街角与慢火车。成都生活样本。", "成都", "badge", "female"},
+	{"traveler@trailog.app", "traveler", "林知夏", "用相机收集城市的黄昏。杭州 / 厦门常驻。", "杭州", "classic", "female", "fujifilm", "logo"},
+	{"chenyu@trailog.app", "chenyu", "陈屿", "古建筑与胶片。走过 62 座城，最喜欢北京的秋天。", "北京", "film", "male", "sony", "logo-text"},
+	{"suye@trailog.app", "suye", "苏野", "茶馆、街角与慢火车。成都生活样本。", "成都", "badge", "female", "dji", "text"},
 }
 
 type mediaSeed struct {
@@ -402,6 +406,8 @@ func seedUsers(ctx context.Context, st *store.Store) (map[string]*model.User, er
 			HomeCity:          du.City,
 			WatermarkTemplate: du.Watermark,
 			WatermarkEnabled:  true,
+			CameraBrand:       du.CameraBrand,
+			CameraBrandMark:   du.CameraBrandMark,
 		}
 		if err := st.CreateUser(ctx, u); err != nil {
 			return nil, err
