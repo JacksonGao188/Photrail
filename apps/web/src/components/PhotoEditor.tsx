@@ -184,6 +184,7 @@ export function PhotoEditor({
                         displayName={user.displayName}
                         gender={user.gender}
                         cameraBrand={user.cameraBrand}
+                        cameraBrandMark={user.cameraBrandMark}
                         city={city}
                         date={date}
                         exif={{}}

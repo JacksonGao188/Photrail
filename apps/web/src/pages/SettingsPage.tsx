@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, Lock, LogOut, Save, ShieldCheck, Upload, Wand2 } from "lucide-react";
-import type { CameraBrand, Gender, Me, WatermarkTemplate } from "@trailog/shared";
+import type { CameraBrand, CameraBrandMark, Gender, Me, WatermarkTemplate } from "@trailog/shared";
 import {
+  CAMERA_BRAND_MARK_OPTIONS,
   CAMERA_BRAND_OPTIONS,
   GENDER_OPTIONS,
   WATERMARK_TEMPLATES,
@@ -11,6 +12,7 @@ import {
   findWatermarkTemplate,
   genderLabel,
   isCameraBrand,
+  normalizeCameraBrandMark,
 } from "@trailog/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
@@ -56,6 +58,11 @@ export function SettingsPage() {
    * 选「无品牌」时渲染层不叠加任何品牌标记，输出与新增该能力之前完全一致。
    */
   const [cameraBrand, setCameraBrand] = useState<CameraBrand>("");
+  /**
+   * 品牌位的显示样式：logo（只画 logo 图标，默认）/ logo-text（图标 + 品牌名）/ text（纯文字）。
+   * 未选品牌时这个设置不生效，但保留在 state 里，下次选品牌直接沿用。
+   */
+  const [cameraBrandMark, setCameraBrandMark] = useState<CameraBrandMark>("logo");
   const [followListsPublic, setFollowListsPublic] = useState(false);
   const [footprintsPublic, setFootprintsPublic] = useState(false);
   const [initialized, setInitialized] = useState(false);
@@ -91,8 +98,12 @@ export function SettingsPage() {
 
   // 切换模版 / 开关 / 相机品牌立即写入后端，预览与持久化同一次交互完成
   const persistWatermark = useMutation({
-    mutationFn: (patch: { template?: string; enabled?: boolean; cameraBrand?: CameraBrand }) =>
-      api.saveWatermarkConfig(patch),
+    mutationFn: (patch: {
+      template?: string;
+      enabled?: boolean;
+      cameraBrand?: CameraBrand;
+      cameraBrandMark?: CameraBrandMark;
+    }) => api.saveWatermarkConfig(patch),
     onSuccess: ({ config }) => {
       if (user) {
         setUser({
@@ -101,6 +112,7 @@ export function SettingsPage() {
           watermarkEnabled: config.enabled,
           gender: config.gender,
           cameraBrand: config.cameraBrand,
+          cameraBrandMark: normalizeCameraBrandMark(config.cameraBrandMark),
         });
         // 水印出现在主页、信息流与详情页，清缓存避免返回时仍是旧模版
         void queryClient.invalidateQueries({ queryKey: ["profile", user.username] });
@@ -124,6 +136,8 @@ export function SettingsPage() {
     setEnabled(user.watermarkEnabled);
     // 历史数据可能没有该字段（或存着已下线的品牌），统一归一化到「无品牌」
     setCameraBrand(isCameraBrand(user.cameraBrand) ? user.cameraBrand : "");
+    // 品牌位样式同理：缺失 / 脏值统一回落到默认的 logo
+    setCameraBrandMark(normalizeCameraBrandMark(user.cameraBrandMark));
     setFollowListsPublic(Boolean(user.followListsPublic));
     setFootprintsPublic(Boolean(user.footprintsPublic));
     setInitialized(true);
@@ -136,6 +150,7 @@ export function SettingsPage() {
     setTemplate(findWatermarkTemplate(config.template).id);
     setEnabled(config.enabled);
     setCameraBrand((prev) => prev || (isCameraBrand(config.cameraBrand) ? config.cameraBrand : ""));
+    setCameraBrandMark((prev) => normalizeCameraBrandMark(config.cameraBrandMark ?? prev));
     setGender((prev) => prev || config.gender);
   }, [watermarkConfigQuery.data]);
 
@@ -231,6 +246,7 @@ export function SettingsPage() {
               displayName={displayName}
               gender={gender}
               cameraBrand={cameraBrand}
+              cameraBrandMark={cameraBrandMark}
               city={homeCity || "在路上"}
               date={formatDate(new Date().toISOString())}
               tone={previewTone}
@@ -459,36 +475,81 @@ export function SettingsPage() {
             </div>
 
             {/* 相机品牌角标：选「无品牌」时照片角落不加任何标记，输出与旧版本一致 */}
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cream/60 px-3 py-2">
-              <div className="min-w-0">
-                <p className="text-[10px] leading-relaxed text-stone">相机品牌角标</p>
-                <p className="mt-0.5 text-[10px] leading-relaxed text-stone/80">
-                  {cameraBrandLabel(cameraBrand)
-                    ? `照片角落叠加 ${cameraBrandLabel(cameraBrand)} 简标`
-                    : "「无品牌」：照片角落不叠加任何标记"}
-                </p>
+            <div className="mt-2 rounded-xl bg-cream/60 px-3 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[10px] leading-relaxed text-stone">相机品牌角标</p>
+                  <p className="mt-0.5 text-[10px] leading-relaxed text-stone/80">
+                    {cameraBrandLabel(cameraBrand)
+                      ? `照片角落叠加 ${cameraBrandLabel(cameraBrand)} ${
+                          cameraBrandMark === "logo"
+                            ? "logo 图标"
+                            : cameraBrandMark === "logo-text"
+                              ? "logo 图标 + 品牌名"
+                              : "品牌名文字"
+                        }`
+                      : "「无品牌」：照片角落不叠加任何标记"}
+                  </p>
+                </div>
+                <label className="flex shrink-0 items-center gap-2">
+                  <span className="text-[10px] text-stone">品牌</span>
+                  <select
+                    value={cameraBrand}
+                    aria-label="相机品牌"
+                    onChange={(e) => {
+                      // 下拉值不可信：先过一遍白名单，非法值一律归一到「无品牌」
+                      const next: CameraBrand = isCameraBrand(e.target.value) ? e.target.value : "";
+                      // 先改本地 state（预览即时生效），再写入后端完成持久化
+                      setCameraBrand(next);
+                      persistWatermark.mutate({ cameraBrand: next });
+                    }}
+                    className="rounded-full border border-line bg-paper px-2.5 py-1 text-[10px] text-ink outline-none transition hover:border-ink/30 focus:border-ink/40"
+                  >
+                    {CAMERA_BRAND_OPTIONS.map((option) => (
+                      <option key={option.id || "none"} value={option.id}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
-              <label className="flex shrink-0 items-center gap-2">
-                <span className="text-[10px] text-stone">品牌</span>
-                <select
-                  value={cameraBrand}
-                  aria-label="相机品牌"
-                  onChange={(e) => {
-                    // 下拉值不可信：先过一遍白名单，非法值一律归一到「无品牌」
-                    const next: CameraBrand = isCameraBrand(e.target.value) ? e.target.value : "";
-                    // 先改本地 state（预览即时生效），再写入后端完成持久化
-                    setCameraBrand(next);
-                    persistWatermark.mutate({ cameraBrand: next });
-                  }}
-                  className="rounded-full border border-line bg-paper px-2.5 py-1 text-[10px] text-ink outline-none transition hover:border-ink/30 focus:border-ink/40"
+
+              {/* 品牌位样式：三档互斥，未选品牌时置灰（选了品牌才真正生效） */}
+              <div
+                className={cn(
+                  "mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2",
+                  !cameraBrand && "opacity-50",
+                )}
+              >
+                <p className="text-[10px] leading-relaxed text-stone">
+                  {cameraBrandMark === "text" ? "品牌位只写文字" : "品牌位用自绘 logo 图标"}
+                </p>
+                <div
+                  role="group"
+                  aria-label="品牌标识样式"
+                  className="flex items-center gap-0.5 rounded-full border border-line bg-paper p-0.5"
                 >
-                  {CAMERA_BRAND_OPTIONS.map((option) => (
-                    <option key={option.id || "none"} value={option.id}>
+                  {CAMERA_BRAND_MARK_OPTIONS.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={cameraBrandMark === option.id}
+                      title={option.description}
+                      onClick={() => {
+                        // 先改本地 state（预览即时生效），再写入后端完成持久化
+                        setCameraBrandMark(option.id);
+                        persistWatermark.mutate({ cameraBrandMark: option.id });
+                      }}
+                      className={cn(
+                        "rounded-full px-2.5 py-1 text-[10px] transition",
+                        cameraBrandMark === option.id ? "bg-ink text-paper" : "text-stone hover:text-ink",
+                      )}
+                    >
                       {option.label}
-                    </option>
+                    </button>
                   ))}
-                </select>
-              </label>
+                </div>
+              </div>
             </div>
 
             <div className={cn("mt-4 space-y-5", !enabled && "opacity-50")}>
@@ -531,10 +592,11 @@ export function SettingsPage() {
 
             <p className="mt-4 flex items-start gap-1.5 rounded-xl bg-cream/70 px-3 py-2.5 text-[10px] leading-relaxed text-stone">
               <ShieldCheck size={13} className="mt-0.5 shrink-0 text-ink-soft" />
-              模版、水印开关与相机品牌会立即保存，上面的预览、主页与信息流同步更新；水印只影响平台内的展示效果与导出图片，
+              模版、水印开关、相机品牌与品牌标识样式会立即保存，上面的预览、主页与信息流同步更新；水印只影响平台内的展示效果与导出图片，
               服务器始终保留未加水印的原图与完整 EXIF。20 套模版按设计语言分为徕卡系 10 套与哈苏系 10 套，
-              若配置里的模版已下线会自动回退到默认模版（徕卡 · 银盐落款）。相机品牌用自绘简标绘制在照片角落，
-              不引用任何第三方商标图片；选「无品牌」时输出与未开启该能力前完全一致。
+              若配置里的模版已下线会自动回退到默认模版（徕卡 · 银盐落款）。品牌位默认只画自绘 logo 简标，
+              也可切成「logo + 文字」或「仅文字」；所有图形都是内联 SVG，不引用任何第三方商标图片资源。
+              选「无品牌」时输出与未开启该能力前完全一致。
             </p>
           </section>
 
@@ -622,6 +684,7 @@ export function SettingsPage() {
                 displayName={displayName || user.displayName}
                 gender={gender}
                 cameraBrand={cameraBrand}
+                cameraBrandMark={cameraBrandMark}
                 city={homeCity || "在路上"}
                 date={formatDate(new Date().toISOString())}
                 tone={previewTone}

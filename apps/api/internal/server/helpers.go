@@ -101,6 +101,20 @@ func validCameraBrand(v string) bool {
 	return containsString(cameraBrands, v)
 }
 
+// cameraBrandMarks 是品牌位显示样式的取值白名单，与 packages/shared 的
+// CAMERA_BRAND_MARK_OPTIONS 和 migration 018 的 CHECK 约束一一对应：
+// logo（只画品牌 logo 图标）/ logo-text（图标 + 品牌名）/ text（纯文字）。
+// 空字符串不在白名单里：缺省样式由 normalizeCameraBrandMark 统一归一化到 logo。
+var cameraBrandMarks = []string{"logo", "logo-text", "text"}
+
+// defaultCameraBrandMark 是品牌位的默认样式：logo 图标比文字更克制，也最像相机原厂水印。
+const defaultCameraBrandMark = "logo"
+
+// validCameraBrandMark 校验品牌位样式是否属于白名单（不含空字符串）。
+func validCameraBrandMark(v string) bool {
+	return containsString(cameraBrandMarks, v)
+}
+
 func containsString(list []string, v string) bool {
 	for _, item := range list {
 		if item == v {

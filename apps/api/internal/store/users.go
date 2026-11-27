@@ -12,7 +12,7 @@ import (
 	"trailog/internal/model"
 )
 
-const userColumns = `id, username, display_name, avatar_url, bio, gender, home_city, watermark_template, watermark_enabled, camera_brand, follow_lists_public, footprints_public, created_at`
+const userColumns = `id, username, display_name, avatar_url, bio, gender, home_city, watermark_template, watermark_enabled, camera_brand, camera_brand_mark, follow_lists_public, footprints_public, created_at`
 
 type scanner interface {
 	Scan(dest ...any) error
@@ -21,7 +21,7 @@ type scanner interface {
 func scanUser(row scanner) (*model.User, error) {
 	var u model.User
 	err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.Gender, &u.HomeCity,
-		&u.WatermarkTemplate, &u.WatermarkEnabled, &u.CameraBrand, &u.FollowListsPublic, &u.FootprintsPublic, &u.CreatedAt)
+		&u.WatermarkTemplate, &u.WatermarkEnabled, &u.CameraBrand, &u.CameraBrandMark, &u.FollowListsPublic, &u.FootprintsPublic, &u.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -37,22 +37,28 @@ func IsUniqueViolation(err error) bool {
 }
 
 func (s *Store) CreateUser(ctx context.Context, u *model.User) error {
+	// camera_brand_mark 列有 CHECK 约束（只接受 logo / logo-text / text），
+	// 调用方没设样式时统一落到默认的 logo，而不是写空串进去撞约束。
+	mark := u.CameraBrandMark
+	if mark == "" {
+		mark = "logo"
+	}
 	_, err := s.Pool.Exec(ctx, `
-		INSERT INTO users (id, email, username, password_hash, display_name, avatar_url, bio, gender, home_city, watermark_template, watermark_enabled, camera_brand)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+		INSERT INTO users (id, email, username, password_hash, display_name, avatar_url, bio, gender, home_city, watermark_template, watermark_enabled, camera_brand, camera_brand_mark)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
 		u.ID, strings.ToLower(u.Email), u.Username, u.PasswordHash, u.DisplayName,
-		u.AvatarURL, u.Bio, u.Gender, u.HomeCity, u.WatermarkTemplate, u.WatermarkEnabled, u.CameraBrand)
+		u.AvatarURL, u.Bio, u.Gender, u.HomeCity, u.WatermarkTemplate, u.WatermarkEnabled, u.CameraBrand, mark)
 	return err
 }
 
 func (s *Store) GetUserByEmail(ctx context.Context, email string) (*model.User, error) {
 	row := s.Pool.QueryRow(ctx, `
 		SELECT id, email, username, password_hash, display_name, avatar_url, bio, gender, home_city,
-		       watermark_template, watermark_enabled, camera_brand, follow_lists_public, footprints_public, created_at
+		       watermark_template, watermark_enabled, camera_brand, camera_brand_mark, follow_lists_public, footprints_public, created_at
 		FROM users WHERE email=$1`, strings.ToLower(strings.TrimSpace(email)))
 	var u model.User
 	err := row.Scan(&u.ID, &u.Email, &u.Username, &u.PasswordHash, &u.DisplayName, &u.AvatarURL,
-		&u.Bio, &u.Gender, &u.HomeCity, &u.WatermarkTemplate, &u.WatermarkEnabled, &u.CameraBrand, &u.FollowListsPublic, &u.FootprintsPublic, &u.CreatedAt)
+		&u.Bio, &u.Gender, &u.HomeCity, &u.WatermarkTemplate, &u.WatermarkEnabled, &u.CameraBrand, &u.CameraBrandMark, &u.FollowListsPublic, &u.FootprintsPublic, &u.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -81,7 +87,9 @@ type ProfileUpdate struct {
 	WatermarkTemplate *string
 	WatermarkEnabled  *bool
 	// CameraBrand 是相机品牌水印的机器值，空字符串表示「无品牌」；nil 表示本次不改。
-	CameraBrand       *string
+	CameraBrand *string
+	// CameraBrandMark 是品牌位的显示样式（logo / logo-text / text）；nil 表示本次不改。
+	CameraBrandMark   *string
 	FollowListsPublic *bool
 	FootprintsPublic  *bool
 }
@@ -97,11 +105,12 @@ func (s *Store) UpdateProfile(ctx context.Context, id string, p ProfileUpdate) (
 			watermark_template = COALESCE($7, watermark_template),
 			watermark_enabled = COALESCE($8, watermark_enabled),
 			camera_brand = COALESCE($11, camera_brand),
+			camera_brand_mark = COALESCE($12, camera_brand_mark),
 			follow_lists_public = COALESCE($9, follow_lists_public),
 			footprints_public = COALESCE($10, footprints_public),
 			updated_at = now()
 		WHERE id=$1
-		RETURNING `+userColumns, id, p.DisplayName, p.Bio, p.Gender, p.HomeCity, p.AvatarURL, p.WatermarkTemplate, p.WatermarkEnabled, p.FollowListsPublic, p.FootprintsPublic, p.CameraBrand)
+		RETURNING `+userColumns, id, p.DisplayName, p.Bio, p.Gender, p.HomeCity, p.AvatarURL, p.WatermarkTemplate, p.WatermarkEnabled, p.FollowListsPublic, p.FootprintsPublic, p.CameraBrand, p.CameraBrandMark)
 	return scanUser(row)
 }
 
@@ -163,7 +172,7 @@ func (s *Store) ListFollows(ctx context.Context, userID, viewerID string, follow
 	}
 	rows, err := s.Pool.Query(ctx, `
 		SELECT u.id, u.username, u.display_name, u.avatar_url, u.bio, u.gender, u.home_city,
-		       u.watermark_template, u.watermark_enabled, u.camera_brand, u.footprints_public, u.created_at,
+		       u.watermark_template, u.watermark_enabled, u.camera_brand, u.camera_brand_mark, u.footprints_public, u.created_at,
 		       EXISTS(SELECT 1 FROM follows vf WHERE vf.follower_id = $2 AND vf.followee_id = u.id)
 		FROM follows f JOIN users u ON `+join+`
 		ORDER BY f.created_at DESC, u.username ASC
@@ -177,7 +186,7 @@ func (s *Store) ListFollows(ctx context.Context, userID, viewerID string, follow
 	for rows.Next() {
 		var u model.User
 		if err := rows.Scan(&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.Bio, &u.Gender, &u.HomeCity,
-			&u.WatermarkTemplate, &u.WatermarkEnabled, &u.CameraBrand, &u.FootprintsPublic, &u.CreatedAt, &u.IsFollowing); err != nil {
+			&u.WatermarkTemplate, &u.WatermarkEnabled, &u.CameraBrand, &u.CameraBrandMark, &u.FootprintsPublic, &u.CreatedAt, &u.IsFollowing); err != nil {
 			return nil, err
 		}
 		users = append(users, u)

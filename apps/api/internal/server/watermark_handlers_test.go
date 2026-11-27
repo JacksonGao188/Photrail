@@ -282,3 +282,119 @@ func TestUpdateWatermarkConfigRejectsUnknownCameraBrand(t *testing.T) {
 		}
 	}
 }
+
+// 品牌位样式白名单：logo / logo-text / text 三档合法，空串与其余值（含大小写偏差）一律非法，
+// 下发的选项列表顺序与白名单一致，设置页按这个顺序渲染三档切换。
+func TestValidCameraBrandMarkWhitelist(t *testing.T) {
+	for _, mark := range []string{"logo", "logo-text", "text"} {
+		if !validCameraBrandMark(mark) {
+			t.Fatalf("validCameraBrandMark(%q) = false, want true", mark)
+		}
+	}
+	for _, mark := range []string{"", "Logo", "LOGO", "logo_text", "logo text", "icon", "unknown"} {
+		if validCameraBrandMark(mark) {
+			t.Fatalf("validCameraBrandMark(%q) = true, want false（不在枚举白名单内）", mark)
+		}
+	}
+	if len(cameraBrandMarks) != len(cameraBrandMarkOptions) {
+		t.Fatalf("样式白名单 %d 项与下发选项 %d 项不一致", len(cameraBrandMarks), len(cameraBrandMarkOptions))
+	}
+	for i, option := range cameraBrandMarkOptions {
+		if option.ID != cameraBrandMarks[i] {
+			t.Fatalf("第 %d 项选项 %q 与白名单 %q 顺序不一致", i, option.ID, cameraBrandMarks[i])
+		}
+		if option.Label == "" || option.Description == "" {
+			t.Fatalf("选项 %q 缺少 label / description：%+v", option.ID, option)
+		}
+	}
+}
+
+// 品牌位样式读取时归一化：库里空串 / 脏值都回落到默认的 logo，已知值原样下发。
+func TestWatermarkConfigCarriesCameraBrandMark(t *testing.T) {
+	if normalizeCameraBrandMark("") != "logo" {
+		t.Fatalf("空样式应归一化到 logo，got %q", normalizeCameraBrandMark(""))
+	}
+	cases := map[string]string{
+		"logo":      "logo",
+		"logo-text": "logo-text",
+		"text":      "text",
+		"":          "logo",
+		"Logo":      "logo",
+		"icon":      "logo",
+	}
+	for stored, want := range cases {
+		u := &model.User{ID: "u1", Username: "tester", WatermarkTemplate: "classic", CameraBrand: "sony", CameraBrandMark: stored}
+		cfg := watermarkConfig(u)
+		if got := cfg["cameraBrandMark"]; got != want {
+			t.Fatalf("库中 mark=%q: 下发 cameraBrandMark = %v, want %q", stored, got, want)
+		}
+		// 新增字段不能影响既有配置的输出
+		if cfg["cameraBrand"] != "sony" || cfg["template"] != "classic" {
+			t.Fatalf("mark=%q: 新增字段影响了既有配置：%+v", stored, cfg)
+		}
+	}
+}
+
+// 未知样式必须在写库前被拒绝，返回 400 invalid_camera_brand_mark。
+func TestUpdateWatermarkConfigRejectsUnknownCameraBrandMark(t *testing.T) {
+	s := &Server{}
+	for _, mark := range []string{"", "Logo", "logo_text", "icon"} {
+		body := `{"cameraBrandMark":"` + mark + `"}`
+		c, w := genderRequest(t, http.MethodPut, "/api/watermarks/config", body)
+		s.updateWatermarkConfig(c)
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("mark=%q: 状态码 = %d, want 400（body=%s）", mark, w.Code, w.Body.String())
+		}
+		if code := errorCode(t, w); code != "invalid_camera_brand_mark" {
+			t.Fatalf("mark=%q: 错误码 = %q, want invalid_camera_brand_mark", mark, code)
+		}
+	}
+}
+
+// 模版列表接口在既有 templates 之外追加下发相机品牌与品牌位样式选项，
+// 前端据此渲染选择器；templates 结构本身保持兼容（仍是数组）。
+func TestListWatermarkTemplatesCarriesBrandOptions(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	s := &Server{}
+	s.listWatermarkTemplates(c)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("状态码 = %d, want 200", w.Code)
+	}
+	var resp struct {
+		Templates []struct {
+			ID string `json:"id"`
+		} `json:"templates"`
+		CameraBrands []struct {
+			ID    string `json:"id"`
+			Label string `json:"label"`
+		} `json:"cameraBrands"`
+		CameraBrandMarks []struct {
+			ID          string `json:"id"`
+			Label       string `json:"label"`
+			Description string `json:"description"`
+		} `json:"cameraBrandMarks"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("响应不是合法 JSON：%v（body=%s）", err, w.Body.String())
+	}
+	if len(resp.Templates) != wantDesignTemplates+1 {
+		t.Fatalf("templates 结构应保持兼容，模版数 = %d, want %d", len(resp.Templates), wantDesignTemplates+1)
+	}
+	if len(resp.CameraBrands) != len(cameraBrands) {
+		t.Fatalf("下发品牌选项 = %d 项, want %d", len(resp.CameraBrands), len(cameraBrands))
+	}
+	if len(resp.CameraBrandMarks) != len(cameraBrandMarks) {
+		t.Fatalf("下发品牌位样式选项 = %d 项, want %d", len(resp.CameraBrandMarks), len(cameraBrandMarks))
+	}
+	for i, option := range resp.CameraBrandMarks {
+		if !validCameraBrandMark(option.ID) {
+			t.Fatalf("第 %d 项样式 %q 未通过 validCameraBrandMark", i, option.ID)
+		}
+		if option.ID != cameraBrandMarks[i] || option.Label == "" || option.Description == "" {
+			t.Fatalf("第 %d 项样式选项不完整或顺序不一致：%+v", i, option)
+		}
+	}
+}

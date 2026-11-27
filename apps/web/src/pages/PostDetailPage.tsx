@@ -432,6 +432,7 @@ export function PostDetailPage() {
                       displayName={post.user.displayName}
                       gender={post.user.gender}
                       cameraBrand={post.user.cameraBrand}
+                      cameraBrandMark={post.user.cameraBrandMark}
                       city={post.city}
                       date={formatDate(post.createdAt)}
                       exif={media.exif}
