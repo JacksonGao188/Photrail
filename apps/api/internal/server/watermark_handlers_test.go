@@ -398,3 +398,64 @@ func TestListWatermarkTemplatesCarriesBrandOptions(t *testing.T) {
 		}
 	}
 }
+
+// 前端水印组件读的是用户 JSON 里的 cameraBrand / cameraBrandMark 两个字段：
+// 作者资料（publicUser）、水印配置（watermarkConfig）都必须把这两个字段原样下发，
+// 字段名一旦被改掉或加了 json:"-"，照片角落的 logo 图标就会静默消失。
+func TestUserPayloadCarriesCameraBrandMark(t *testing.T) {
+	u := &model.User{
+		ID: "u1", Username: "tester", DisplayName: "Tester",
+		WatermarkTemplate: "classic", WatermarkEnabled: true,
+		CameraBrand: "leica", CameraBrandMark: "logo",
+	}
+
+	var author map[string]any
+	raw, err := json.Marshal(publicUser(u))
+	if err != nil {
+		t.Fatalf("序列化作者资料失败：%v", err)
+	}
+	if err := json.Unmarshal(raw, &author); err != nil {
+		t.Fatalf("作者资料不是合法 JSON：%v", err)
+	}
+	if author["cameraBrand"] != "leica" {
+		t.Fatalf("作者资料 cameraBrand = %v, want leica", author["cameraBrand"])
+	}
+	if author["cameraBrandMark"] != "logo" {
+		t.Fatalf("作者资料 cameraBrandMark = %v, want logo", author["cameraBrandMark"])
+	}
+
+	// 水印配置接口：两个字段与模版、开关并列下发，缺一个前端就取不到品牌/样式
+	cfgRaw, err := json.Marshal(watermarkConfig(u))
+	if err != nil {
+		t.Fatalf("序列化水印配置失败：%v", err)
+	}
+	var cfg map[string]any
+	if err := json.Unmarshal(cfgRaw, &cfg); err != nil {
+		t.Fatalf("水印配置不是合法 JSON：%v", err)
+	}
+	for key, want := range map[string]string{
+		"template":        "classic",
+		"cameraBrand":     "leica",
+		"cameraBrandMark": "logo",
+	} {
+		if cfg[key] != want {
+			t.Fatalf("水印配置 %s = %v, want %q（body=%s）", key, cfg[key], want, cfgRaw)
+		}
+	}
+	if cfg["enabled"] != true {
+		t.Fatalf("水印配置 enabled = %v, want true", cfg["enabled"])
+	}
+
+	// 三档样式都必须能被前端原样取到；空串按默认 logo 下发，前端 normalizeCameraBrandMark 无需兜底也不会缺字段
+	for _, mark := range []string{"logo", "logo-text", "text", ""} {
+		want := mark
+		if want == "" {
+			want = defaultCameraBrandMark
+		}
+		u2 := *u
+		u2.CameraBrandMark = mark
+		if got := watermarkConfig(&u2)["cameraBrandMark"]; got != want {
+			t.Fatalf("mark=%q: 下发 cameraBrandMark = %v, want %q", mark, got, want)
+		}
+	}
+}
