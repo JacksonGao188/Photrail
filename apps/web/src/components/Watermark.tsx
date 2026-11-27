@@ -75,7 +75,14 @@ function Dot({ size, color }: { size: string; color: string }) {
  */
 function BrandGlyph({ brand, size, color }: { brand: CameraBrand; size: number; color: string }) {
   if (!brand) return null;
-  const stroke = { stroke: color, strokeWidth: 1.3, strokeLinecap: "round" as const };
+  // 视图是固定的 12×12，渲染到 size px 时每个用户单位只剩 size/12 个 CSS px：
+  // 原来写死 1.3 单位的笔画，在列表流（9px）只有 0.98px、资料页预览（5px）只有 0.54px，
+  // 再叠上品牌位 44% 的低透明度，抗锯齿会直接把它糊平——看起来就是「logo 不显示」。
+  // 所以线宽 / 实心条厚度按缩放比反算，保证屏幕上始终不少于 1 CSS px 的可辨识厚度。
+  const unitsPerPx = 12 / Math.max(size, 1);
+  const weight = Math.min(Math.max(1.3, unitsPerPx), 3);
+  const bar = Math.min(Math.max(1.4, unitsPerPx), 2.6);
+  const stroke = { stroke: color, strokeWidth: weight, strokeLinecap: "round" as const };
   return (
     <svg
       aria-hidden
@@ -87,16 +94,16 @@ function BrandGlyph({ brand, size, color }: { brand: CameraBrand; size: number; 
     >
       {brand === "canon" && (
         <g fill={color}>
-          <rect x="1" y="2" width="10" height="1.4" rx="0.3" />
-          <rect x="3" y="5.3" width="6" height="1.4" rx="0.3" />
-          <rect x="4.5" y="8.6" width="3" height="1.4" rx="0.3" />
+          <rect x="1" y="2" width="10" height={bar} rx="0.3" />
+          <rect x="3" y="5.3" width="6" height={bar} rx="0.3" />
+          <rect x="4.5" y="8.6" width="3" height={bar} rx="0.3" />
         </g>
       )}
       {brand === "nikon" && (
         <g fill={color}>
-          <rect x="1" y="3" width="1.4" height="7" rx="0.3" />
-          <rect x="5.3" y="1.5" width="1.4" height="8.5" rx="0.3" />
-          <rect x="9.6" y="3" width="1.4" height="7" rx="0.3" />
+          <rect x="1" y="3" width={bar} height="7" rx="0.3" />
+          <rect x="5.3" y="1.5" width={bar} height="8.5" rx="0.3" />
+          <rect x="9.4" y="3" width={bar} height="7" rx="0.3" />
         </g>
       )}
       {brand === "sony" && (
@@ -115,7 +122,7 @@ function BrandGlyph({ brand, size, color }: { brand: CameraBrand; size: number; 
       {brand === "leica" && (
         <g {...stroke}>
           <circle cx="6" cy="6" r="4.3" />
-          <circle cx="6" cy="6" r="1.4" fill={color} stroke="none" />
+          <circle cx="6" cy="6" r={bar * 0.8} fill={color} stroke="none" />
         </g>
       )}
       {brand === "dji" && <path d="M1.6 3 6 9.8 10.4 3" {...stroke} />}
