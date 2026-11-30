@@ -112,6 +112,105 @@ export function cameraBrandLabel(value: string | null | undefined): string {
 }
 
 /**
+ * 推断得到的品牌线索机器值只有落在前端品牌白名单（6 个有自绘 logo 的品牌）内
+ * 才可作为 CameraBrand 返回；panasonic / olympus / ricoh 等其它线索一律降级为
+ * 空串，由渲染层回落到用户手动品牌或「无品牌」。
+ */
+function toWhitelistedBrand(key: string): CameraBrand {
+  return CAMERA_BRAND_OPTIONS.some((option) => option.id !== "" && option.id === key)
+    ? (key as CameraBrand)
+    : "";
+}
+
+/** 照片 EXIF 机型名 → 品牌线索机器值（string，最终经 toWhitelistedBrand 过滤）；只列各品牌机的典型形态 */
+const CAMERA_BRAND_MODEL_PATTERNS: [RegExp, string][] = [
+  [/^eos|^powershot|^ixus|^rebel/i, "canon"],
+  [/^d\d{3,4}\b|^z\s?\d/i, "nikon"],
+  [/^ilce|^\u03b1\d|^a\d{4}|^a7|^a9|^zv-|^dsc-([hw]x|rx)/i, "sony"],
+  [/^x-?(t|e|s|h|pro|100|30)|^gfx|^finepix|^x100/i, "fujifilm"],
+  [/^dmc|^dc-|^lumix|^s\d{3}$/i, "panasonic"],
+  [/^m(\d|[ \u00a0])|^q(\d|[ \u00a0])|^sl\b|^cl\b|^d-lux|^v-lux|^leica/i, "leica"],
+  [/^mavic|^air\b|^mini\b|^phantom|^fpv|^avata|^neo\b|^osmo/i, "dji"],
+];
+
+/** 照片文件名 → 品牌线索机器值（string，最终经 toWhitelistedBrand 过滤）：只认各品牌相机的出厂默认命名前缀 */
+const CAMERA_BRAND_FILENAME_PATTERNS: [RegExp, string][] = [
+  [/^img[_-]?\d{4}/i, "canon"],
+  [/^dscn\d{3,}|^dsc[_-]\d{3,}/i, "nikon"],
+  [/^dsc0?\d{4}/i, "sony"],
+  [/^dscf\d{4}/i, "fujifilm"],
+  [/^p\d{7,}|^p\d{6}[a-z]\d{4}/i, "panasonic"],
+  [/^l\d{6}/i, "leica"],
+  [/^dji_?\d{4}|^djic?\d{4}/i, "dji"],
+  [/^g?[hs]?x\d{6}\b/i, "sony"],
+];
+
+/**
+ * 从照片线索（EXIF Make / Model / 文件名）推断内置品牌机器值，
+ * 给「照片 EXIF 缺 Make 或无 EXIF」的场景兕底：
+ * 1. Make 优先（大小写 / 空白不敏感，含 NIKON CORPORATION 等公司后缀写法）；
+ * 2. Make 未命中时用 Model 推断（EOS → canon、ILCE → sony、Mavic → dji 等）；
+ * 3. 都没有时用文件名推断（DJI_0301 → dji、DSCF1234 → fujifilm、IMG_1234 → canon 等）。
+ * 全部线索都无法识别时返回空串，调用方按「无品牌」降级。
+ */
+export function inferCameraBrand(input: {
+  make?: string | null;
+  model?: string | null;
+  filename?: string | null;
+}): CameraBrand {
+  const make = (input.make ?? "").trim();
+  if (make) {
+    const lower = make.toLowerCase().replace(/\s+/g, " ");
+    const direct = CAMERA_BRAND_OPTIONS.find(
+      (option) => option.id !== "" && (option.id === lower || lower.startsWith(option.id + " ")),
+    );
+    if (direct) return direct.id;
+    // 公司后缀噪音词：NIKON CORPORATION / OM Digital Solutions / RICOH IMAGING 等
+    const stripped = lower.replace(
+      /\s+(corporation|kabushikigaisha|imaging|solutions|optical|digital|canada|inc\.?|co\.?,? ltd\.?|ltd\.?|gmbh)$/, 
+      "",
+    );
+    const byPrefix = CAMERA_BRAND_OPTIONS.find(
+      (option) => option.id !== "" && (option.id === stripped || stripped.startsWith(option.id + " ")),
+    );
+    if (byPrefix) return byPrefix.id;
+    // 常见别名：Make 写成公司名 / 老商标（不逐个进白名单，只在推断时兜底）
+    const aliases: [RegExp, string][] = [
+      [/^fuji\b/i, "fujifilm"],
+      [/^om digital/i, "olympus"],
+      [/^ricoh/i, "ricoh"],
+      [/^pentax/i, "pentax"],
+      [/^hasselblad/i, "hasselblad"],
+      [/^gopro/i, "gopro"],
+      [/^apple/i, "apple"],
+    ];
+    for (const [pattern, brand] of aliases) {
+      if (pattern.test(lower)) return toWhitelistedBrand(brand);
+    }
+  }
+  const model = (input.model ?? "").trim();
+  if (model) {
+    // Model 里常带品牌前缀（"Canon EOS R5" / "SONY ILCE-7M4"）
+    const byModelBrand = CAMERA_BRAND_OPTIONS.find(
+      (option) => option.id !== "" && model.toLowerCase().startsWith(option.id),
+    ) ?? CAMERA_BRAND_OPTIONS.find(
+      (option) => option.id !== "" && model.toLowerCase().startsWith(option.label.toLowerCase()),
+    );
+    if (byModelBrand) return byModelBrand.id;
+    for (const [pattern, brand] of CAMERA_BRAND_MODEL_PATTERNS) {
+      if (pattern.test(model)) return toWhitelistedBrand(brand);
+    }
+  }
+  const filename = (input.filename ?? "").replace(/\.[^.]+$/, "").trim();
+  if (filename) {
+    for (const [pattern, brand] of CAMERA_BRAND_FILENAME_PATTERNS) {
+      if (pattern.test(filename)) return toWhitelistedBrand(brand);
+    }
+  }
+  return "";
+}
+
+/**
  * 品牌位的显示样式（与后端 camera_brand_mark 字段、migration 018 的 CHECK 约束一一对应）：
  * - logo：只画品牌 logo 图标，与品牌名文字区分，最克制的形态（默认）
  * - logo-text：品牌 logo 图标在前、品牌名文字在后
@@ -236,7 +335,11 @@ export interface POI {
 
 export interface ExifMeta {
   camera?: string;
-  /** 照片 EXIF 中识别出的相机品牌（上传时由服务端/客户端解析写入）：水印品牌角标优先用它 */
+  /**
+   * 照片 EXIF 中识别出的相机品牌（canon / nikon / ...，上传时由服务端 ExtractExif 写入；
+   * HEIC 等服务端解析不了的格式由前端 exifr 解析后补充）。水印品牌角标优先用它，
+   * 让「带品牌 EXIF 的照片」直接显示对应品牌 logo，不再只依赖用户手动选择。
+   */
   cameraBrand?: CameraBrand;
   lens?: string;
   dateTaken?: string;

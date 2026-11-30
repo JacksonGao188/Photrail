@@ -9,6 +9,7 @@ import {
   normalizeCameraBrandMark,
   type CameraBrand,
   type CameraBrandMark,
+  type ExifMeta,
 } from "@trailog/shared";
 import { Watermark } from "./Watermark";
 
@@ -205,6 +206,81 @@ describe("水印品牌 logo · 自动化验收", () => {
       expect(c.textContent).toContain("旅人小行");
       expect(c.textContent).toContain("@traveler");
       expect(c.textContent).toContain("©");
+    });
+
+    it("照片 EXIF 带品牌：优先于用户手动品牌显示对应 logo", () => {
+      const c = renderWatermark({
+        ...BASE_PROPS,
+        template: LEICA_TEMPLATE.id,
+        cameraBrand: "canon", // 用户手动选了 canon，但照片 EXIF 是 nikon
+        cameraBrandMark: "logo-text",
+        exif: { camera: "NIKON Z 6_2", cameraBrand: "nikon" },
+      });
+      const mark_ = brandMark(c)!;
+      expect(mark_).not.toBeNull();
+      expect(mark_.textContent).toBe("Nikon");
+      expect(mark_.querySelector("svg")).not.toBeNull();
+    });
+
+    it.each([
+      ["nikon", "Nikon"],
+      ["sony", "Sony"],
+      ["fujifilm", "Fujifilm"],
+      ["leica", "Leica"],
+      ["dji", "DJI"],
+    ] as const)("照片 EXIF 品牌 %s：即使手动选了 canon 也以照片为准", (exifBrand, label) => {
+      const c = renderWatermark({
+        ...BASE_PROPS,
+        template: LEICA_TEMPLATE.id,
+        cameraBrand: "canon",
+        cameraBrandMark: "logo-text",
+        exif: { cameraBrand: exifBrand },
+      });
+      expect(brandMark(c)!.textContent).toBe(label);
+    });
+
+    it("照片 EXIF 无品牌、用户手动选了品牌：手动品牌兕底生效", () => {
+      const c = renderWatermark({
+        ...BASE_PROPS,
+        template: LEICA_TEMPLATE.id,
+        cameraBrand: "leica",
+        cameraBrandMark: "logo-text",
+        exif: { camera: "" }, // 照片缺品牌（EXIF 被剥离）
+      });
+      const mark_ = brandMark(c)!;
+      expect(mark_).not.toBeNull();
+      expect(mark_.textContent).toBe("Leica");
+    });
+
+    it("照片 EXIF 无品牌且未手动选择：不渲染品牌角标，不报错", () => {
+      const c = renderWatermark({
+        ...BASE_PROPS,
+        template: LEICA_TEMPLATE.id,
+        exif: { camera: "" },
+      });
+      expect(brandMark(c)).toBeNull();
+      expect(c.querySelector("svg")).toBeNull();
+      expect(c.textContent).toContain("@traveler");
+    });
+
+    it("照片 EXIF 品牌为非法值：视为无品牌，回落到手动品牌 / 降级", () => {
+      // 接口回包不可信：脏值经 unknown 断言显式引入（类型系统不会放行白名单外品牌）
+      const dirtyExif = { cameraBrand: "panasonic" } as unknown as ExifMeta;
+      const dirty = renderWatermark({
+        ...BASE_PROPS,
+        template: LEICA_TEMPLATE.id,
+        exif: dirtyExif, // 白名单外
+      });
+      expect(brandMark(dirty)).toBeNull();
+
+      const fallback = renderWatermark({
+        ...BASE_PROPS,
+        template: LEICA_TEMPLATE.id,
+        cameraBrand: "dji",
+        cameraBrandMark: "logo-text",
+        exif: dirtyExif,
+      });
+      expect(brandMark(fallback)!.textContent).toBe("DJI");
     });
   });
 

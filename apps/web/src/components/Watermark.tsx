@@ -2,6 +2,7 @@ import {
   cameraBrandLabel,
   findWatermarkTemplate,
   genderLabel,
+  inferCameraBrand,
   isCameraBrand,
   normalizeCameraBrandMark,
   type CameraBrand,
@@ -23,8 +24,8 @@ interface WatermarkProps {
   gender?: string;
   /**
    * 相机品牌（canon / nikon / sony / fujifilm / leica / dji / apple），来自用户资料设置。
-   * 照片 EXIF 识别出的品牌（exif.cameraBrand）优先于它；两者都无（空串 / 未传 / 非法值）
-   * = 「无品牌」，渲染结果与新增该能力之前完全一致。
+   * 照片 EXIF 识别出的品牌（exif.cameraBrand，含服务端文件名兜底推断）优先于它；
+   * 两者都无（空串 / 未传 / 非法值）= 「无品牌」，渲染结果与新增该能力之前完全一致。
    */
   cameraBrand?: string;
   /**
@@ -172,7 +173,7 @@ function CameraBrandMark({
   className,
 }: WatermarkProps) {
   const definition = findWatermarkTemplate(template);
-  // 品牌来源：照片 EXIF 优先（拍什么相机就用什么 logo），用户设置兑底；
+  // 品牌优先级：照片 EXIF（服务端 ExtractExif 写入，含文件名兜底推断）> 用户手动选择 > 无品牌降级。
   // 两个来源都过白名单校验，非法值一律视为无品牌，不报错、不渲染。
   const exifBrand = exif?.cameraBrand;
   const brand: CameraBrand = isCameraBrand(exifBrand)
