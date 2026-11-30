@@ -16,6 +16,7 @@
     "build:web": "pnpm --filter @trailog/web build",
     "build:api": "pnpm --filter @trailog/api build",
     "typecheck": "pnpm --filter @trailog/web typecheck",
+    "test": "pnpm --filter @trailog/web test",
     "infra:up": "./scripts/infra-up.sh",
     "infra:down": "./scripts/infra-down.sh",
     "infra:reset": "./scripts/infra-down.sh --volumes && ./scripts/infra-up.sh",
