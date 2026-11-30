@@ -111,7 +111,7 @@ describe("水印品牌 logo · 自动化验收", () => {
       }
     }
 
-    it("六个品牌的自绘 logo 图标两两不同（可区分）", () => {
+    it("七个品牌的自绘 logo 图标两两不同（可区分）", () => {
       const glyphHtml = new Set<string>();
       for (const brand of BRANDS) {
         const c = renderWatermark({
@@ -269,7 +269,7 @@ describe("水印品牌 logo · 自动化验收", () => {
   });
 
   describe("AC-5 共享包品牌表完整性（前端/后端共用的单一事实源）", () => {
-    it("品牌白名单：严格小写的 6 个机器值 + 空串合法，其余全部拒绝", () => {
+    it("品牌白名单：严格小写的 7 个机器值 + 空串合法，其余全部拒绝", () => {
       for (const brand of BRANDS) expect(isCameraBrand(brand)).toBe(true);
       expect(isCameraBrand("")).toBe(true);
       expect(isCameraBrand("Canon")).toBe(false);
@@ -287,6 +287,7 @@ describe("水印品牌 logo · 自动化验收", () => {
       expect(cameraBrandLabel("fujifilm")).toBe("Fujifilm");
       expect(cameraBrandLabel("leica")).toBe("Leica");
       expect(cameraBrandLabel("dji")).toBe("DJI");
+      expect(cameraBrandLabel("apple")).toBe("Apple");
       expect(cameraBrandLabel("")).toBe("");
       expect(cameraBrandLabel("panasonic")).toBe("");
       expect(cameraBrandLabel(null)).toBe("");
@@ -309,7 +310,7 @@ describe("水印品牌 logo · 自动化验收", () => {
         expect(option.label.length).toBeGreaterThan(0);
         expect(isCameraBrand(option.id)).toBe(true);
       }
-      expect(BRANDS.length).toBe(6);
+      expect(BRANDS.length).toBe(7);
     });
   });
 });

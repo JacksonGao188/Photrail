@@ -97,6 +97,7 @@ var cameraBrandOptions = []cameraBrandOption{
 	{ID: "fujifilm", Label: "Fujifilm"},
 	{ID: "leica", Label: "Leica"},
 	{ID: "dji", Label: "DJI"},
+	{ID: "apple", Label: "Apple"},
 }
 
 // cameraBrandMarkOptions 是品牌位显示样式的可选项，与 packages/shared 的

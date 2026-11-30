@@ -86,7 +86,8 @@ export type CameraBrand =
   | "sony"
   | "fujifilm"
   | "leica"
-  | "dji";
+  | "dji"
+  | "apple";
 
 /** 顺序即下拉框展示顺序；空串单独作为「无品牌」选项排在最前 */
 export const CAMERA_BRAND_OPTIONS: { id: CameraBrand; label: string }[] = [
@@ -97,6 +98,7 @@ export const CAMERA_BRAND_OPTIONS: { id: CameraBrand; label: string }[] = [
   { id: "fujifilm", label: "Fujifilm" },
   { id: "leica", label: "Leica" },
   { id: "dji", label: "DJI" },
+  { id: "apple", label: "Apple" },
 ];
 
 /** 品牌白名单校验：只有 CAMERA_BRAND_OPTIONS 里的机器值合法（含「无品牌」空串） */
@@ -234,6 +236,8 @@ export interface POI {
 
 export interface ExifMeta {
   camera?: string;
+  /** 照片 EXIF 中识别出的相机品牌（上传时由服务端/客户端解析写入）：水印品牌角标优先用它 */
+  cameraBrand?: CameraBrand;
   lens?: string;
   dateTaken?: string;
   iso?: string;

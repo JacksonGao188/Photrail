@@ -19,6 +19,7 @@ func TestCameraBrandKeySharedContract(t *testing.T) {
 		"fujifilm":  true,
 		"leica":     true,
 		"dji":       true,
+		"apple":     true,
 	}
 
 	// EXIF Make 的真实写法（含带后缀噪音词的变体）→ 必须映射到 shared 白名单内的机器值
@@ -30,6 +31,7 @@ func TestCameraBrandKeySharedContract(t *testing.T) {
 		{"FUJIFILM", "fujifilm"},
 		{"Leica", "leica"},
 		{"DJI", "dji"},
+		{"Apple", "apple"},
 	}
 	for _, tc := range cases {
 		got := CameraBrandKey(tc.makeVal, "X100V")
@@ -41,10 +43,9 @@ func TestCameraBrandKeySharedContract(t *testing.T) {
 		}
 	}
 
-	// 白名单外的品牌（apple / panasonic / ricoh …）能被识别，但前端不渲染：
-	// 这不是解析缺陷，而是「识别能力 ⊃ 渲染白名单」的设计口径。
+	// 白名单外的品牌（panasonic / ricoh …）能被识别，但前端不渲染品牌位：
+	// 这不是解析缺陷，而是「识别能力 ⊇ 渲染白名单」的设计口径（apple 已于本轮纳入白名单）。
 	extra := map[string]string{
-		"Apple":     "apple",
 		"Panasonic": "panasonic",
 		"RICOH":     "ricoh",
 		"OLYMPUS":   "olympus",
