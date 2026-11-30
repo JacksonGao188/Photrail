@@ -153,3 +153,43 @@ func CameraBrandKeys() []string {
 	}
 	return keys
 }
+
+// CameraBrandKeyFromFilename 从照片文件名推断品牌：只认各品牌相机的出厂默认命名
+// 前缀（IMG_ / DSCF / DJI_ 等）。未命中返回空串，调用方按「无品牌」降级。
+func CameraBrandKeyFromFilename(filename string) string {
+	name := strings.ToLower(strings.TrimSpace(filename))
+	if name == "" {
+		return ""
+	}
+	for _, p := range cameraBrandFilenamePatterns {
+		if strings.HasPrefix(name, p.pattern) {
+			return p.key
+		}
+	}
+	return ""
+}
+
+// cameraBrandFilenamePatterns 是各品牌相机的出厂默认文件名命名 → 内置品牌机器值，
+// 全部小写；按前缀匹配。顺序有讲究：长前缀必须排在短前缀之前，避免
+// "p1"（panasonic）抢在 "p10"（olympus）之前命中。
+var cameraBrandFilenamePatterns = []struct {
+	pattern string
+	key     string
+}{
+	{"img_", "canon"},      // IMG_1234.JPG
+	{"dsc_", "nikon"},      // DSC_1234.JPG
+	{"dscn", "nikon"},      // DSCN1234.JPG（老 COOLPIX 系列）
+	{"dscf", "fujifilm"},   // DSCF1234.JPG
+	{"dsc0", "sony"},       // DSC01234.JPG
+	// P1010231.JPG：Panasonic 与 Olympus 的出厂命名完全同名（P+3 位文件夹+4 位序号），
+	// 无法区分；归入白名单内的 panasonic（olympus 不在前端共享白名单，无品牌角标可渲染）。
+	{"p1", "panasonic"},    // P1010123.JPG
+	{"l1", "leica"},        // L1001234.JPG
+	{"dji_", "dji"},        // DJI_0301.JPG
+	{"djic", "dji"},        // DJIC0002.JPG（云台相机）
+	{"gopr", "gopro"},      // GOPR0123.JPG
+	{"gs", "gopro"},        // GS0123.JPG / GSXR / GSHX 分段
+	{"hac_", "hasselblad"}, // HAC_0123.JPG（X 系统部分机身固件）
+	{"gr", "ricoh"},        // GR0123.JPG（理光 GR 机内编号）
+	{"px", "pentax"},       // PX123456.JPG
+}

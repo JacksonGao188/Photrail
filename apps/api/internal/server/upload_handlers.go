@@ -93,9 +93,11 @@ func (s *Server) upload(c *gin.Context) {
 			log.Printf("[upload] 生成缩略图失败（回退原图）: %v", err)
 		}
 		exifSource := data
+		exifSourceName := fileHeader.Filename
 		if originalHeader, err := c.FormFile("original"); err == nil && originalHeader.Size > 0 && originalHeader.Size <= maxImageBytes {
 			if originalData, err := readFile(originalHeader); err == nil {
 				exifSource = originalData
+				exifSourceName = originalHeader.Filename
 				originalType := detectMediaType(originalData, originalHeader.Filename)
 				origKey := fmt.Sprintf("posts/%s/%s-original%s", userID, uuid.NewString(), extensionFor(originalType, originalHeader.Filename))
 				if u, err := s.storage.Put(c.Request.Context(), origKey, originalData, originalType); err == nil {
@@ -104,6 +106,13 @@ func (s *Server) upload(c *gin.Context) {
 			}
 		}
 		exif = media.ExtractExif(exifSource)
+		// 无 EXIF 或 EXIF 里识别不出品牌时（元数据被剥离 / 转换丢失），
+		// 用原始文件名做最后一层兕底：IMG_ / DSCF / DJI_ 等出厂命名能推断品牌。
+		if exif["cameraBrand"] == "" {
+			if key := media.CameraBrandKeyFromFilename(exifSourceName); key != "" {
+				exif["cameraBrand"] = key
+			}
+		}
 		// HEIC 的原图 EXIF 无法在服务端可靠解析，允许前端用 exifr 解析后补上；
 		// 只接受白名单字段，服务端已解析出的值优先。
 		for k, v := range parseClientExif(c.PostForm("exif")) {

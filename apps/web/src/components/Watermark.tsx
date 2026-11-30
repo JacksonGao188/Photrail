@@ -2,6 +2,7 @@ import {
   cameraBrandLabel,
   findWatermarkTemplate,
   genderLabel,
+  inferCameraBrand,
   isCameraBrand,
   normalizeCameraBrandMark,
   type CameraBrand,
@@ -23,6 +24,7 @@ interface WatermarkProps {
   gender?: string;
   /**
    * 相机品牌（canon / nikon / sony / fujifilm / leica / dji）。
+   * 用户在设置页手动选择的品牌，作为照片 EXIF 未携带品牌信息时的兕底；
    * 空串或未传 = 「无品牌」，渲染结果与新增该能力之前完全一致。
    */
   cameraBrand?: string;
@@ -154,15 +156,21 @@ function CameraBrandMark({
   username,
   cameraBrand,
   cameraBrandMark,
+  exif,
   tone = "dark",
   compact = false,
   micro = false,
   className,
 }: WatermarkProps) {
   const definition = findWatermarkTemplate(template);
-  const label = cameraBrandLabel(cameraBrand);
+  // 品牌优先级：照片 EXIF（含文件名兕底推断）> 用户手动选择的品牌 > 无品牌降级。
+  // EXIF 带品牌的照片直接展示对应 logo；EXIF 无品牌时按用户手动品牌兕底，
+  // 两者都无（空串 / 非法值）时不渲染品牌角标，输出与旧版本完全一致。
+  const exifBrand = isCameraBrand(exif?.cameraBrand) ? exif!.cameraBrand! : "";
+  const resolvedBrand = exifBrand || (isCameraBrand(cameraBrand) ? (cameraBrand as CameraBrand) : "");
+  const label = cameraBrandLabel(resolvedBrand);
   if (!enabled || definition.layout === "none" || !username || !label) return null;
-  if (!isCameraBrand(cameraBrand)) return null;
+  if (!isCameraBrand(resolvedBrand)) return null;
 
   const sz = <T,>(microValue: T, compactValue: T, value: T): T =>
     micro ? microValue : compact ? compactValue : value;
@@ -199,7 +207,7 @@ function CameraBrandMark({
     >
       {showGlyph && (
         <BrandGlyph
-          brand={cameraBrand}
+          brand={resolvedBrand}
           // 只剩图标时需要自己承担识别度，比「图标 + 文字」那一档略放大一号
           size={showLabel ? sz(3, 6, 11) : sz(5, 9, 14)}
           color={inkBrand}

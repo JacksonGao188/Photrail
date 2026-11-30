@@ -3,6 +3,8 @@
  * heic2any / exifr 都按需加载，避免普通用户首屏下载 HEIC 解码器。
  */
 
+import { inferCameraBrand } from "@trailog/shared";
+
 export function isHeicFile(file: File): boolean {
   return /\.(heic|heif)$/i.test(file.name) || /^image\/hei[cf]/i.test(file.type);
 }
@@ -137,6 +139,11 @@ export async function extractHeicExif(file: File): Promise<Record<string, unknow
   const out: Record<string, unknown> = {};
   const camera = [text(data.Make), text(data.Model)].filter(Boolean).join(" ");
   if (camera) out.camera = camera;
+  // 品牌随 EXIF 一起补充给后端：Make / Model 命中内置品牌时写入 cameraBrand（
+  // 服务端 goexif 解析不了 HEIC，这是该格式品牌识别的唯一入口；
+  // 未命中时后端 upload 路径还会用文件名兕底一次）。
+  const brand = inferCameraBrand({ make: text(data.Make), model: text(data.Model), filename: file.name });
+  if (brand) out.cameraBrand = brand;
   const lens = text(data.LensModel);
   if (lens) out.lens = lens;
   const software = text(data.Software);
