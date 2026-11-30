@@ -226,6 +226,8 @@ func isoBMFFBrand(data []byte) string {
 	return string(data[8:12])
 }
 
+// clientExifStringKeys 是客户端补充 exif 的字符串字段白名单（任意字符串都收，
+// 服务端已解析出的值优先）；cameraBrand 是枚举值，单独走内置品牌白名单校验。
 var clientExifStringKeys = map[string]bool{
 	"dateTaken":   true,
 	"camera":      true,
@@ -235,9 +237,24 @@ var clientExifStringKeys = map[string]bool{
 	"aperture":    true,
 	"shutter":     true,
 	"focalLength": true,
+	// cameraBrand 是枚举值：放行进分支后由 validClientCameraBrand 按内置品牌校验
+	"cameraBrand": true,
+}
+
+// validClientCameraBrand 校验客户端补充的品牌值是否属于后端内置品牌白名单。
+func validClientCameraBrand(v string) bool {
+	for _, key := range media.CameraBrandKeys() {
+		if key == v {
+			return true
+		}
+	}
+	return false
 }
 
 // parseClientExif 只接收前端补充的已知 EXIF 字段，避免任意 JSON 写入数据库。
+// cameraBrand（照片 EXIF 中识别出的相机品牌，水印叠加品牌 logo 用）单独校验：
+// 只接受后端内置品牌机器值（media.CameraBrandKeys），大小写 / 未知品牌一律拒绝；
+// HEIC / 解析失败等场景由前端用 exifr 补充，服务端自己解析出的值优先。
 func parseClientExif(raw string) map[string]any {
 	if raw == "" || len(raw) > maxClientExifSize {
 		return nil
@@ -251,6 +268,10 @@ func parseClientExif(raw string) map[string]any {
 		if clientExifStringKeys[key] {
 			if s, ok := value.(string); ok {
 				if s = strings.TrimSpace(s); s != "" && len(s) <= 256 {
+					// cameraBrand 是枚举：只放行后端内置品牌，大小写偏差一律拒绝
+					if key == "cameraBrand" && !validClientCameraBrand(s) {
+						continue
+					}
 					out[key] = s
 				}
 			}

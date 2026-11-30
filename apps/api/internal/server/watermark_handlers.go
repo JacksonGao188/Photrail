@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"trailog/internal/media"
 	"trailog/internal/model"
 	"trailog/internal/store"
 )
@@ -26,6 +27,16 @@ type watermarkTemplate struct {
 	Ink         string `json:"ink"`
 	InkOnLight  string `json:"inkOnLight"`
 	Accent      string `json:"accent"`
+}
+
+// cameraBrandLogoOption 是内置品牌 logo 下发项：key 是品牌机器值（与 EXIF 识别、
+// exif.cameraBrand 同一口径），svg 是 12x12 viewBox 的自绘简标（fill="currentColor"
+// 风格的 path 片段）。前端拿到后包进 <svg fill="currentColor">，按水印文字色与
+// 透明度渲染，实现「大小与透明度协调、不遮挡关键信息」；未内置的品牌不下发，
+// 前端不叠加 logo。
+type cameraBrandLogoOption struct {
+	Brand string `json:"brand"`
+	SVG   string `json:"svg"`
 }
 
 // 设计模版（徕卡系 + 哈苏系两组各自延展）+ 「不添加水印」开关项，全部按两家的官方水印语言：
@@ -141,10 +152,18 @@ func watermarkConfig(u *model.User) gin.H {
 // 前端据此渲染选择器，避免前后端各维护一份名单。新增字段都是追加的，
 // 模版列表（templates）结构保持不变。
 func (s *Server) listWatermarkTemplates(c *gin.Context) {
+	logos := make([]cameraBrandLogoOption, 0, len(media.CameraBrandKeys()))
+	for _, key := range media.CameraBrandKeys() {
+		if svg := media.CameraBrandLogo(key); svg != "" {
+			logos = append(logos, cameraBrandLogoOption{Brand: key, SVG: svg})
+		}
+	}
+	// cameraBrandLogos 是追加字段：老客户端不读它，接口契约保持兼容。
 	c.JSON(http.StatusOK, gin.H{
 		"templates":        watermarkTemplates,
 		"cameraBrands":     cameraBrandOptions,
 		"cameraBrandMarks": cameraBrandMarkOptions,
+		"cameraBrandLogos": logos,
 	})
 }
 

@@ -31,6 +31,12 @@ func ExtractExif(data []byte) map[string]any {
 	if makeVal != "" || modelVal != "" {
 		out["camera"] = joinNonEmpty(" ", makeVal, modelVal)
 	}
+	// 识别 EXIF 相机品牌（Make / Model）：命中内置品牌才写入 cameraBrand，
+	// 水印渲染层据此叠加品牌 logo；无 EXIF / 未内置的品牌不写字段，
+	// 与新增该能力之前的行为完全一致。
+	if key := CameraBrandKey(makeVal, modelVal); key != "" {
+		out["cameraBrand"] = key
+	}
 	if v := tagString(x, exif.LensModel); v != "" {
 		out["lens"] = v
 	}
