@@ -9,6 +9,7 @@ import {
   normalizeCameraBrandMark,
   type CameraBrand,
   type CameraBrandMark,
+  type ExifMeta,
 } from "@trailog/shared";
 import { Watermark } from "./Watermark";
 
@@ -111,7 +112,7 @@ describe("水印品牌 logo · 自动化验收", () => {
       }
     }
 
-    it("六个品牌的自绘 logo 图标两两不同（可区分）", () => {
+    it("七个品牌的自绘 logo 图标两两不同（可区分）", () => {
       const glyphHtml = new Set<string>();
       for (const brand of BRANDS) {
         const c = renderWatermark({
@@ -263,10 +264,12 @@ describe("水印品牌 logo · 自动化验收", () => {
     });
 
     it("照片 EXIF 品牌为非法值：视为无品牌，回落到手动品牌 / 降级", () => {
+      // 接口回包不可信：脏值经 unknown 断言显式引入（类型系统不会放行白名单外品牌）
+      const dirtyExif = { cameraBrand: "panasonic" } as unknown as ExifMeta;
       const dirty = renderWatermark({
         ...BASE_PROPS,
         template: LEICA_TEMPLATE.id,
-        exif: { cameraBrand: "panasonic" }, // 白名单外
+        exif: dirtyExif, // 白名单外
       });
       expect(brandMark(dirty)).toBeNull();
 
@@ -275,7 +278,7 @@ describe("水印品牌 logo · 自动化验收", () => {
         template: LEICA_TEMPLATE.id,
         cameraBrand: "dji",
         cameraBrandMark: "logo-text",
-        exif: { cameraBrand: "panasonic" },
+        exif: dirtyExif,
       });
       expect(brandMark(fallback)!.textContent).toBe("DJI");
     });
@@ -342,7 +345,7 @@ describe("水印品牌 logo · 自动化验收", () => {
   });
 
   describe("AC-5 共享包品牌表完整性（前端/后端共用的单一事实源）", () => {
-    it("品牌白名单：严格小写的 6 个机器值 + 空串合法，其余全部拒绝", () => {
+    it("品牌白名单：严格小写的 7 个机器值 + 空串合法，其余全部拒绝", () => {
       for (const brand of BRANDS) expect(isCameraBrand(brand)).toBe(true);
       expect(isCameraBrand("")).toBe(true);
       expect(isCameraBrand("Canon")).toBe(false);
@@ -360,6 +363,7 @@ describe("水印品牌 logo · 自动化验收", () => {
       expect(cameraBrandLabel("fujifilm")).toBe("Fujifilm");
       expect(cameraBrandLabel("leica")).toBe("Leica");
       expect(cameraBrandLabel("dji")).toBe("DJI");
+      expect(cameraBrandLabel("apple")).toBe("Apple");
       expect(cameraBrandLabel("")).toBe("");
       expect(cameraBrandLabel("panasonic")).toBe("");
       expect(cameraBrandLabel(null)).toBe("");
@@ -382,7 +386,7 @@ describe("水印品牌 logo · 自动化验收", () => {
         expect(option.label.length).toBeGreaterThan(0);
         expect(isCameraBrand(option.id)).toBe(true);
       }
-      expect(BRANDS.length).toBe(6);
+      expect(BRANDS.length).toBe(7);
     });
   });
 });

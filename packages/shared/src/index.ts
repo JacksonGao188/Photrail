@@ -86,7 +86,8 @@ export type CameraBrand =
   | "sony"
   | "fujifilm"
   | "leica"
-  | "dji";
+  | "dji"
+  | "apple";
 
 /** 顺序即下拉框展示顺序；空串单独作为「无品牌」选项排在最前 */
 export const CAMERA_BRAND_OPTIONS: { id: CameraBrand; label: string }[] = [
@@ -97,6 +98,7 @@ export const CAMERA_BRAND_OPTIONS: { id: CameraBrand; label: string }[] = [
   { id: "fujifilm", label: "Fujifilm" },
   { id: "leica", label: "Leica" },
   { id: "dji", label: "DJI" },
+  { id: "apple", label: "Apple" },
 ];
 
 /** 品牌白名单校验：只有 CAMERA_BRAND_OPTIONS 里的机器值合法（含「无品牌」空串） */
@@ -334,11 +336,11 @@ export interface POI {
 export interface ExifMeta {
   camera?: string;
   /**
-   * 照片 EXIF 中识别出的相机品牌（canon / nikon / ...，后端 ExtractExif 写入；
-   * HEIC 等服务端解析不了的格式由前端 exifr 解析后补充）。水印渲染层据此让
-   * 「带品牌 EXIF 的照片」直接显示对应品牌 logo，不再只依赖用户手动选择。
+   * 照片 EXIF 中识别出的相机品牌（canon / nikon / ...，上传时由服务端 ExtractExif 写入；
+   * HEIC 等服务端解析不了的格式由前端 exifr 解析后补充）。水印品牌角标优先用它，
+   * 让「带品牌 EXIF 的照片」直接显示对应品牌 logo，不再只依赖用户手动选择。
    */
-  cameraBrand?: string;
+  cameraBrand?: CameraBrand;
   lens?: string;
   dateTaken?: string;
   iso?: string;

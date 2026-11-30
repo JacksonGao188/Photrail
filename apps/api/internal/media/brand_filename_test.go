@@ -52,6 +52,7 @@ func TestExtractExifBrandSamples(t *testing.T) {
 		{"canon-eos-r5.jpg", "canon"},
 		{"nikon-z6ii.jpg", "nikon"},
 		{"sony-ilce-7m4.jpg", "sony"},
+		{"apple-iphone-15-pro.jpg", "apple"},
 		{"fujifilm-x100v.jpg", "fujifilm"},
 		{"leica-q3.jpg", "leica"},
 		{"dji-mavic-3pro.jpg", "dji"},

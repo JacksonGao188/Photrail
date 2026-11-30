@@ -36,6 +36,9 @@ const SAMPLES = [
   { filename: "canon-eos-r5.jpg", make: "Canon", model: "Canon EOS R5" },
   { filename: "nikon-z6ii.jpg", make: "NIKON CORPORATION", model: "NIKON Z 6_2" },
   { filename: "sony-ilce-7m4.jpg", make: "SONY", model: "ILCE-7M4" },
+  // Apple（iPhone）：Make=Apple / Model=iPhone 15 Pro，验证 019 号迁移把 apple 纳入白名单后
+  // iPhone 样张也能走完「EXIF → cameraBrand → 水印 logo」链路
+  { filename: "apple-iphone-15-pro.jpg", make: "Apple", model: "iPhone 15 Pro" },
   { filename: "fujifilm-x100v.jpg", make: "FUJIFILM", model: "X100V" },
   { filename: "leica-q3.jpg", make: "Leica", model: "Leica Q3" },
   { filename: "dji-mavic-3pro.jpg", make: "DJI", model: "Mavic 3 Pro" },

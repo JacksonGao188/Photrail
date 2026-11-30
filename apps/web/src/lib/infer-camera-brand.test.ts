@@ -16,6 +16,8 @@ describe("inferCameraBrand · 品牌识别兜底（Make → Model → 文件名�
     expect(inferCameraBrand({ make: "FUJIFILM" })).toBe("fujifilm");
     expect(inferCameraBrand({ make: "Leica" })).toBe("leica");
     expect(inferCameraBrand({ make: "DJI" })).toBe("dji");
+    // apple 已随 019 号迁移纳入白名单：iPhone 样张（Make=Apple）直接命中
+    expect(inferCameraBrand({ make: "Apple" })).toBe("apple");
   });
 
   it("EXIF Make 带公司后缀噪音：NIKON CORPORATION 等仍命中", () => {
@@ -23,10 +25,9 @@ describe("inferCameraBrand · 品牌识别兜底（Make → Model → 文件名�
     expect(inferCameraBrand({ make: "Canon Canon" })).toBe("canon");
   });
 
-  it("Make 是白名单外品牌（panasonic / ricoh / apple 等）：降级为空串", () => {
+  it("Make 是白名单外品牌（panasonic / ricoh 等）：降级为空串，不误入渲染白名单", () => {
     expect(inferCameraBrand({ make: "Panasonic" })).toBe("");
     expect(inferCameraBrand({ make: "RICOH IMAGING COMPANY, LTD." })).toBe("");
-    expect(inferCameraBrand({ make: "Apple" })).toBe("");
     expect(inferCameraBrand({ make: "GoPro" })).toBe("");
     expect(inferCameraBrand({ make: "Hasselblad" })).toBe("");
     expect(inferCameraBrand({ make: "PENTAX" })).toBe("");

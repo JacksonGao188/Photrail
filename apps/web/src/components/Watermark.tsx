@@ -23,9 +23,9 @@ interface WatermarkProps {
   /** 作者性别：male → 男、female → 女；未设置（空串）时水印省略性别 */
   gender?: string;
   /**
-   * 相机品牌（canon / nikon / sony / fujifilm / leica / dji）。
-   * 用户在设置页手动选择的品牌，作为照片 EXIF 未携带品牌信息时的兕底；
-   * 空串或未传 = 「无品牌」，渲染结果与新增该能力之前完全一致。
+   * 相机品牌（canon / nikon / sony / fujifilm / leica / dji / apple），来自用户资料设置。
+   * 照片 EXIF 识别出的品牌（exif.cameraBrand，含服务端文件名兜底推断）优先于它；
+   * 两者都无（空串 / 未传 / 非法值）= 「无品牌」，渲染结果与新增该能力之前完全一致。
    */
   cameraBrand?: string;
   /**
@@ -128,6 +128,14 @@ function BrandGlyph({ brand, size, color }: { brand: CameraBrand; size: number; 
         </g>
       )}
       {brand === "dji" && <path d="M1.6 3 6 9.8 10.4 3" {...stroke} />}
+      {brand === "apple" && (
+        <g {...stroke}>
+          {/* 苹果轮廓：主体大弧留出右肩「咬口」缺口，缺口边缘用小弧补一段咬痕 */}
+          <path d="M9.2 5.3 A3.9 3.9 0 1 0 5.1 3.4 A1.7 1.7 0 0 1 9.2 5.3 Z" />
+          {/* 叶柄 */}
+          <path d="M6.9 2.9c.2-.9.8-1.6 1.9-1.9" />
+        </g>
+      )}
     </svg>
   );
 }
@@ -148,7 +156,9 @@ function brandCorner(layout: WatermarkLayout): "left" | "right" {
  * - logo：只画自绘 logo 简标（图标比文字更克制，默认档）
  * - logo-text：简标在前、品牌名文字在后
  * - text：只写品牌名文字，不加图标（新增 logo 能力之前的旧形态）
- * 未选品牌（空串 / 未知值）时整块不渲染，保证「无品牌」的输出与旧版本完全一致。
+ * 品牌来源两级：照片 EXIF 识别出的品牌（exif.cameraBrand，上传时由服务端解析写入）优先，
+ * 没有 EXIF 品牌时回退用户资料设置；两者都未选（空串 / 未知值）时整块不渲染，
+ * 保证「无品牌」的输出与旧版本完全一致。
  */
 function CameraBrandMark({
   template,
@@ -163,14 +173,16 @@ function CameraBrandMark({
   className,
 }: WatermarkProps) {
   const definition = findWatermarkTemplate(template);
-  // 品牌优先级：照片 EXIF（含文件名兕底推断）> 用户手动选择的品牌 > 无品牌降级。
-  // EXIF 带品牌的照片直接展示对应 logo；EXIF 无品牌时按用户手动品牌兕底，
-  // 两者都无（空串 / 非法值）时不渲染品牌角标，输出与旧版本完全一致。
-  const exifBrand = isCameraBrand(exif?.cameraBrand) ? exif!.cameraBrand! : "";
-  const resolvedBrand = exifBrand || (isCameraBrand(cameraBrand) ? (cameraBrand as CameraBrand) : "");
-  const label = cameraBrandLabel(resolvedBrand);
+  // 品牌优先级：照片 EXIF（服务端 ExtractExif 写入，含文件名兜底推断）> 用户手动选择 > 无品牌降级。
+  // 两个来源都过白名单校验，非法值一律视为无品牌，不报错、不渲染。
+  const exifBrand = exif?.cameraBrand;
+  const brand: CameraBrand = isCameraBrand(exifBrand)
+    ? exifBrand
+    : isCameraBrand(cameraBrand)
+      ? cameraBrand
+      : "";
+  const label = cameraBrandLabel(brand);
   if (!enabled || definition.layout === "none" || !username || !label) return null;
-  if (!isCameraBrand(resolvedBrand)) return null;
 
   const sz = <T,>(microValue: T, compactValue: T, value: T): T =>
     micro ? microValue : compact ? compactValue : value;
@@ -207,7 +219,7 @@ function CameraBrandMark({
     >
       {showGlyph && (
         <BrandGlyph
-          brand={resolvedBrand}
+          brand={brand}
           // 只剩图标时需要自己承担识别度，比「图标 + 文字」那一档略放大一号
           size={showLabel ? sz(3, 6, 11) : sz(5, 9, 14)}
           color={inkBrand}

@@ -92,9 +92,9 @@ func validGender(v string) bool {
 }
 
 // cameraBrands 是相机品牌水印的取值白名单，与 packages/shared 的 CAMERA_BRAND_OPTIONS
-// 和 migration 017 的 CHECK 约束一一对应；空字符串表示「无品牌」（默认值）。
+// 和 migration 017/019 的 CHECK 约束一一对应；空字符串表示「无品牌」（默认值）。
 // 严格匹配（不忽略大小写、不 TrimSpace），非法值一律拒绝，避免脏值进库。
-var cameraBrands = []string{"", "canon", "nikon", "sony", "fujifilm", "leica", "dji"}
+var cameraBrands = []string{"", "canon", "nikon", "sony", "fujifilm", "leica", "dji", "apple"}
 
 // validCameraBrand 校验相机品牌取值是否属于白名单（含「无品牌」空串）。
 func validCameraBrand(v string) bool {
