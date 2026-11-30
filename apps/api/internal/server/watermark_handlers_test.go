@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"trailog/internal/media"
 	"trailog/internal/model"
 )
 
@@ -456,6 +457,80 @@ func TestUserPayloadCarriesCameraBrandMark(t *testing.T) {
 		u2.CameraBrandMark = mark
 		if got := watermarkConfig(&u2)["cameraBrandMark"]; got != want {
 			t.Fatalf("mark=%q: 下发 cameraBrandMark = %v, want %q", mark, got, want)
+		}
+	}
+}
+
+// 模版列表接口必须追加下发内置品牌 logo（cameraBrandLogos）：需求要求的 Canon / Nikon /
+// Sony / Fujifilm / Panasonic / Leica 都要有可渲染的 SVG；字段是追加的，老客户端不读它，
+// 契约保持兼容。
+func TestListWatermarkTemplatesCarriesBrandLogos(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	s := &Server{}
+	s.listWatermarkTemplates(c)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("状态码 = %d, want 200", w.Code)
+	}
+	var resp struct {
+		CameraBrandLogos []struct {
+			Brand string `json:"brand"`
+			SVG   string `json:"svg"`
+		} `json:"cameraBrandLogos"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("响应不是合法 JSON：%v（body=%s）", err, w.Body.String())
+	}
+	byBrand := map[string]string{}
+	for _, logo := range resp.CameraBrandLogos {
+		if logo.Brand == "" || logo.SVG == "" {
+			t.Fatalf("品牌 logo 项不完整：%+v", logo)
+		}
+		byBrand[logo.Brand] = logo.SVG
+	}
+	// 需求点名的品牌必须都有内置 logo，其余内置品牌也随白名单一起下发
+	for _, brand := range []string{"canon", "nikon", "sony", "fujifilm", "panasonic", "leica"} {
+		svg, ok := byBrand[brand]
+		if !ok {
+			t.Fatalf("下发列表缺少品牌 %q 的 logo", brand)
+		}
+		if !strings.Contains(svg, "<") || !strings.Contains(svg, ">") {
+			t.Fatalf("品牌 %q 的 logo 不是合法 SVG 片段：%q", brand, svg)
+		}
+	}
+	// 下发项必须与 media 内置品牌白名单一致（不缺不多）
+	if len(resp.CameraBrandLogos) != len(media.CameraBrandKeys()) {
+		t.Fatalf("下发品牌 logo %d 项, want %d 项", len(resp.CameraBrandLogos), len(media.CameraBrandKeys()))
+	}
+	// 原有三份选项列表不能被破坏
+	var raw struct {
+		Templates        []any `json:"templates"`
+		CameraBrands     []any `json:"cameraBrands"`
+		CameraBrandMarks []any `json:"cameraBrandMarks"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &raw); err != nil {
+		t.Fatalf("回包缺少原有字段：%v", err)
+	}
+	if len(raw.Templates) == 0 || len(raw.CameraBrands) == 0 || len(raw.CameraBrandMarks) == 0 {
+		t.Fatalf("原有选项列表为空：templates=%d cameraBrands=%d cameraBrandMarks=%d", len(raw.Templates), len(raw.CameraBrands), len(raw.CameraBrandMarks))
+	}
+}
+
+// 客户端补充 exif 的白名单必须放行 cameraBrand，但只接受后端内置品牌机器值，
+// 大小写偏差 / 未内置品牌一律拒绝，避免任意字符串进库。
+func TestParseClientExifCameraBrand(t *testing.T) {
+	ok := parseClientExif(`{"cameraBrand":"canon","camera":"Canon EOS R5"}`)
+	if ok["cameraBrand"] != "canon" {
+		t.Fatalf("cameraBrand = %v, want canon", ok["cameraBrand"])
+	}
+	if ok["camera"] != "Canon EOS R5" {
+		t.Fatalf("camera = %v, want Canon EOS R5（原有白名单不能被破坏）", ok["camera"])
+	}
+	for _, bad := range []string{"Canon", "CANON", " phaseone", "unknownbrand"} {
+		if got := parseClientExif(`{"cameraBrand":"` + bad + `"}`)["cameraBrand"]; got != nil {
+			t.Fatalf("cameraBrand=%q 应被拒绝，got %v", bad, got)
 		}
 	}
 }
