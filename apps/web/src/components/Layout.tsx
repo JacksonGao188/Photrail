@@ -292,27 +292,26 @@ export function Layout({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="mt-auto flex flex-col gap-0.5">
-          {user && (
-            <Link
-              to="/settings"
-              className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-ink-soft transition-colors duration-150 hover:bg-cream hover:text-ink"
-            >
-              <Settings size={18} strokeWidth={1.5} />
-              <span>设置</span>
-            </Link>
-          )}
-
           {user ? (
-            <Link
-              to={`/u/${user.username}`}
-              className="mt-3 flex items-center gap-3 rounded-lg px-3 py-2 transition hover:bg-cream"
-            >
-              <Avatar name={user.displayName} src={user.avatarUrl} size="sm" />
-              <span className="min-w-0 leading-tight">
-                <span className="block truncate text-[13px] font-medium">{user.displayName}</span>
-                <span className="block truncate text-xs text-stone">@{user.username}</span>
-              </span>
-            </Link>
+            <div className="relative mt-3 rounded-lg transition-colors duration-150 hover:bg-cream">
+              <Link
+                to={`/u/${user.username}`}
+                className="flex items-center gap-3 rounded-lg px-3 py-2 pr-10"
+              >
+                <Avatar name={user.displayName} src={user.avatarUrl} size="sm" />
+                <span className="min-w-0 leading-tight">
+                  <span className="block truncate text-[13px] font-medium">{user.displayName}</span>
+                  <span className="block truncate text-xs text-stone">@{user.username}</span>
+                </span>
+              </Link>
+              <NavLink
+                to="/settings"
+                aria-label="设置"
+                className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-mist hover:text-ink"
+              >
+                <Settings size={16} strokeWidth={1.5} />
+              </NavLink>
+            </div>
           ) : (
             <Link to="/auth" className="btn-primary btn-sm mt-2">
               <LogIn size={14} strokeWidth={1.5} />
