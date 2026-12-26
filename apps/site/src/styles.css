@@ -255,7 +255,7 @@ section[id] {
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 24px;
   font-size: 14px;
   color: var(--ink-soft);
 }
@@ -285,26 +285,25 @@ section[id] {
   border-radius: 999px;
 }
 
-.locale-switch button {
+.locale-switch a {
+  display: inline-flex;
+  align-items: center;
   height: 28px;
   padding: 0 11px;
-  border: 0;
   border-radius: 999px;
-  background: transparent;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-soft);
-  cursor: pointer;
   transition:
     background-color 140ms ease,
     color 140ms ease;
 }
 
-.locale-switch button:hover {
+.locale-switch a:hover {
   color: var(--ink);
 }
 
-.locale-switch button[aria-pressed="true"] {
+.locale-switch a[aria-current="page"] {
   background: var(--ink);
   color: var(--bg);
 }
@@ -328,6 +327,23 @@ section[id] {
 .icon-button:hover {
   color: var(--ink);
   border-color: var(--ink);
+}
+
+/* 两枚图标都参与 SSR 渲染，仅用 CSS 按主题切换，避免水合不一致 */
+.icon-button .theme-icon {
+  grid-area: 1 / 1;
+}
+
+.icon-button .theme-icon-sun {
+  display: none;
+}
+
+:root[data-theme="dark"] .icon-button .theme-icon-sun {
+  display: block;
+}
+
+:root[data-theme="dark"] .icon-button .theme-icon-moon {
+  display: none;
 }
 
 .github-link {
@@ -597,6 +613,13 @@ section[id] {
   gap: 48px;
   align-items: center;
   margin-top: 32px;
+}
+
+.showcase-panel[hidden] {
+  display: none;
+}
+
+.showcase-panel-active {
   animation: rise 260ms ease-out;
 }
 
@@ -958,6 +981,56 @@ section[id] {
   color: var(--ink-soft);
 }
 
+/* ---------- 常见问题 ---------- */
+
+.faq-section {
+  padding-top: 0;
+}
+
+.faq-section .container {
+  padding-top: 88px;
+  border-top: 1px solid var(--line);
+}
+
+.faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px;
+  border-top: 1px solid var(--line);
+}
+
+.faq-item {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.faq-item h3 {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.faq-item h3::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 0.55em;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.faq-item p {
+  margin-top: 8px;
+  padding-left: 16px;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--ink-soft);
+}
+
 /* ---------- 页脚 ---------- */
 
 .site-footer {
@@ -1069,6 +1142,10 @@ section[id] {
   .features-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .faq-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 860px) {
@@ -1143,6 +1220,19 @@ section[id] {
 
   .footer-cta {
     padding: 56px 0 40px;
+  }
+
+  .faq-section {
+    padding-top: 0;
+    padding-bottom: 56px;
+  }
+
+  .faq-section .container {
+    padding-top: 56px;
+  }
+
+  .faq-item {
+    padding: 20px 0;
   }
 }
 

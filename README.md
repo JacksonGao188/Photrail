@@ -129,7 +129,7 @@ Monorepo architecture: React frontend, Go backend, PostgreSQL + Redis for data, 
 
 ## Quick start
 
-Prerequisites: Docker Desktop, Node 20+, pnpm (can be installed automatically via corepack). If Go is not installed, the scripts download an official Go toolchain to `~/.local/go` — no sudo required.
+Prerequisites: Docker Desktop, Node 22+, pnpm (can be installed automatically via corepack). If Go is not installed, the scripts download an official Go toolchain to `~/.local/go` — no sudo required.
 
 ```bash
 # One shot: Go toolchain → pnpm → .env → PostgreSQL/Redis → dependencies → build

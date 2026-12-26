@@ -12,7 +12,7 @@
 
 ## 开发环境
 
-前置条件：Docker Desktop、Node 20+、pnpm（可通过 corepack 启用）。若本机没有 Go，初始化脚本会自动下载官方工具链。
+前置条件：Docker Desktop、Node 22+、pnpm（可通过 corepack 启用）。若本机没有 Go，初始化脚本会自动下载官方工具链。
 
 ```bash
 ./scripts/bootstrap.sh   # 工具链、.env、PostgreSQL/Redis、依赖安装与构建

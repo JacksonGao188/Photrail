@@ -31,6 +31,19 @@ export type IconName =
 
 export const REPO_URL = "https://github.com/JacksonGao188/Photrail";
 
+/** GitHub Pages 站点根路径与线上地址（与 vite.config.ts 的 base 保持一致） */
+export const SITE_BASE = "/Photrail/";
+export const SITE_URL = "https://jacksongao188.github.io/Photrail";
+
+/** 各语言对应的静态页面路径：中文在根路径，英文在 /en/ */
+export function localePath(locale: Locale): string {
+  return locale === "en" ? `${SITE_BASE}en/` : SITE_BASE;
+}
+
+export function localeUrl(locale: Locale): string {
+  return locale === "en" ? `${SITE_URL}/en/` : `${SITE_URL}/`;
+}
+
 export interface ShowcaseItem {
   id: string;
   tab: string;
@@ -46,9 +59,16 @@ export interface ShowcaseItem {
 export interface SiteContent {
   meta: { title: string; description: string };
   brand: { name: string; sub: string; aria: string };
-  nav: { label: string; showcase: string; features: string; quickstart: string; github: string };
+  nav: {
+    label: string;
+    showcase: string;
+    features: string;
+    quickstart: string;
+    faq: string;
+    github: string;
+  };
   localeSwitch: { label: string; zh: string; en: string };
-  themeToggle: { toDark: string; toLight: string };
+  themeToggle: { label: string };
   hero: {
     eyebrow: string;
     titleLead: string;
@@ -103,6 +123,12 @@ export interface SiteContent {
     intro: string;
     rows: { label: string; value: string }[];
   };
+  faq: {
+    eyebrow: string;
+    title: string;
+    intro: string;
+    items: { question: string; answer: string }[];
+  };
   footer: {
     ctaTitle: string;
     ctaBody: string;
@@ -123,9 +149,16 @@ const CONTENT_ZH: SiteContent = {
       "影迹 Photrail 是一个以 AI 旅行攻略、路线规划与影像社交为核心的开源 Web 平台：用 AI 生成可执行的行程，在地图上串起景点，把照片、视频与图文变成可分享的旅行手记。",
   },
   brand: { name: "影迹", sub: "PHOTRAIL", aria: "影迹 Photrail 首页" },
-  nav: { label: "主导航", showcase: "界面预览", features: "特性", quickstart: "快速开始", github: "GitHub" },
+  nav: {
+    label: "主导航",
+    showcase: "界面预览",
+    features: "特性",
+    quickstart: "快速开始",
+    faq: "常见问题",
+    github: "GitHub",
+  },
   localeSwitch: { label: "界面语言", zh: "中文", en: "EN" },
-  themeToggle: { toDark: "切换到暗黑主题", toLight: "切换到白日主题" },
+  themeToggle: { label: "切换白日 / 暗黑主题" },
   hero: {
     eyebrow: "AI 旅行攻略 · 路线规划 · 影像社交",
     titleLead: "把走过的路，",
@@ -280,7 +313,7 @@ const CONTENT_ZH: SiteContent = {
   quickstart: {
     eyebrow: "快速开始",
     title: "几分钟内，在本地跑起来。",
-    body: "需要 Docker Desktop 与 Node 20+。如果本机没有 Go，脚本会把官方工具链下载到用户目录，无需 sudo。",
+    body: "需要 Docker Desktop 与 Node 22+。如果本机没有 Go，脚本会把官方工具链下载到用户目录，无需 sudo。",
     steps: [
       "一键引导：Go 工具链 → pnpm → .env → PostgreSQL / Redis → 依赖 → 构建",
       "启动服务：pnpm dev 同时运行 API（:8080）与前端（:5173）",
@@ -326,6 +359,43 @@ const CONTENT_ZH: SiteContent = {
       { label: "工程", value: "pnpm workspaces · 内嵌 SQL 迁移 · Docker Compose" },
     ],
   },
+  faq: {
+    eyebrow: "常见问题",
+    title: "你可能想知道的几件事",
+    intro: "关于开源协议、离线降级、照片元数据与自托管的直接回答。",
+    items: [
+      {
+        question: "影迹 Photrail 是什么？",
+        answer:
+          "影迹 Photrail 是一个以 AI 旅行攻略、路线规划与影像社交为核心的开源 Web 平台。输入城市、天数与预算即可生成逐日行程，在地图上串起 2–12 个景点并测算交通方式，还可以发布照片、视频与图文旅记，同时保留原始文件与 EXIF 元数据。",
+      },
+      {
+        question: "使用影迹需要配置 AI 或地图密钥吗？",
+        answer:
+          "不需要。未配置 AI Key、高德地图 JS Key 或高德 Web 服务 Key 时，影迹会自动切换到内置离线攻略引擎、编号示意地图与本地距离模型，所有核心功能都能端到端演示；配置密钥后即可接入 Claude、DeepSeek 等兼容 Anthropic Messages 协议的模型，以及高德的真实路径规划。",
+      },
+      {
+        question: "滤镜和水印会破坏原始照片与 EXIF 吗？",
+        answer:
+          "不会。滤镜成片只用于展示，服务端会把原始文件单独保存并解析相机、镜头、光圈、快门、ISO、焦距、拍摄时间与 GPS；20 套徕卡 / 哈苏风格水印只叠加在展示层，不会修改媒体文件。",
+      },
+      {
+        question: "影迹如何本地运行或自托管？",
+        answer:
+          "项目是 pnpm Monorepo，需要 Docker Desktop、Node 22+ 与 pnpm。运行 ./scripts/bootstrap.sh 完成 Go 工具链、依赖、PostgreSQL / Redis 与构建，再执行 pnpm dev 同时启动 Go API（:8080）与前端（:5173）；演示账号为 traveler@photrail.app，密码 demo1234。",
+      },
+      {
+        question: "影迹支持哪些语言和主题？",
+        answer:
+          "界面完整支持简体中文与 English 切换，本宣传页同样提供中文与英文两个独立页面。主题提供白日与暗黑两种模式，支持跟随系统，并在首屏渲染前生效以避免闪烁。",
+      },
+      {
+        question: "影迹使用什么技术栈？",
+        answer:
+          "前端为 React 18、Vite 6、TypeScript、TanStack Query 与 Tailwind CSS 4；后端为 Go 1.24+、Gin、PostgreSQL 16 与 Redis 7；AI 使用 Anthropic 官方 Go SDK 并带离线引擎兜底；地图默认接入高德 JS API，存储支持本地磁盘或 MinIO S3。",
+      },
+    ],
+  },
   footer: {
     ctaTitle: "准备好点亮你的下一段旅程了吗？",
     ctaBody: "影迹是 MIT 协议的开源项目，欢迎 Star、提 Issue 或参与贡献。",
@@ -349,9 +419,16 @@ const CONTENT_EN: SiteContent = {
       "Photrail is an open-source web platform for AI travel guides, route planning and photo sharing: generate day-by-day itineraries, connect sights on a map, and turn photos, videos and written posts into shareable travel journals.",
   },
   brand: { name: "Photrail", sub: "影迹", aria: "Photrail home" },
-  nav: { label: "Primary", showcase: "Showcase", features: "Features", quickstart: "Quick start", github: "GitHub" },
+  nav: {
+    label: "Primary",
+    showcase: "Showcase",
+    features: "Features",
+    quickstart: "Quick start",
+    faq: "FAQ",
+    github: "GitHub",
+  },
   localeSwitch: { label: "Language", zh: "中文", en: "EN" },
-  themeToggle: { toDark: "Switch to dark theme", toLight: "Switch to light theme" },
+  themeToggle: { label: "Toggle light / dark theme" },
   hero: {
     eyebrow: "AI travel guides · Route planning · Photo sharing",
     titleLead: "Turn the roads you've walked ",
@@ -509,7 +586,7 @@ const CONTENT_EN: SiteContent = {
   quickstart: {
     eyebrow: "Quick start",
     title: "Up and running locally in minutes.",
-    body: "All you need is Docker Desktop and Node 20+. No Go installed? The script downloads the official toolchain into your home directory — no sudo required.",
+    body: "All you need is Docker Desktop and Node 22+. No Go installed? The script downloads the official toolchain into your home directory — no sudo required.",
     steps: [
       "One command: Go toolchain → pnpm → .env → PostgreSQL / Redis → dependencies → build",
       "Start both services: pnpm dev runs the Go API (:8080) and Vite frontend (:5173)",
@@ -553,6 +630,43 @@ const CONTENT_EN: SiteContent = {
         value: "PostgreSQL 16 · Redis 7 · local disk (default) or MinIO S3 (optional)",
       },
       { label: "Tooling", value: "pnpm workspaces · embedded SQL migrations · Docker Compose" },
+    ],
+  },
+  faq: {
+    eyebrow: "FAQ",
+    title: "Questions, answered plainly",
+    intro: "Direct answers on licensing, offline fallbacks, photo metadata and self-hosting.",
+    items: [
+      {
+        question: "What is Photrail?",
+        answer:
+          "Photrail (影迹) is an open-source web platform built around AI travel guides, route planning and photo sharing. Enter a city, days and a budget to generate a day-by-day itinerary, connect 2–12 sights on a map with transport estimates, and publish photo, video and photo-text journals that keep the original files and EXIF metadata intact.",
+      },
+      {
+        question: "Do I need API keys to try Photrail?",
+        answer:
+          "No. Without an AI key, AMap JS key or AMap Web Services key, Photrail falls back to a built-in offline guide engine, a numbered schematic map and a local distance model, so every core feature works end to end. Add keys to connect Claude or any Anthropic Messages–compatible model such as DeepSeek, and real route planning from AMap.",
+      },
+      {
+        question: "Do filters and watermarks remove the original photo or EXIF?",
+        answer:
+          "No. The filtered image is used for display while the original file is stored separately and parsed for camera, lens, aperture, shutter, ISO, focal length, capture time and GPS. The 20 Leica- and Hasselblad-style watermarks are overlaid only in the presentation layer and never modify media files.",
+      },
+      {
+        question: "How do I run or self-host Photrail?",
+        answer:
+          "It is a pnpm monorepo requiring Docker Desktop, Node 22+ and pnpm. Run ./scripts/bootstrap.sh to set up the Go toolchain, dependencies, PostgreSQL / Redis and builds, then pnpm dev to start the Go API (:8080) and frontend (:5173) together. The demo account is traveler@photrail.app with password demo1234.",
+      },
+      {
+        question: "Which languages and themes does Photrail support?",
+        answer:
+          "The interface switches between Simplified Chinese and English, and this site is available as two separate language pages. Day and dark themes are available, can follow the system preference, and apply before first paint to avoid flashing.",
+      },
+      {
+        question: "What stack is Photrail built on?",
+        answer:
+          "The frontend uses React 18, Vite 6, TypeScript, TanStack Query and Tailwind CSS 4; the backend uses Go 1.24+, Gin, PostgreSQL 16 and Redis 7; AI runs through the official Anthropic Go SDK with an offline engine fallback; maps use the AMap JS API, and storage supports local disk or MinIO S3.",
+      },
     ],
   },
   footer: {

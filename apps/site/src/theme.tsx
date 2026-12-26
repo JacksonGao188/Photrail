@@ -7,6 +7,7 @@ const STORAGE_KEY = "photrail.site.theme";
 const MEDIA_QUERY = "(prefers-color-scheme: dark)";
 
 function readStoredTheme(): ThemeMode | null {
+  if (typeof window === "undefined") return null;
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved === "light" || saved === "dark") return saved;

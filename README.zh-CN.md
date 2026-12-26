@@ -129,7 +129,7 @@ Monorepo 结构，前端 React，后端 Go，数据落在 PostgreSQL + Redis，�
 
 ## 快速开始
 
-前置：Docker Desktop、Node 20+、pnpm（corepack 可自动安装）。Go 未安装时脚本会自动下载官方工具链到 `~/.local/go`，不需要 sudo。
+前置：Docker Desktop、Node 22+、pnpm（corepack 可自动安装）。Go 未安装时脚本会自动下载官方工具链到 `~/.local/go`，不需要 sudo。
 
 ```bash
 # 一次完成：Go 工具链 → pnpm → .env → PostgreSQL/Redis → 依赖 → 构建

@@ -1,0 +1,47 @@
+# Photrail (影迹)
+
+> Photrail (影迹) is an open-source (MIT) self-hosted web platform for AI travel guides, route planning and photo sharing. It generates day-by-day itineraries, connects sights on a map with transport estimates, and publishes photo, video and photo-text journals while preserving original files and EXIF metadata.
+
+Key facts:
+- Name: Photrail (影迹)
+- License: MIT
+- Repository: https://github.com/JacksonGao188/Photrail
+- Landing page (Chinese): https://jacksongao188.github.io/Photrail/
+- Landing page (English): https://jacksongao188.github.io/Photrail/en/
+- Frontend: React 18, Vite 6, TypeScript, TanStack Query, Tailwind CSS 4
+- Backend: Go 1.24+, Gin, PostgreSQL 16, Redis 7
+- AI: Anthropic official Go SDK; compatible with Anthropic Messages services such as DeepSeek; built-in offline guide engine fallback
+- Maps: AMap (Gaode) JS API; falls back to an offline numbered schematic map without a key
+- Storage: local disk (default) or MinIO S3 (optional)
+- Requirements: Docker Desktop, Node.js 22+, pnpm
+- Demo account: traveler@photrail.app / demo1234
+
+## Core capabilities
+
+- AI travel guides: enter a city, days, budget, interests, pace and companions to generate a day-by-day itinerary with timeline, transport tips, costs, budget breakdown and packing list. Identical requests are cached for 30 minutes in Redis.
+- AI route planning: pick 2–12 attractions, reorder manually or let AI adjust the order; 8 transport modes plus "Let AI decide"; real routes via AMap Web Services or a local distance model; clickable numbered stops with address copy, AMap navigation and QR code.
+- Photo sharing: photo, video and photo-text posts with up to 9 images; 10 Instagram-style filters previewed live and baked with Canvas; original file and EXIF (camera, lens, aperture, shutter, ISO, focal length, capture time, GPS) are preserved separately.
+- Watermarks: 20 Leica- and Hasselblad-style templates plus "No watermark"; live preview in Settings; presentation-only, never modifying stored media.
+- Footprints: every geotagged post lights up a point on a world map with country/city filters, search, poster generation and share links.
+- Themes and languages: Day and Dark themes (also follow system), full Simplified Chinese / English interface.
+
+## Quick start
+
+```bash
+./scripts/bootstrap.sh   # Go toolchain, pnpm, .env, PostgreSQL/Redis, deps, build
+pnpm dev                 # Go API on :8080 and web on :5173
+```
+
+Open http://localhost:5173 and sign in with traveler@photrail.app / demo1234.
+Every core feature can be demonstrated without API keys.
+
+## 中文简介
+
+影迹 Photrail 是一个以 AI 旅行攻略、路线规划与影像社交为核心的开源（MIT）Web 平台，支持自托管。它可以根据城市、天数与预算生成逐日行程，在地图上串联 2–12 个景点并测算 8 种交通方式，还可以发布照片、视频与图文旅记，同时保留原始文件与 EXIF 元数据。20 套徕卡 / 哈苏风格水印只作用于展示层。未配置 AI 或地图密钥时，会自动降级到离线攻略引擎、编号示意地图与本地距离模型，所有核心功能都能端到端演示。
+
+- 中文主页：https://jacksongao188.github.io/Photrail/
+- 英文主页：https://jacksongao188.github.io/Photrail/en/
+- 源码仓库：https://github.com/JacksonGao188/Photrail
+- 技术栈：React 18、Vite 6、TypeScript、Tailwind CSS 4、Go 1.24+、Gin、PostgreSQL 16、Redis 7
+- 运行环境：Docker Desktop、Node 22+、pnpm
+- 演示账号：traveler@photrail.app / demo1234

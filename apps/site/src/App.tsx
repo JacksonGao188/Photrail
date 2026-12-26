@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { REPO_URL, readmeUrl } from "./content";
+import { REPO_URL, localePath, readmeUrl } from "./content";
 import { useI18n } from "./i18n";
 import { useTheme } from "./theme";
 import { Icon, LogoMark } from "./icons";
 
 function Header() {
-  const { content, locale, setLocale } = useI18n();
-  const { mode, toggleTheme } = useTheme();
+  const { content, locale } = useI18n();
+  const { toggleTheme } = useTheme();
 
   return (
     <header className="site-header">
@@ -24,29 +24,37 @@ function Header() {
           <a href="#showcase">{content.nav.showcase}</a>
           <a href="#features">{content.nav.features}</a>
           <a href="#quickstart">{content.nav.quickstart}</a>
+          <a href="#faq">{content.nav.faq}</a>
         </nav>
 
         <div className="header-actions">
           <div className="locale-switch" role="group" aria-label={content.localeSwitch.label}>
-            <button
-              type="button"
-              aria-pressed={locale === "zh-CN"}
-              onClick={() => setLocale("zh-CN")}
+            <a
+              href={localePath("zh-CN")}
+              hrefLang="zh-CN"
+              lang="zh-CN"
+              aria-current={locale === "zh-CN" ? "page" : undefined}
             >
               {content.localeSwitch.zh}
-            </button>
-            <button type="button" aria-pressed={locale === "en"} onClick={() => setLocale("en")}>
+            </a>
+            <a
+              href={localePath("en")}
+              hrefLang="en"
+              lang="en"
+              aria-current={locale === "en" ? "page" : undefined}
+            >
               {content.localeSwitch.en}
-            </button>
+            </a>
           </div>
           <button
             type="button"
             className="icon-button"
             onClick={toggleTheme}
-            aria-label={mode === "light" ? content.themeToggle.toDark : content.themeToggle.toLight}
-            title={mode === "light" ? content.themeToggle.toDark : content.themeToggle.toLight}
+            aria-label={content.themeToggle.label}
+            title={content.themeToggle.label}
           >
-            <Icon name={mode === "light" ? "moon" : "sun"} size={17} />
+            <Icon name="moon" size={17} className="theme-icon theme-icon-moon" />
+            <Icon name="sun" size={17} className="theme-icon theme-icon-sun" />
           </button>
           <a
             className="github-link"
@@ -106,7 +114,7 @@ function Hero() {
               alt={hero.imageAlt}
               width={1440}
               height={900}
-              fetchPriority="high"
+              decoding="async"
             />
             <figcaption className="print-caption">
               <span>{hero.caption}</span>
@@ -204,38 +212,45 @@ function Showcase() {
           })}
         </div>
 
-        <div
-          key={`${locale}-${active.id}`}
-          id={`showcase-panel-${active.id}`}
-          role="tabpanel"
-          aria-labelledby={`showcase-tab-${active.id}`}
-          className="showcase-panel"
-        >
-          <div className="showcase-copy">
-            <p className="kicker">{active.kicker}</p>
-            <h3>{active.title}</h3>
-            <p className="showcase-desc">{active.description}</p>
-            <ul className="bullets">
-              {active.bullets.map((bullet) => (
-                <li key={bullet}>{bullet}</li>
-              ))}
-            </ul>
-          </div>
-          <figure className="print showcase-figure">
-            <img
-              src={active.image}
-              alt={active.imageAlt}
-              width={1440}
-              height={900}
-              loading="lazy"
-              decoding="async"
-            />
-            <figcaption className="print-caption">
-              <span>{active.caption}</span>
-              <span className="print-address">{active.tab}</span>
-            </figcaption>
-          </figure>
-        </div>
+        {/* 所有面板都输出到 DOM，隐藏的用 hidden 属性控制，保证爬虫与无 JS 环境也能读到完整内容 */}
+        {showcase.items.map((item) => {
+          const selected = item.id === active.id;
+          return (
+            <div
+              key={`${locale}-${item.id}-${selected ? "on" : "off"}`}
+              id={`showcase-panel-${item.id}`}
+              role="tabpanel"
+              aria-labelledby={`showcase-tab-${item.id}`}
+              hidden={!selected}
+              className={selected ? "showcase-panel showcase-panel-active" : "showcase-panel"}
+            >
+              <div className="showcase-copy">
+                <p className="kicker">{item.kicker}</p>
+                <h3>{item.title}</h3>
+                <p className="showcase-desc">{item.description}</p>
+                <ul className="bullets">
+                  {item.bullets.map((bullet) => (
+                    <li key={bullet}>{bullet}</li>
+                  ))}
+                </ul>
+              </div>
+              <figure className="print showcase-figure">
+                <img
+                  src={item.image}
+                  alt={item.imageAlt}
+                  width={1440}
+                  height={900}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption className="print-caption">
+                  <span>{item.caption}</span>
+                  <span className="print-address">{item.tab}</span>
+                </figcaption>
+              </figure>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -437,6 +452,34 @@ function Stack() {
   );
 }
 
+function Faq() {
+  const { content } = useI18n();
+  const { faq } = content;
+
+  return (
+    <section className="section faq-section" id="faq" aria-labelledby="faq-title">
+      <div className="container">
+        <div className="section-head">
+          <p className="eyebrow">
+            <span className="eyebrow-dot" aria-hidden="true" />
+            {faq.eyebrow}
+          </p>
+          <h2 id="faq-title">{faq.title}</h2>
+          <p>{faq.intro}</p>
+        </div>
+        <ul className="faq-grid">
+          {faq.items.map((item) => (
+            <li className="faq-item" key={item.question}>
+              <h3>{item.question}</h3>
+              <p>{item.answer}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 function Footer() {
   const { content, locale } = useI18n();
   const { footer } = content;
@@ -499,6 +542,7 @@ export function App() {
         <Features />
         <QuickStart />
         <Stack />
+        <Faq />
       </main>
       <Footer />
     </>

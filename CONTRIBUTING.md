@@ -12,7 +12,7 @@ Thanks for your interest in Photrail! Contributions of all kinds are welcome —
 
 ## Development setup
 
-Prerequisites: Docker Desktop, Node 20+, pnpm (corepack). Go is downloaded automatically by the bootstrap script if missing.
+Prerequisites: Docker Desktop, Node 22+, pnpm (corepack). Go is downloaded automatically by the bootstrap script if missing.
 
 ```bash
 ./scripts/bootstrap.sh   # toolchain, .env, PostgreSQL/Redis, dependencies, build

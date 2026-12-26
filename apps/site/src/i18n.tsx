@@ -1,42 +1,28 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import { CONTENT } from "./content";
 import type { Locale, SiteContent } from "./content";
 
 export type { Locale };
 
-const STORAGE_KEY = "photrail.site.locale";
-
-function isLocale(value: unknown): value is Locale {
-  return value === "zh-CN" || value === "en";
-}
-
-/** localStorage 里的值不可信；未设置时按浏览器语言决定中英文 */
-function detectLocale(): Locale {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (isLocale(saved)) return saved;
-    if (saved === "zh" || saved === "zh-Hans") return "zh-CN";
-    if (saved === "en-US" || saved === "en-GB") return "en";
-  } catch {
-    // 隐私模式下 localStorage 不可用时忽略
-  }
-  if (typeof navigator !== "undefined" && navigator.language) {
-    return navigator.language.toLowerCase().startsWith("zh") ? "zh-CN" : "en";
-  }
-  return "zh-CN";
-}
-
 interface I18nContextValue {
   locale: Locale;
-  setLocale: (locale: Locale) => void;
   content: SiteContent;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(detectLocale);
+/**
+ * 语言由页面 URL 决定（/ = 简体中文，/en/ = English），
+ * 服务端预渲染与客户端水合使用同一 locale，避免内容闪烁与不一致。
+ */
+export function I18nProvider({
+  locale,
+  children,
+}: {
+  locale: Locale;
+  children: ReactNode;
+}) {
   const content = CONTENT[locale];
 
   useEffect(() => {
@@ -47,17 +33,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       ?.setAttribute("content", content.meta.description);
   }, [locale, content]);
 
-  const setLocale = useCallback((next: Locale) => {
-    if (!isLocale(next)) return;
-    setLocaleState(next);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // 忽略存储失败
-    }
-  }, []);
-
-  const value = useMemo(() => ({ locale, setLocale, content }), [locale, setLocale, content]);
+  const value = useMemo(() => ({ locale, content }), [locale, content]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
