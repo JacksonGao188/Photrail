@@ -11,24 +11,20 @@
           var COLORS = {
             light: "#fafafa",
             dark: "#000000",
-            pink: "#fdf2f6",
-            blue: "#f2f7fd",
-            yellow: "#fdf8e8",
           };
           var CLASSES = {
             light: "theme-light",
             dark: "dark",
-            pink: "theme-pink",
-            blue: "theme-blue",
-            yellow: "theme-yellow",
           };
           var saved = localStorage.getItem("trailog.theme");
-          // localStorage 的值不可信，只接受已知主题
-          var theme = Object.prototype.hasOwnProperty.call(COLORS, saved)
-            ? saved
-            : window.matchMedia("(prefers-color-scheme: dark)").matches
-              ? "dark"
-              : "light";
+          // localStorage 的值不可信：只接受 light / dark / system，其余按「跟随系统」处理
+          var mode = saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
+          var theme =
+            mode === "system"
+              ? window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light"
+              : mode;
           var root = document.documentElement;
           Object.keys(CLASSES).forEach(function (key) {
             root.classList.toggle(CLASSES[key], key === theme);

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import type { CitySummary, POI } from "@trailog/shared";
@@ -7,10 +7,13 @@ import { MapView } from "@/components/MapView";
 import { PostTile } from "@/components/PostGrid";
 import { SmartImage } from "@/components/SmartImage";
 import { cn } from "@/lib/utils";
+import { useWheelScroll } from "@/lib/useWheelScroll";
 import * as api from "@/api";
 
 export function ExplorePage() {
   const cities = useQuery({ queryKey: ["cities"], queryFn: api.fetchCities });
+  const cityRowRef = useRef<HTMLDivElement>(null);
+  useWheelScroll(cityRowRef);
   const [selected, setSelected] = useState<string | null>(null);
   const cityItems = cities.data?.items ?? [];
   const city = selected ?? cityItems[0]?.name ?? "杭州";
@@ -57,7 +60,10 @@ export function ExplorePage() {
       </div>
 
       {/* 城市故事圈 */}
-      <div className="hide-scrollbar mt-6 flex gap-5 overflow-x-auto px-4 pb-1 sm:px-0">
+      <div
+        ref={cityRowRef}
+        className="hide-scrollbar mt-6 flex gap-5 overflow-x-auto px-4 pb-1 sm:px-0"
+      >
         {cities.isLoading
           ? Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="flex w-16 shrink-0 flex-col items-center gap-2">

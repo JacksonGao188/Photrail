@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2, Lock, LogOut, Save, ShieldCheck, Upload, Wand2 } from "lucide-react";
+import { Check, Loader2, Lock, LogOut, Palette, Save, ShieldCheck, Upload, Wand2 } from "lucide-react";
 import type { CameraBrand, CameraBrandMark, Gender, Me, WatermarkTemplate } from "@trailog/shared";
 import {
   CAMERA_BRAND_MARK_OPTIONS,
@@ -17,6 +17,7 @@ import {
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { SmartImage } from "@/components/SmartImage";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { Watermark, type WatermarkTone } from "@/components/Watermark";
 import { useToast } from "@/components/Toast";
 import { convertHeicToJpeg, isHeicFile } from "@/lib/heic";
@@ -647,6 +648,22 @@ export function SettingsPage() {
                   <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-4" />
                 </span>
               </label>
+            </div>
+          </section>
+
+          {/* 外观 */}
+          <section className="surface p-5 sm:p-6">
+            <h2 className="flex items-center gap-2 text-sm font-medium">
+              <Palette size={15} className="text-ink-soft" /> 外观
+            </h2>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-ink-soft">主题</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-stone">
+                  白日或暗黑固定外观，跟随系统则随设备的深浅色设置自动切换。
+                </p>
+              </div>
+              <ThemeSwitch />
             </div>
           </section>
 

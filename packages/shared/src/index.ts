@@ -876,11 +876,11 @@ export function isWatermarkTemplateId(id: unknown): id is string {
 }
 
 /**
- * 主题色（五态）：浅色 → 暗夜 → 粉色 → 蓝色 → 黄色。
+ * 主题色（明 / 暗两态；「跟随系统」由前端按系统外观解析为其中之一）。
  * 前端据此切换 <html> 类名与 CSS 变量，后端据此校验主题取值，
  * 两端共用同一份定义，避免新增主题时只改一侧。
  */
-export type ThemeId = "light" | "dark" | "pink" | "blue" | "yellow";
+export type ThemeId = "light" | "dark";
 
 export interface ThemeOption {
   id: ThemeId;
@@ -894,13 +894,9 @@ export interface ThemeOption {
   color: string;
 }
 
-// 顺序即切换顺序：浅色 → 暗夜 → 粉色 → 蓝色 → 黄色 → 浅色
 export const THEMES: ThemeOption[] = [
-  { id: "light", label: "浅色", name: "浅色模式", className: "theme-light", color: "#fafafa" },
-  { id: "dark", label: "暗夜", name: "暗夜模式", className: "dark", color: "#000000" },
-  { id: "pink", label: "粉色", name: "粉色模式", className: "theme-pink", color: "#fdf2f6" },
-  { id: "blue", label: "蓝色", name: "蓝色模式", className: "theme-blue", color: "#f2f7fd" },
-  { id: "yellow", label: "黄色", name: "黄色模式", className: "theme-yellow", color: "#fdf8e8" },
+  { id: "light", label: "白日", name: "白日模式", className: "theme-light", color: "#fafafa" },
+  { id: "dark", label: "暗黑", name: "暗黑模式", className: "dark", color: "#000000" },
 ];
 
 export const THEME_IDS: ThemeId[] = THEMES.map((theme) => theme.id);
