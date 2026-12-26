@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
+import { useLocale } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 
 export interface ConfirmOptions {
@@ -32,6 +33,7 @@ interface ConfirmContextValue {
 const ConfirmContext = createContext<ConfirmContextValue | null>(null);
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
+  const { t } = useLocale();
   const [request, setRequest] = useState<ConfirmView | null>(null);
   const counter = useRef(0);
   const resolver = useRef<((value: boolean) => void) | null>(null);
@@ -110,7 +112,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             </div>
             <div className="mt-5 flex justify-end gap-2">
               <button ref={cancelRef} type="button" className="btn-ghost btn-sm" onClick={() => close(false)}>
-                {request.cancelText ?? "取消"}
+                {request.cancelText ?? t("shell.confirm.cancel")}
               </button>
               <button
                 type="button"
@@ -122,7 +124,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                 )}
                 onClick={() => close(true)}
               >
-                {request.confirmText ?? "确定"}
+                {request.confirmText ?? t("shell.confirm.confirm")}
               </button>
             </div>
           </div>

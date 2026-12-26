@@ -4,6 +4,7 @@ import { Loader2, Search, X } from "lucide-react";
 import { genderLabel, type Conversation } from "@photrail/shared";
 import { Avatar } from "@/components/Avatar";
 import { useToast } from "@/components/Toast";
+import { useLocale } from "@/i18n/LocaleContext";
 import * as api from "@/api";
 
 interface NewChatDialogProps {
@@ -14,6 +15,7 @@ interface NewChatDialogProps {
 
 export function NewChatDialog({ open, onClose, onSelect }: NewChatDialogProps) {
   const { toast } = useToast();
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState("");
@@ -51,7 +53,7 @@ export function NewChatDialog({ open, onClose, onSelect }: NewChatDialogProps) {
       onSelect(conversation);
       onClose();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "创建会话失败", "error");
+      toast(err instanceof Error ? err.message : t("assistant.chat.createConversationFailed"), "error");
       setBusy("");
     }
   }
@@ -73,16 +75,16 @@ export function NewChatDialog({ open, onClose, onSelect }: NewChatDialogProps) {
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="kicker">新消息</p>
+            <p className="kicker">{t("assistant.chat.newMessage")}</p>
             <h2 id="new-chat-title" className="display mt-1.5 text-lg font-medium">
-              新消息
+              {t("assistant.chat.newMessage")}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="flex h-8 w-8 items-center justify-center rounded-full text-stone transition hover:bg-cream hover:text-ink"
-            aria-label="关闭"
+            aria-label={t("layout.close")}
           >
             <X size={17} />
           </button>
@@ -94,7 +96,7 @@ export function NewChatDialog({ open, onClose, onSelect }: NewChatDialogProps) {
             ref={inputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索用户名或昵称"
+            placeholder={t("assistant.chat.searchUsersPlaceholder")}
             className="w-full bg-transparent py-2.5 text-sm outline-none placeholder:text-stone/70"
           />
         </label>
@@ -106,7 +108,9 @@ export function NewChatDialog({ open, onClose, onSelect }: NewChatDialogProps) {
             </div>
           ) : items.length === 0 ? (
             <p className="py-10 text-center text-xs text-stone">
-              {query.trim() ? "没有找到匹配的用户" : "还没有可以聊天的旅行者"}
+              {query.trim()
+                ? t("assistant.chat.noMatchingUsers")
+                : t("assistant.chat.noTravelers")}
             </p>
           ) : (
             <ul className="space-y-0.5">

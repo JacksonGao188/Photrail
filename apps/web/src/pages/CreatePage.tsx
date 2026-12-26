@@ -3,6 +3,8 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Film, Globe2, Loader2, Lock, MapPin, PenLine, Sparkles, Tag } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
+import { getStoredLocale, translate, useLocale } from "@/i18n/LocaleContext";
+import type { MessageKey } from "@/i18n/LocaleContext";
 import { CoverTemplatePicker } from "@/components/CoverTemplate";
 import { PhotoEditor } from "@/components/PhotoEditor";
 import { TextArtwork } from "@/components/PostVisual";
@@ -21,13 +23,14 @@ import * as api from "@/api";
 
 type Mode = "photo" | "video" | "text";
 
-const MODES: { id: Mode; label: string; icon: typeof Camera; hint: string }[] = [
-  { id: "photo", label: "图文", icon: Camera, hint: "照片 + 文字" },
-  { id: "video", label: "视频", icon: Film, hint: "动态影像" },
-  { id: "text", label: "随记", icon: PenLine, hint: "只有文字" },
+const MODES: { id: Mode; labelKey: MessageKey; icon: typeof Camera; hintKey: MessageKey }[] = [
+  { id: "photo", labelKey: "create.mode.photo", icon: Camera, hintKey: "create.mode.photoHint" },
+  { id: "video", labelKey: "create.mode.video", icon: Film, hintKey: "create.mode.videoHint" },
+  { id: "text", labelKey: "create.mode.text", icon: PenLine, hintKey: "create.mode.textHint" },
 ];
 
 export function CreatePage() {
+  const { t } = useLocale();
   const { user, loading } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -174,7 +177,7 @@ export function CreatePage() {
     try {
       const remaining = Math.max(0, 9 - itemsRef.current.length);
       if (remaining === 0) {
-        toast("一次最多 9 个素材", "info");
+        toast(t("create.toast.maxItems"), "info");
         return;
       }
 
@@ -198,7 +201,7 @@ export function CreatePage() {
             isHeicFile(item.originalFile ?? item.file),
         )
       ) {
-        toast("HEIC 已转成静帧；要播放实况，请再补选同名的 .MOV", "info");
+        toast(t("create.toast.heicStill"), "info");
       }
 
       prepared.forEach((item) => {
@@ -213,7 +216,7 @@ export function CreatePage() {
         }
       });
     } catch (err) {
-      toast(err instanceof Error ? err.message : "处理照片失败", "error");
+      toast(err instanceof Error ? err.message : t("create.toast.processFailed"), "error");
     } finally {
       setProcessing(false);
     }
@@ -222,7 +225,7 @@ export function CreatePage() {
   /** 用户先选了 HEIC 静帧、之后才找到配套 MOV 时，补到同一张照片上。 */
   function attachLiveVideo(id: string, file: File) {
     if (!isLivePhotoVideo(file) && !file.type.startsWith("video/")) {
-      toast("请选择 .MOV 实况片段", "error");
+      toast(t("create.toast.chooseMov"), "error");
       return;
     }
     const livePreview = URL.createObjectURL(file);
@@ -233,7 +236,7 @@ export function CreatePage() {
         return { ...item, isLive: true, liveCandidate: false, liveVideo: file, livePreview };
       }),
     );
-    toast("已补上实况片段，悬停即可播放");
+    toast(t("create.toast.liveAttached"));
   }
 
   function removeItem(id: string) {
@@ -254,19 +257,19 @@ export function CreatePage() {
     const text = content.trim();
     const heading = title.trim();
     if (mode === "text" && !text) {
-      toast("随记需要写点内容", "error");
+      toast(t("create.toast.noteRequired"), "error");
       return;
     }
     if (mode !== "text" && items.length === 0) {
-      toast("请先选择照片或视频", "error");
+      toast(t("create.toast.mediaRequired"), "error");
       return;
     }
     if (mode !== "text" && !city) {
-      toast("请选择国家、省份和城市", "error");
+      toast(t("create.toast.locationRequired"), "error");
       return;
     }
     if (!text && !heading) {
-      toast("给这段旅程起个标题，或写一句话吧", "error");
+      toast(t("create.toast.titleOrTextRequired"), "error");
       return;
     }
 
@@ -324,7 +327,7 @@ export function CreatePage() {
 
       const tagList = tags
         .split(/[\s,，#]+/)
-        .map((t) => t.trim())
+        .map((tag) => tag.trim())
         .filter(Boolean)
         .slice(0, 8);
 
@@ -347,10 +350,10 @@ export function CreatePage() {
       });
 
       await queryClient.invalidateQueries({ queryKey: ["posts"] });
-      toast("发布成功，已生成你的旅行手记");
+      toast(t("create.toast.published"));
       navigate(`/posts/${post.id}`);
     } catch (err) {
-      toast(err instanceof Error ? err.message : "发布失败", "error");
+      toast(err instanceof Error ? err.message : t("create.toast.publishFailed"), "error");
     } finally {
       setUploading(false);
     }
@@ -360,16 +363,18 @@ export function CreatePage() {
     <div className="mx-auto w-full max-w-[935px] px-4 py-5 sm:px-6 sm:py-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="kicker">新旅记</p>
-          <h1 className="display mt-2 text-[26px] font-medium tracking-tight">写一篇旅行手记</h1>
+          <p className="kicker">{t("create.kicker")}</p>
+          <h1 className="display mt-2 text-[26px] font-medium tracking-tight">{t("create.heading")}</h1>
           <p className="mt-2 text-xs text-stone">
-            原图 EXIF 会自动保存 · 当前水印：{user?.watermarkEnabled ? "已开启" : "已关闭"}
+            {t("create.exifWatermark", {
+              status: user?.watermarkEnabled ? t("create.watermarkOn") : t("create.watermarkOff"),
+            })}
             <button
               type="button"
               onClick={() => navigate("/settings")}
               className="ml-1.5 text-ink-soft hover:underline"
             >
-              去设置
+              {t("create.goSettings")}
             </button>
           </p>
         </div>
@@ -398,7 +403,7 @@ export function CreatePage() {
                 )}
               >
                 <Icon size={13} />
-                {m.label}
+                {t(m.labelKey)}
               </button>
             );
           })}
@@ -411,7 +416,7 @@ export function CreatePage() {
             <div className="overflow-hidden rounded-lg border border-line">
               <TextArtwork
                 title={title}
-                content={content || "文字也有自己的形状。"}
+                content={content || t("create.textFallback")}
                 seed={city || title.trim() || content.trim() || "photrail"}
                 template={textCover}
                 variant="wide"
@@ -446,8 +451,8 @@ export function CreatePage() {
               previewFilter={mode === "photo" ? items[0]?.filter : undefined}
               title={
                 mode === "text"
-                  ? title.trim() || content.trim() || "文字也有自己的形状。"
-                  : title.trim() || content.trim() || "在路上，收集风景"
+                  ? title.trim() || content.trim() || t("create.textFallback")
+                  : title.trim() || content.trim() || t("create.photoTitleFallback")
               }
               body={mode === "text" && title.trim() ? content.trim() : undefined}
               city={city}
@@ -460,31 +465,31 @@ export function CreatePage() {
 
           {mode !== "text" && (
             <div className="mt-4 rounded-lg border border-gold/30 bg-gold-soft/50 px-4 py-3 text-[11px] leading-relaxed text-ink-soft/80">
-              <span className="font-medium text-ink">关于滤镜、封面与水印：</span>
-              滤镜会烘焙进分享用的照片，原图（含 EXIF）单独留存；HEIC 会转成可预览的 JPG，原始 HEIC 与 EXIF 也会保留；同名 MOV 作为实况片段展示。封面模版只叠加在列表缩略图上，水印按个人设置叠加。
+              <span className="font-medium text-ink">{t("create.infoHeading")}</span>{" "}
+              {t("create.infoBody")}
             </div>
           )}
         </div>
 
         <div className="surface min-w-0 p-5 sm:p-6 lg:sticky lg:top-6">
-          <label className="label" htmlFor="post-title">标题</label>
+          <label className="label" htmlFor="post-title">{t("create.titleLabel")}</label>
           <input
             id="post-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={80}
-            placeholder="例如：在西湖边，等一场橘色的日落"
+            placeholder={t("create.titlePlaceholder")}
             className="field"
           />
 
-          <label className="label mt-5" htmlFor="post-content">正文</label>
+          <label className="label mt-5" htmlFor="post-content">{t("create.contentLabel")}</label>
           <textarea
             id="post-content"
             value={content}
             onChange={(e) => setContent(e.target.value)}
             maxLength={3000}
             rows={6}
-            placeholder="写下此刻的风、光线和心情…"
+            placeholder={t("create.contentPlaceholder")}
             className="field resize-none leading-relaxed"
           />
           <div className="mt-1.5 text-right text-[10px] text-stone">{content.length} / 3000</div>
@@ -493,23 +498,23 @@ export function CreatePage() {
             <>
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <div>
-                  <label className="label" htmlFor="post-country">国家 / 地区</label>
+                  <label className="label" htmlFor="post-country">{t("create.countryLabel")}</label>
                   <select
                     id="post-country"
                     value={country}
                     onChange={(e) => chooseCountry(e.target.value)}
                     className="field"
                   >
-                    <option value="">请选择</option>
+                    <option value="">{t("create.selectPlaceholder")}</option>
                     {(regions.data?.items ?? []).map((r) => (
                       <option key={r.name} value={r.name}>
-                        {r.name}（{r.poiCount}）
+                        {t("create.countryOption", { name: r.name, count: r.poiCount })}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="label" htmlFor="post-province">省份 / 州</label>
+                  <label className="label" htmlFor="post-province">{t("create.provinceLabel")}</label>
                   <select
                     id="post-province"
                     value={province}
@@ -517,7 +522,9 @@ export function CreatePage() {
                     className="field"
                     disabled={!country}
                   >
-                    <option value="">{country ? "请选择" : "先选国家"}</option>
+                    <option value="">
+                      {country ? t("create.selectPlaceholder") : t("create.selectCountryFirst")}
+                    </option>
                     {provinceOptions.map((p) => (
                       <option key={p.name} value={p.name}>
                         {p.name}
@@ -527,7 +534,7 @@ export function CreatePage() {
                 </div>
               </div>
 
-              <label className="label mt-4" htmlFor="post-city-select">城市</label>
+              <label className="label mt-4" htmlFor="post-city-select">{t("create.cityLabel")}</label>
               <select
                 id="post-city-select"
                 value={city}
@@ -535,15 +542,17 @@ export function CreatePage() {
                 className="field"
                 disabled={!province}
               >
-                <option value="">{province ? "请选择城市" : "先选省份 / 州"}</option>
+                <option value="">
+                  {province ? t("create.selectCityPlaceholder") : t("create.selectProvinceFirst")}
+                </option>
                 {cityOptions.map((c) => (
                   <option key={c.name} value={c.name}>
-                    {c.name}（{c.poiCount} 个景点）
+                    {t("create.cityOption", { name: c.name, count: c.poiCount })}
                   </option>
                 ))}
               </select>
 
-              <label className="label mt-5" htmlFor="post-poi">关联景点（可选）</label>
+              <label className="label mt-5" htmlFor="post-poi">{t("create.poiLabel")}</label>
               <select
                 id="post-poi"
                 value={poiId}
@@ -558,7 +567,9 @@ export function CreatePage() {
                 className="field"
                 disabled={!city}
               >
-                <option value="">{city ? "不关联具体景点" : "请先选择城市"}</option>
+                <option value="">
+                  {city ? t("create.noPoiOption") : t("create.selectCityFirst")}
+                </option>
                 {poiOptions.map((poi) => (
                   <option key={poi.id} value={poi.id}>
                     {poi.name} · {poi.district}
@@ -570,43 +581,43 @@ export function CreatePage() {
                 <MapPin size={12} className="mt-0.5 shrink-0 text-ink-soft" />
                 {selectedPoi ? (
                   <span>
-                    发布后会在地图上点亮「{selectedPoi.name}」的足迹。
+                    {t("create.poiFootprintHint", { name: selectedPoi.name })}
                     <Link to="/footprints" className="ml-1 font-medium text-ink-soft hover:underline">
-                      看看我的足迹
+                      {t("create.viewFootprints")}
                     </Link>
                   </span>
                 ) : (
-                  "关联景点后，这篇旅记会自动点亮「我的足迹」世界地图。只填地点描述不会生成坐标。"
+                  t("create.poiHint")
                 )}
               </p>
 
-              <label className="label mt-5" htmlFor="post-location">地点描述</label>
+              <label className="label mt-5" htmlFor="post-location">{t("create.locationLabel")}</label>
               <div className="relative">
                 <MapPin size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone" />
                 <input
                   id="post-location"
                   value={locationName}
                   onChange={(e) => setLocationName(e.target.value)}
-                  placeholder="例如：断桥东侧，靠近北山街"
+                  placeholder={t("create.locationPlaceholder")}
                   className="field pl-10"
                 />
               </div>
             </>
           )}
 
-          <label className="label mt-5" htmlFor="post-tags">标签</label>
+          <label className="label mt-5" htmlFor="post-tags">{t("create.tagsLabel")}</label>
           <div className="relative">
             <Tag size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone" />
             <input
               id="post-tags"
               value={tags}
               onChange={(e) => setTags(e.target.value)}
-              placeholder="日落 骑行 西湖（空格分隔，最多 8 个）"
+              placeholder={t("create.tagsPlaceholder")}
               className="field pl-10"
             />
           </div>
 
-          <p className="label mt-5">可见性</p>
+          <p className="label mt-5">{t("create.visibilityLabel")}</p>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -618,8 +629,8 @@ export function CreatePage() {
             >
               <Globe2 size={15} />
               <span>
-                <span className="block font-medium">公开</span>
-                <span className={cn("mt-0.5 block text-[10px]", visibility === "public" ? "text-paper/60" : "text-stone/70")}>所有人可见</span>
+                <span className="block font-medium">{t("create.visibilityPublic")}</span>
+                <span className={cn("mt-0.5 block text-[10px]", visibility === "public" ? "text-paper/60" : "text-stone/70")}>{t("create.visibilityPublicHint")}</span>
               </span>
             </button>
             <button
@@ -632,8 +643,8 @@ export function CreatePage() {
             >
               <Lock size={15} />
               <span>
-                <span className="block font-medium">仅自己</span>
-                <span className={cn("mt-0.5 block text-[10px]", visibility === "private" ? "text-paper/60" : "text-stone/70")}>私人手记</span>
+                <span className="block font-medium">{t("create.visibilityPrivate")}</span>
+                <span className={cn("mt-0.5 block text-[10px]", visibility === "private" ? "text-paper/60" : "text-stone/70")}>{t("create.visibilityPrivateHint")}</span>
               </span>
             </button>
           </div>
@@ -645,10 +656,10 @@ export function CreatePage() {
             className="btn-coral mt-6 w-full py-3"
           >
             {uploading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-            {uploading ? `正在上传 ${progress}%` : "发布手记"}
+            {uploading ? t("create.uploading", { progress }) : t("create.publish")}
           </button>
           <p className="mt-2 text-center text-[10px] text-stone">
-            发布即表示你拥有所上传照片的版权
+            {t("create.copyrightNote")}
           </p>
         </div>
       </div>
@@ -688,7 +699,9 @@ async function prepareEditorItems(
         originalFile = image;
         exif = extracted;
       } catch {
-        errors.push(`${image.name} 转换失败，请确认文件未损坏，或先在照片 App 中导出为 JPG`);
+        errors.push(
+          translate(getStoredLocale(), "create.heic.itemFailed", { name: image.name }),
+        );
         continue;
       }
     }

@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { PHOTO_FILTERS } from "@photrail/shared";
 import type { ClassValue } from "clsx";
+import { getStoredLocale, translate } from "@/i18n/LocaleContext";
 
 export function cn(...inputs: ClassValue[]) {
   return clsx(inputs);
@@ -22,31 +23,50 @@ export function formatDate(value: string | undefined): string {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 }
 
+const EN_MONTHS_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
 export function formatChineseDate(value: string | undefined): string {
   if (!value) return "";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "";
-  return `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+  const locale = getStoredLocale();
+  const month = locale === "en" ? EN_MONTHS_SHORT[d.getMonth()] : String(d.getMonth() + 1);
+  return translate(locale, "shell.date.monthDay", { month, day: d.getDate() });
 }
 
 export function timeAgo(value: string | undefined): string {
   if (!value) return "";
   const then = new Date(value).getTime();
   if (Number.isNaN(then)) return "";
+  const locale = getStoredLocale();
   const diff = Math.max(0, Date.now() - then);
   const min = Math.floor(diff / 60000);
-  if (min < 1) return "刚刚";
-  if (min < 60) return `${min} 分钟前`;
+  if (min < 1) return translate(locale, "shell.time.justNow");
+  if (min < 60) return translate(locale, "shell.time.minutesAgo", { count: min });
   const hours = Math.floor(min / 60);
-  if (hours < 24) return `${hours} 小时前`;
+  if (hours < 24) return translate(locale, "shell.time.hoursAgo", { count: hours });
   const days = Math.floor(hours / 24);
-  if (days < 30) return `${days} 天前`;
+  if (days < 30) return translate(locale, "shell.time.daysAgo", { count: days });
   return formatDate(value);
 }
 
 export function initials(name: string): string {
-  if (!name) return "旅";
-  return Array.from(name.trim())[0] ?? "旅";
+  const fallback = translate(getStoredLocale(), "shell.avatar.fallback");
+  if (!name) return fallback;
+  return Array.from(name.trim())[0] ?? fallback;
 }
 
 // 主题不使用渐变，封面与头像兜底统一为暖灰墨色

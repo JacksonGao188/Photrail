@@ -11,36 +11,38 @@ import {
 import type { AIAssistantProvider, AIAssistantSettings } from "@photrail/shared";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
+import { useLocale } from "@/i18n/LocaleContext";
+import type { MessageKey } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 import * as api from "@/api";
 
 const PROVIDERS: {
   id: AIAssistantProvider;
-  label: string;
+  labelKey: MessageKey;
   base: string;
   model: string;
-  hint: string;
+  hintKey: MessageKey;
 }[] = [
   {
     id: "deepseek",
-    label: "DeepSeek",
+    labelKey: "assistant.settings.provider.deepseek",
     base: "https://api.deepseek.com",
     model: "deepseek-chat",
-    hint: "使用 DeepSeek 的 OpenAI 兼容接口，适合国内网络。",
+    hintKey: "assistant.settings.provider.deepseekHint",
   },
   {
     id: "anthropic",
-    label: "Claude",
+    labelKey: "assistant.settings.provider.anthropic",
     base: "",
     model: "claude-sonnet-5-5",
-    hint: "使用 Anthropic 官方接口；Base URL 留空即走官方地址。",
+    hintKey: "assistant.settings.provider.anthropicHint",
   },
   {
     id: "compatible",
-    label: "自定义",
+    labelKey: "assistant.settings.provider.compatible",
     base: "",
     model: "",
-    hint: "任何兼容 OpenAI /chat/completions 协议的服务都可以接入。",
+    hintKey: "assistant.settings.provider.compatibleHint",
   },
 ];
 
@@ -54,6 +56,7 @@ interface Props {
 export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted }: Props) {
   const { toast } = useToast();
   const { confirm } = useConfirm();
+  const { t } = useLocale();
   const initialProvider = (settings?.provider || "deepseek") as AIAssistantProvider;
   const [provider, setProvider] = useState<AIAssistantProvider>(initialProvider);
   const [baseUrl, setBaseUrl] = useState(settings?.baseUrl ?? "");
@@ -89,13 +92,13 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
 
   function validate(): string | null {
     if (!settings?.configured && !apiKey.trim()) {
-      return "请填写你自己的 API Key";
+      return t("assistant.settings.validation.apiKey");
     }
     if (provider === "compatible" && (!baseUrl.trim() || !model.trim())) {
-      return "自定义服务需要填写 Base URL 与模型名称";
+      return t("assistant.settings.validation.customBaseUrl");
     }
     if (!model.trim()) {
-      return "请填写模型名称";
+      return t("assistant.settings.validation.model");
     }
     return null;
   }
@@ -111,14 +114,20 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
     setTestState(null);
     try {
       const res = await api.testAIAssistantSettings(buildPayload());
-      const label = res.model || model.trim() || "默认模型";
+      const label = res.model || model.trim() || t("assistant.settings.defaultModel");
       setTestState({
         ok: true,
-        text: `连接成功 · ${label}${typeof res.latencyMs === "number" ? ` · ${res.latencyMs} ms` : ""}`,
+        text:
+          typeof res.latencyMs === "number"
+            ? t("assistant.settings.testSuccessWithLatency", {
+                label,
+                latency: res.latencyMs,
+              })
+            : t("assistant.settings.testSuccess", { label }),
       });
-      toast("连接成功，可以保存了");
+      toast(t("assistant.settings.testSuccessToast"));
     } catch (err) {
-      const message = err instanceof Error ? err.message : "连接失败";
+      const message = err instanceof Error ? err.message : t("assistant.settings.connectFailed");
       setTestState({ ok: false, text: message });
       toast(message, "error");
     } finally {
@@ -146,11 +155,11 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
     try {
       // 服务端会先做连通性测试，通过后才会保存；失败时配置不会落库。
       const res = await api.saveAIAssistantSettings(buildPayload());
-      toast("连接正常，AI 配置已保存");
+      toast(t("assistant.settings.savedToast"));
       setApiKey("");
       onSaved(res.settings);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "保存失败";
+      const message = err instanceof Error ? err.message : t("assistant.settings.saveFailed");
       setTestState({ ok: false, text: message });
       toast(message, "error");
     } finally {
@@ -160,19 +169,19 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
 
   async function removeConfig() {
     const okToDelete = await confirm({
-      title: "删除 AI 配置？",
-      description: "保存的 API Key 将被移除，AI 助手会立即停用，聊天记录会保留。",
-      confirmText: "删除配置",
+      title: t("assistant.settings.confirmDelete.title"),
+      description: t("assistant.settings.confirmDelete.description"),
+      confirmText: t("assistant.settings.confirmDelete.confirm"),
       tone: "danger",
     });
     if (!okToDelete) return;
     setDeleting(true);
     try {
       await api.deleteAIAssistantSettings();
-      toast("AI 配置已删除");
+      toast(t("assistant.settings.deletedToast"));
       onDeleted?.();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "删除失败", "error");
+      toast(err instanceof Error ? err.message : t("assistant.settings.deleteFailed"), "error");
     } finally {
       setDeleting(false);
     }
@@ -181,7 +190,7 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
   return (
     <div className="space-y-5">
       <div>
-        <p className="label">模型服务</p>
+        <p className="label">{t("assistant.settings.providerLabel")}</p>
         <div className="grid grid-cols-3 gap-2">
           {PROVIDERS.map((item) => (
             <button
@@ -195,11 +204,11 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
                   : "border-line bg-paper text-ink-soft hover:bg-cream",
               )}
             >
-              {item.label}
+              {t(item.labelKey)}
             </button>
           ))}
         </div>
-        <p className="mt-1.5 text-[10.5px] leading-relaxed text-stone">{preset.hint}</p>
+        <p className="mt-1.5 text-[10.5px] leading-relaxed text-stone">{t(preset.hintKey)}</p>
       </div>
 
       <div>
@@ -219,14 +228,14 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
 
       <div>
         <label className="label" htmlFor="ai-model">
-          模型名称
+          {t("assistant.settings.modelName")}
         </label>
         <input
           id="ai-model"
           className="field"
           value={model}
           onChange={(event) => setModel(event.target.value)}
-          placeholder={preset.model || "例如 gpt-4o-mini"}
+          placeholder={preset.model || t("assistant.settings.modelPlaceholder")}
           autoComplete="off"
           spellCheck={false}
         />
@@ -234,7 +243,7 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
 
       <div>
         <label className="label" htmlFor="ai-api-key">
-          你的 API Key
+          {t("assistant.settings.apiKeyLabel")}
         </label>
         <input
           id="ai-api-key"
@@ -244,22 +253,24 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
           onChange={(event) => setApiKey(event.target.value)}
           placeholder={
             settings?.configured
-              ? `已保存 ${settings.keyHint || "密钥"}，留空则不修改`
-              : "sk-…（平台不提供 Key）"
+              ? t("assistant.settings.savedKeyPlaceholder", {
+                  hint: settings.keyHint || t("assistant.settings.keyFallback"),
+                })
+              : t("assistant.settings.apiKeyPlaceholder")
           }
           autoComplete="new-password"
           spellCheck={false}
         />
         <p className="mt-1.5 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-stone">
           <KeyRound size={12} className="mt-0.5 shrink-0" />
-          平台不提供 API Key。密钥会以 AES-GCM 加密后保存在你的账号下，接口和页面都不会回显明文。
+          {t("assistant.settings.apiKeyHint")}
         </p>
       </div>
 
       <div className="rounded-xl bg-cream px-3 py-2.5 text-[10.5px] leading-relaxed text-stone">
         <p className="flex items-start gap-1.5">
           <ShieldCheck size={13} className="mt-0.5 shrink-0 text-ink-soft" />
-          模型调用产生的费用由你的 Key 承担。请使用你自己的账号额度，不要在公共设备上保存密钥。
+          {t("assistant.settings.costWarning")}
         </p>
       </div>
 
@@ -289,7 +300,7 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
               className="btn-ghost btn-sm mr-auto text-like hover:text-like"
             >
               {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-              删除配置
+              {t("assistant.settings.deleteConfig")}
             </button>
           )}
           {onCancel && (
@@ -299,7 +310,7 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
               className="btn-outline btn-sm"
               disabled={saving || testing}
             >
-              取消
+              {t("assistant.settings.cancel")}
             </button>
           )}
           <button
@@ -313,7 +324,7 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
             ) : (
               <Wifi size={14} />
             )}
-            {testing ? "测试中…" : "测试连接"}
+            {testing ? t("assistant.settings.testing") : t("assistant.settings.testConnection")}
           </button>
           <button
             type="button"
@@ -323,10 +334,10 @@ export function AIAssistantSettingsForm({ settings, onSaved, onCancel, onDeleted
           >
             {saving && <Loader2 size={14} className="animate-spin" />}
             {saving
-              ? "测试并保存…"
+              ? t("assistant.settings.testingAndSaving")
               : settings?.configured
-                ? "测试并保存"
-                : "测试并启用"}
+                ? t("assistant.settings.testAndSave")
+                : t("assistant.settings.testAndEnable")}
           </button>
         </div>
       </div>

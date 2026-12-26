@@ -1,7 +1,13 @@
 import { useSyncExternalStore } from "react";
 import type { AIAssistantMessage, AIAssistantTask } from "@photrail/shared";
 import * as api from "@/api";
+import { getStoredLocale, translate } from "@/i18n/LocaleContext";
+import type { MessageKey } from "@/i18n/LocaleContext";
 import { chatSocket } from "@/lib/chatSocket";
+
+function tr(key: MessageKey, vars?: Record<string, string | number>): string {
+  return translate(getStoredLocale(), key, vars);
+}
 
 /**
  * 任务完成由服务端通过 WebSocket 推送。这里只保留一个兜底超时：
@@ -143,7 +149,7 @@ function pushCompletion(
     id: `done-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     userId,
     conversationId,
-    title: title || "新对话",
+    title: title || tr("assistant.header.newChat"),
     preview: excerpt(preview),
     ok,
     createdAt: Date.now(),
@@ -272,9 +278,15 @@ async function verifyAssistantTask(
       ...prev,
       pending: false,
       loading: false,
-      error: "任务状态未知，请刷新页面查看结果",
+      error: tr("assistant.task.statusUnknown"),
     }));
-    pushCompletion(userId, active.conversationId, active.title, "任务状态未知，请刷新查看", false);
+    pushCompletion(
+      userId,
+      active.conversationId,
+      active.title,
+      tr("assistant.task.statusUnknownShort"),
+      false,
+    );
   } catch (err) {
     if (activeTasks.get(key) !== active) return;
     if (err instanceof api.ApiError) {
@@ -288,7 +300,7 @@ async function verifyAssistantTask(
           ...prev,
           pending: false,
           loading: false,
-          error: "登录状态已失效，请重新登录",
+          error: tr("assistant.task.sessionExpired"),
         }));
         return;
       }
@@ -380,11 +392,11 @@ async function finishAssistantTask(
         userId,
         conversationId,
         res.conversation.title || title,
-        last?.content || "任务已完成",
+        last?.content || tr("assistant.task.completed"),
         ok,
       );
     } catch {
-      const message = "任务已完成，但加载结果失败，请刷新页面";
+      const message = tr("assistant.task.completedLoadFailed");
       update(userId, conversationId, (prev) => ({
         ...prev,
         pending: false,
@@ -468,10 +480,10 @@ export async function sendAssistantMessage(
   conversationId: string,
   text: string,
 ): Promise<AIAssistantTask> {
-  if (!userId) throw new Error("请先登录");
-  if (!conversationId) throw new Error("会话不存在");
+  if (!userId) throw new Error(tr("assistant.error.loginRequired"));
+  if (!conversationId) throw new Error(tr("assistant.error.conversationMissing"));
   if (read(userId, conversationId).pending) {
-    throw new Error("这段对话正在处理上一条消息，请稍候");
+    throw new Error(tr("assistant.error.conversationBusy"));
   }
 
   // 让尚未返回的历史加载结果失效，避免它覆盖这次发送的新消息。
@@ -506,7 +518,7 @@ export async function sendAssistantMessage(
     startAssistantTask(userId, conversationId, res.task.id, res.conversation.title);
     return res.task;
   } catch (err) {
-    const message = err instanceof Error ? err.message : "请求失败";
+    const message = err instanceof Error ? err.message : tr("assistant.error.requestFailed");
     update(userId, conversationId, (prev) => ({
       ...prev,
       pending: false,
@@ -518,7 +530,7 @@ export async function sendAssistantMessage(
           id: `local-error-${Date.now()}`,
           conversationId,
           role: "assistant",
-          content: `抱歉，这次请求没有完成：${message}`,
+          content: tr("assistant.error.requestIncomplete", { message }),
           createdAt: new Date().toISOString(),
         },
       ],

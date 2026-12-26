@@ -1,12 +1,20 @@
 import type { FootprintPoint } from "@photrail/shared";
 import QRCode from "qrcode";
 import {
+  getStoredLocale,
+  translate,
+  type Locale,
+  type MessageKey,
+} from "@/i18n/LocaleContext";
+import {
   loadCountryShapes,
   locateCountry,
   summarizeCountries,
   type CountryPolygon,
   type CountryShape,
 } from "./countries";
+
+type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
 /** 海报使用的足迹光点（已按约 100 米聚合）。 */
 export interface FootprintPosterCluster {
@@ -85,12 +93,16 @@ const LOGO_DATA_URL = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(LOG
  * 生成一张 1080×1440 的足迹海报。全部在浏览器 Canvas 内绘制，
  * 不依赖服务端截图；二维码在用户公开足迹时才会出现。
  */
-export async function renderFootprintPoster(data: FootprintPosterData): Promise<FootprintPosterResult> {
+export async function renderFootprintPoster(
+  data: FootprintPosterData,
+  locale: Locale = getStoredLocale(),
+): Promise<FootprintPosterResult> {
+  const t: T = (key, vars) => translate(locale, key, vars);
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("当前浏览器不支持生成海报");
+  if (!ctx) throw new Error(t("profile.poster.unsupported"));
 
   const [logo, avatar, qr, shapes] = await Promise.all([
     loadImage(LOGO_DATA_URL),
@@ -110,7 +122,7 @@ export async function renderFootprintPoster(data: FootprintPosterData): Promise<
 
   // 以海报实际加载到的国界数据重新统计，避免页面数据尚未就绪时显示 0 个国家。
   const posterCountries =
-    shapes.length > 0 ? summarizeCountries(shapes, data.items) : null;
+    shapes.length > 0 ? summarizeCountries(shapes, data.items, locale) : null;
   const resolved: FootprintPosterData = posterCountries
     ? {
         ...data,
@@ -120,14 +132,14 @@ export async function renderFootprintPoster(data: FootprintPosterData): Promise<
     : data;
 
   drawBackground(ctx);
-  drawHeader(ctx, logo);
-  drawIdentity(ctx, resolved, avatar);
-  drawStats(ctx, resolved);
-  drawMapPanel(ctx, resolved, shapes);
-  drawPlacesAndQr(ctx, resolved, qr);
-  drawFooter(ctx, logo);
+  drawHeader(ctx, logo, t);
+  drawIdentity(ctx, resolved, avatar, t);
+  drawStats(ctx, resolved, t);
+  drawMapPanel(ctx, resolved, shapes, t);
+  drawPlacesAndQr(ctx, resolved, qr, t);
+  drawFooter(ctx, logo, t);
 
-  const blob = await canvasToBlob(canvas);
+  const blob = await canvasToBlob(canvas, t("profile.poster.exportFailed"));
   return {
     dataUrl: canvas.toDataURL("image/png"),
     blob,
@@ -170,13 +182,13 @@ function drawBackground(ctx: CanvasRenderingContext2D) {
   }
 }
 
-function drawHeader(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null) {
+function drawHeader(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null, t: T) {
   drawLogo(ctx, logo, PAD, 70, 58);
 
   ctx.textAlign = "left";
   ctx.fillStyle = COLORS.text;
   ctx.font = font(700, 30);
-  ctx.fillText("影迹", PAD + 78, 106);
+  ctx.fillText(t("brand.wordmark"), PAD + 78, 106);
 
   ctx.fillStyle = COLORS.faint;
   ctx.font = font(600, 10);
@@ -188,13 +200,18 @@ function drawHeader(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null
   drawSpacedTextRight(ctx, "TRAVEL FOOTPRINTS", W - PAD, 106, 3.2);
   ctx.font = font(500, 11);
   ctx.fillStyle = "rgba(226,232,240,0.40)";
-  ctx.fillText("把走过的世界，收进一张明信片", W - PAD, 132);
+  ctx.fillText(t("profile.poster.tagline"), W - PAD, 132);
   ctx.textAlign = "left";
 
   hairline(ctx, PAD, 174, W - PAD * 2);
 }
 
-function drawIdentity(ctx: CanvasRenderingContext2D, data: FootprintPosterData, avatar: HTMLImageElement | null) {
+function drawIdentity(
+  ctx: CanvasRenderingContext2D,
+  data: FootprintPosterData,
+  avatar: HTMLImageElement | null,
+  t: T,
+) {
   const cx = PAD + 46;
   const cy = 254;
   const radius = 46;
@@ -234,25 +251,31 @@ function drawIdentity(ctx: CanvasRenderingContext2D, data: FootprintPosterData, 
 
   ctx.fillStyle = COLORS.muted;
   ctx.font = font(500, 13);
-  const joined = data.firstAt ? ` · 从 ${formatDate(data.firstAt)} 开始记录` : "";
+  const joined = data.firstAt
+    ? t("profile.poster.since", { date: formatDate(data.firstAt) })
+    : "";
   ctx.fillText(truncateText(ctx, `@${data.username}${joined}`, 640), textX, 274);
 
   ctx.fillStyle = COLORS.text;
   ctx.font = font(700, 58);
-  ctx.fillText(truncateText(ctx, data.title || "我的旅行足迹", 860), PAD, 388);
+  ctx.fillText(
+    truncateText(ctx, data.title || t("profile.footprints.titleMine"), 860),
+    PAD,
+    388,
+  );
 
   ctx.fillStyle = COLORS.muted;
   ctx.font = font(400, 16);
-  ctx.fillText("每一束光，都是亲自走过的地方。", PAD, 422);
+  ctx.fillText(t("profile.poster.subtitleLine"), PAD, 422);
 }
 
-function drawStats(ctx: CanvasRenderingContext2D, data: FootprintPosterData) {
+function drawStats(ctx: CanvasRenderingContext2D, data: FootprintPosterData, t: T) {
   const values = [
-    { value: String(data.stats.places), label: "点亮坐标" },
-    { value: String(data.stats.countries), label: "走过国家" },
-    { value: String(data.stats.cities), label: "走过城市" },
-    { value: String(data.stats.posts), label: "定位旅记" },
-    { value: data.spanLabel || "—", label: "足迹跨度" },
+    { value: String(data.stats.places), label: t("profile.footprints.stat.places") },
+    { value: String(data.stats.countries), label: t("profile.footprints.stat.countries") },
+    { value: String(data.stats.cities), label: t("profile.footprints.stat.cities") },
+    { value: String(data.stats.posts), label: t("profile.footprints.stat.posts") },
+    { value: data.spanLabel || "—", label: t("profile.footprints.stat.span") },
   ];
   const colWidth = (W - PAD * 2) / values.length;
 
@@ -288,6 +311,7 @@ function drawMapPanel(
   ctx: CanvasRenderingContext2D,
   data: FootprintPosterData,
   shapes: CountryShape[],
+  t: T,
 ) {
   const panel = { x: PAD, y: 602, w: W - PAD * 2, h: 512 };
   roundedRect(ctx, panel.x, panel.y, panel.w, panel.h, 28);
@@ -299,13 +323,17 @@ function drawMapPanel(
 
   ctx.fillStyle = COLORS.text;
   ctx.font = font(600, 14);
-  ctx.fillText("世界足迹", panel.x + 26, panel.y + 38);
+  ctx.fillText(t("profile.poster.worldFootprints"), panel.x + 26, panel.y + 38);
 
   ctx.textAlign = "right";
   ctx.fillStyle = COLORS.faint;
   ctx.font = font(500, 11.5);
   ctx.fillText(
-    `${data.clusters.length} 个坐标 · ${data.stats.countries} 个国家 · ${data.stats.cities} 座城市`,
+    t("profile.poster.mapSummary", {
+      clusters: data.clusters.length,
+      countries: data.stats.countries,
+      cities: data.stats.cities,
+    }),
     panel.x + panel.w - 26,
     panel.y + 38,
   );
@@ -597,6 +625,7 @@ function drawPlacesAndQr(
   ctx: CanvasRenderingContext2D,
   data: FootprintPosterData,
   qr: HTMLImageElement | null,
+  t: T,
 ) {
   const qrZoneLeft = data.privateMap ? W - PAD - 250 : W - PAD - 140;
   const maxChipX = qrZoneLeft - 24;
@@ -626,7 +655,7 @@ function drawPlacesAndQr(
   if (data.cities.length === 0) {
     ctx.fillStyle = COLORS.muted;
     ctx.font = font(500, 13);
-    ctx.fillText("还没有公开的城市足迹", PAD, cityChipY + 21);
+    ctx.fillText(t("profile.poster.noPublicCities"), PAD, cityChipY + 21);
   } else {
     drawChipRow(
       ctx,
@@ -641,8 +670,11 @@ function drawPlacesAndQr(
   ctx.font = font(500, 12);
   const range =
     data.firstAt && data.lastAt
-      ? `第一束光 ${formatDate(data.firstAt)}　·　最近一次 ${formatDate(data.lastAt)}`
-      : "等待下一次出发";
+      ? t("profile.poster.range", {
+          first: formatDate(data.firstAt),
+          last: formatDate(data.lastAt),
+        })
+      : t("profile.poster.awaitNextTrip");
   ctx.fillText(range, PAD, dateY);
 
   if (data.privateMap) {
@@ -655,11 +687,11 @@ function drawPlacesAndQr(
 
     ctx.fillStyle = "rgba(226,232,240,0.86)";
     ctx.font = font(600, 12);
-    ctx.fillText("私人足迹地图", card.x + 16, card.y + 32);
+    ctx.fillText(t("profile.poster.privateMap"), card.x + 16, card.y + 32);
     ctx.fillStyle = COLORS.faint;
     ctx.font = font(500, 10.5);
-    ctx.fillText("未生成二维码", card.x + 16, card.y + 52);
-    ctx.fillText("公开后可让别人扫码查看", card.x + 16, card.y + 70);
+    ctx.fillText(t("profile.poster.noQr"), card.x + 16, card.y + 52);
+    ctx.fillText(t("profile.poster.publicQrHint"), card.x + 16, card.y + 70);
     return;
   }
 
@@ -674,7 +706,7 @@ function drawPlacesAndQr(
   ctx.textAlign = "center";
   ctx.fillStyle = COLORS.faint;
   ctx.font = font(500, 10.5);
-  ctx.fillText("扫码查看足迹地图", card.x + card.w / 2, card.y + card.h + 20);
+  ctx.fillText(t("profile.poster.scanQr"), card.x + card.w / 2, card.y + card.h + 20);
   ctx.textAlign = "left";
 }
 
@@ -703,25 +735,29 @@ function drawChipRow(
   }
 }
 
-function drawFooter(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null) {
+function drawFooter(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null, t: T) {
   hairline(ctx, PAD, 1320, W - PAD * 2);
 
   drawLogo(ctx, logo, PAD, 1342, 36);
 
   ctx.fillStyle = COLORS.text;
   ctx.font = font(700, 17);
-  ctx.fillText("影迹 Photrail", PAD + 50, 1358);
+  ctx.fillText(t("profile.poster.footerBrand"), PAD + 50, 1358);
 
   ctx.fillStyle = COLORS.faint;
   ctx.font = font(500, 11);
-  ctx.fillText("AI 旅行攻略 × 路线规划 × 影像社交", PAD + 50, 1378);
+  ctx.fillText(t("profile.poster.footerTagline"), PAD + 50, 1378);
 
   ctx.textAlign = "right";
   ctx.fillStyle = "rgba(226,232,240,0.34)";
   ctx.font = font(500, 10);
   ctx.fillText("TRAVEL FAR · REMEMBER WELL", W - PAD, 1358);
   ctx.fillStyle = "rgba(226,232,240,0.24)";
-  ctx.fillText(`生成于 ${formatDate(new Date().toISOString())}`, W - PAD, 1378);
+  ctx.fillText(
+    t("profile.poster.generatedAt", { date: formatDate(new Date().toISOString()) }),
+    W - PAD,
+    1378,
+  );
   ctx.textAlign = "left";
 }
 
@@ -890,11 +926,11 @@ function cacheBustUrl(src: string): string {
   }
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+function canvasToBlob(canvas: HTMLCanvasElement, errorMessage: string): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob) resolve(blob);
-      else reject(new Error("海报导出失败"));
+      else reject(new Error(errorMessage));
     }, "image/png");
   });
 }

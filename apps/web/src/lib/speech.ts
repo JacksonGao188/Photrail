@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { getStoredLocale, translate } from "@/i18n/LocaleContext";
 
 /**
  * 浏览器语音朗读（Web Speech API）。
@@ -72,7 +73,7 @@ export function speakText(key: string, markdown: string): boolean {
 
   chunks.forEach((chunk, index) => {
     const utterance = new SpeechSynthesisUtterance(chunk);
-    utterance.lang = "zh-CN";
+    utterance.lang = getStoredLocale() === "en" ? "en-US" : "zh-CN";
     utterance.rate = 1;
     const done = () => {
       // 只有最后一段结束才算整条读完；被取消时 activeKey 已变化，finish 会自动忽略。
@@ -122,8 +123,9 @@ export function useSpeech(key: string) {
 
 /** 把 Markdown 转成适合朗读的纯文本，避免念出符号。 */
 export function toSpeechText(markdown: string): string {
+  const locale = getStoredLocale();
   return markdown
-    .replace(/```[\s\S]*?```/g, "\n代码块略过。\n")
+    .replace(/```[\s\S]*?```/g, `\n${translate(locale, "assistant.speech.codeBlockSkipped")}\n`)
     .replace(/<[^>]+>/g, "")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
@@ -134,7 +136,7 @@ export function toSpeechText(markdown: string): string {
     .replace(/^\s*\d+[.)]\s+/gm, "")
     .replace(/^\s*([-*_])\1{2,}\s*$/gm, "")
     .replace(/^\s*\|?[\s:|-]+\|?\s*$/gm, "")
-    .replace(/\|/g, "，")
+    .replace(/\|/g, translate(locale, "assistant.speech.pipeSeparator"))
     .replace(/\*\*(.+?)\*\*/g, "$1")
     .replace(/__(.+?)__/g, "$1")
     .replace(/\*(.+?)\*/g, "$1")

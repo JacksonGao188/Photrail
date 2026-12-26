@@ -2,6 +2,8 @@
  * HTTP 基础设施：统一拼接 /api 基地址、附带 JWT、解析错误。
  * 各业务模块只依赖这里，不直接调用 fetch。
  */
+import { getStoredLocale, translate } from "@/i18n/LocaleContext";
+
 export const API_BASE =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") || "/api";
 
@@ -61,7 +63,11 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 
   if (!res.ok) {
     const err = (data as { error?: { message?: string; code?: string } } | null)?.error;
-    throw new ApiError(err?.message || `请求失败（${res.status}）`, res.status, err?.code);
+    throw new ApiError(
+      err?.message || translate(getStoredLocale(), "shell.api.requestFailed", { status: res.status }),
+      res.status,
+      err?.code,
+    );
   }
   return data as T;
 }

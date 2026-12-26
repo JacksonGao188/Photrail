@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bookmark, Heart, MapPin, MessageCircle, Play, Send } from "lucide-react";
 import type { Post } from "@photrail/shared";
+import { CITY_OPTIONS_EN } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { PostVisual } from "@/components/PostVisual";
 import { Watermark } from "@/components/Watermark";
 import { useSharePost } from "@/components/SharePost";
 import { useToast } from "@/components/Toast";
+import { useLocale, type Locale } from "@/i18n/LocaleContext";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
 import * as api from "@/api";
 
@@ -24,15 +26,23 @@ export function postHref(post: Post): string {
   return `/posts/${post.id}`;
 }
 
-const TYPE_LABEL: Record<Post["type"], string> = {
-  photo: "旅记",
-  video: "影像",
-  text: "随笔",
-  guide: "AI 攻略",
+const TYPE_LABEL_KEY: Record<
+  Post["type"],
+  "feed.typeLabel.photo" | "feed.typeLabel.video" | "feed.typeLabel.text" | "feed.typeLabel.guide"
+> = {
+  photo: "feed.typeLabel.photo",
+  video: "feed.typeLabel.video",
+  text: "feed.typeLabel.text",
+  guide: "feed.typeLabel.guide",
 };
+
+function localizeCity(locale: Locale, name: string): string {
+  return locale === "en" ? CITY_OPTIONS_EN[name] ?? name : name;
+}
 
 export function PostCard({ post, index = 0 }: PostCardProps) {
   const { user } = useAuth();
+  const { locale, t } = useLocale();
   const { toast } = useToast();
   const { openShare } = useSharePost();
   const navigate = useNavigate();
@@ -55,10 +65,17 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
   const media = post.media?.[mediaIndex] ?? post.media?.[0];
   const href = postHref(post);
   const caption = post.title || post.content;
+  const genderText =
+    post.user.gender === "male"
+      ? t("gender.male")
+      : post.user.gender === "female"
+        ? t("gender.female")
+        : "";
+  const cityLabel = localizeCity(locale, post.city);
 
   async function act(kind: "like" | "save") {
     if (!user) {
-      toast("登录后就可以收藏和点赞啦", "info");
+      toast(t("feed.loginToInteract"), "info");
       navigate("/auth");
       return;
     }
@@ -72,10 +89,10 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
       } else {
         const res = await api.toggleSave(post.id);
         setSaved(res.saved);
-        toast(res.saved ? "已收进行囊" : "已取消收藏");
+        toast(res.saved ? t("feed.saved") : t("feed.unsaved"));
       }
     } catch (err) {
-      toast(err instanceof Error ? err.message : "操作失败", "error");
+      toast(err instanceof Error ? err.message : t("feed.actionFailed"), "error");
     } finally {
       setBusy(false);
     }
@@ -111,11 +128,11 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
             >
               {post.user.username}
             </Link>
-            <span className="shrink-0 text-xs text-stone">· {TYPE_LABEL[post.type]}</span>
+            <span className="shrink-0 text-xs text-stone">· {t(TYPE_LABEL_KEY[post.type])}</span>
           </div>
           <p className="mt-1 flex items-center gap-1 truncate text-xs text-stone">
             <MapPin size={12} strokeWidth={1.5} className="shrink-0" />
-            {post.locationName || post.city || "在途中"}
+            {post.locationName || (post.city ? cityLabel : t("feed.onTheWay"))}
           </p>
         </div>
       </header>
@@ -137,9 +154,10 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
               username={post.user.username}
               displayName={post.user.displayName}
               gender={post.user.gender}
+              genderText={genderText || undefined}
               cameraBrand={post.user.cameraBrand}
               cameraBrandMark={post.user.cameraBrandMark}
-              city={post.city}
+              city={cityLabel}
               date={formatDate(post.createdAt)}
               exif={media.exif}
               compact
@@ -147,7 +165,7 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
           )}
           {media?.kind === "video" && (
             <span className="absolute right-3 top-3 flex items-center gap-1 rounded-md bg-black/55 px-2 py-1 text-[11px] font-medium text-white backdrop-blur">
-              <Play size={11} fill="currentColor" /> 视频
+              <Play size={11} fill="currentColor" /> {t("feed.videoBadge")}
             </span>
           )}
         </div>
@@ -162,7 +180,7 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
             "flex items-center gap-1.5 text-ink transition-colors duration-150 hover:text-ink-soft",
             liked && "text-like hover:text-like",
           )}
-          aria-label={liked ? "取消点赞" : "点赞"}
+          aria-label={liked ? t("feed.action.unlike") : t("feed.action.like")}
         >
           <Heart size={18} strokeWidth={1.5} fill={liked ? "currentColor" : "none"} />
           <span className="text-xs font-medium tabular-nums">{likeCount || ""}</span>
@@ -170,7 +188,7 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
         <Link
           to={href}
           className="flex items-center gap-1.5 text-ink transition-colors duration-150 hover:text-ink-soft"
-          aria-label="查看评论"
+          aria-label={t("feed.viewComments")}
         >
           <MessageCircle size={18} strokeWidth={1.5} />
           <span className="text-xs font-medium tabular-nums">{post.commentCount || ""}</span>
@@ -179,7 +197,7 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
           type="button"
           onClick={() => void share()}
           className="text-ink transition-colors duration-150 hover:text-ink-soft"
-          aria-label="分享"
+          aria-label={t("feed.action.share")}
         >
           <Send size={18} strokeWidth={1.5} />
         </button>
@@ -190,7 +208,7 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
             "ml-auto text-ink transition-colors duration-150 hover:text-ink-soft",
             saved && "text-ink hover:text-ink",
           )}
-          aria-label={saved ? "取消收藏" : "收藏"}
+          aria-label={saved ? t("feed.action.unsave") : t("feed.action.save")}
         >
           <Bookmark size={18} strokeWidth={1.5} fill={saved ? "currentColor" : "none"} />
         </button>
@@ -199,7 +217,7 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
       {/* 点赞数、说明与时间 */}
       <div className="space-y-1.5 px-4 pt-2 text-[13px] leading-relaxed">
         <p className="font-medium tabular-nums">
-          {likeCount > 0 ? `${likeCount.toLocaleString()} 次赞` : "还没有人点赞"}
+          {likeCount > 0 ? t("feed.likeCount", { count: likeCount.toLocaleString() }) : t("feed.noLikes")}
         </p>
 
         <p className="line-clamp-4">
@@ -216,7 +234,7 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
 
         {post.commentCount > 0 && (
           <Link to={href} className="block text-stone hover:text-ink-soft">
-            查看全部 {post.commentCount} 条评论
+            {t("feed.viewAllComments", { count: post.commentCount })}
           </Link>
         )}
 
@@ -225,7 +243,7 @@ export function PostCard({ post, index = 0 }: PostCardProps) {
             {timeAgo(post.createdAt)}
           </Link>
           {post.city && !post.locationName && (
-            <span className="text-xs text-stone">· {post.city}</span>
+            <span className="text-xs text-stone">· {cityLabel}</span>
           )}
         </div>
       </div>

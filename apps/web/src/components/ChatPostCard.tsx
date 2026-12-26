@@ -2,14 +2,16 @@ import { Link } from "react-router-dom";
 import type { ChatPostSnapshot, Media, Post } from "@photrail/shared";
 import { PostVisual } from "@/components/PostVisual";
 import { Watermark } from "@/components/Watermark";
+import { useLocale } from "@/i18n/LocaleContext";
+import type { MessageKey } from "@/i18n/LocaleContext";
 import { chatPostHref } from "@/lib/chat";
 import { formatDate } from "@/lib/utils";
 
-const TYPE_LABEL: Record<string, string> = {
-  photo: "旅记",
-  video: "影像",
-  text: "随笔",
-  guide: "AI 攻略",
+const TYPE_LABEL: Record<string, MessageKey> = {
+  photo: "assistant.post.type.photo",
+  video: "assistant.post.type.video",
+  text: "assistant.post.type.text",
+  guide: "assistant.post.type.guide",
 };
 
 /**
@@ -83,8 +85,10 @@ function snapshotAsPost(snapshot: ChatPostSnapshot): Post {
 
 /** 聊天框里的动态卡片：视觉部分与首页信息流完全一致。 */
 export function ChatPostCard({ post }: { post: ChatPostSnapshot }) {
+  const { t } = useLocale();
   const view = snapshotAsPost(post);
   const media = view.media[0];
+  const typeKey = TYPE_LABEL[post.type];
 
   return (
     <Link
@@ -111,11 +115,11 @@ export function ChatPostCard({ post }: { post: ChatPostSnapshot }) {
       </div>
       <div className="space-y-1 p-3">
         <p className="text-[11px] font-medium tracking-[0.02em] text-stone">
-          {TYPE_LABEL[post.type] ?? "动态"}
+          {typeKey ? t(typeKey) : t("assistant.post.type.default")}
           {post.city ? ` · ${post.city}` : ""}
         </p>
         <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink">
-          {post.title || post.content || "一条动态"}
+          {post.title || post.content || t("assistant.post.untitled")}
         </p>
         {post.content && post.title && (
           <p className="line-clamp-2 text-[11px] leading-relaxed text-stone">{post.content}</p>

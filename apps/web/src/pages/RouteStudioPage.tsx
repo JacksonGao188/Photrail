@@ -31,6 +31,7 @@ import type {
 } from "@photrail/shared";
 import {
   CITY_OPTIONS,
+  CITY_OPTIONS_EN,
   ROUTE_PREFERENCES,
   formatDistance,
   formatDuration,
@@ -45,9 +46,13 @@ import {
   TRAVEL_MODES,
   amapNavigationUrl,
   copyText,
+  modeHint,
+  modeLabel,
   modeMeta,
   waypointAddress,
 } from "@/lib/route";
+import { useLocale } from "@/i18n/LocaleContext";
+import type { MessageKey } from "@/i18n/LocaleContext";
 import * as api from "@/api";
 
 const NEW_MODES = TRAVEL_MODES.filter(
@@ -64,10 +69,10 @@ const PREFERENCE_ICONS: Record<RoutePreference, typeof Clock> = {
   relaxed: Coffee,
 };
 
-const GENERATED_LABEL: Record<string, string> = {
-  deepseek: "DeepSeek 规划",
-  claude: "Claude 规划",
-  builtin: "离线规则规划",
+const GENERATED_LABEL_KEYS: Record<string, MessageKey> = {
+  deepseek: "guideRoute.common.planningDeepSeek",
+  claude: "guideRoute.common.planningClaude",
+  builtin: "guideRoute.common.planningBuiltin",
 };
 
 interface PlanOverrides {
@@ -76,6 +81,7 @@ interface PlanOverrides {
 }
 
 export function RouteStudioPage() {
+  const { locale, t } = useLocale();
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -118,15 +124,17 @@ export function RouteStudioPage() {
       setPoints(res.route.waypoints);
       window.setTimeout(() => document.getElementById("route-result")?.scrollIntoView({ behavior: "smooth" }), 80);
     },
-    onError: (err) => toast(err instanceof Error ? err.message : "AI 规划失败，请稍后重试", "error"),
+    onError: (err) => toast(err instanceof Error ? err.message : t("guideRoute.routeStudio.planFailed"), "error"),
   });
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!plan) throw new Error("还没有规划结果");
+      if (!plan) throw new Error(t("guideRoute.routeStudio.nothingToSave"));
       if (!user) {
         navigate(`/auth?next=${encodeURIComponent("/routes")}`);
-        throw new Error("请先登录");
+        const err = new Error(t("guideRoute.common.loginFirst"));
+        err.name = "LoginRequiredError";
+        throw err;
       }
       return api.saveRoute({
         ...plan,
@@ -138,13 +146,13 @@ export function RouteStudioPage() {
       });
     },
     onSuccess: (res) => {
-      toast("路线已保存，并生成了一篇可分享的动态");
+      toast(t("guideRoute.routeStudio.saved"));
       void savedRoutes.refetch();
       if (res.route.id) navigate(`/routes/${res.route.id}`);
     },
     onError: (err) => {
-      if (err instanceof Error && err.message === "请先登录") return;
-      toast(err instanceof Error ? err.message : "保存失败", "error");
+      if (err instanceof Error && err.name === "LoginRequiredError") return;
+      toast(err instanceof Error ? err.message : t("guideRoute.common.saveFailed"), "error");
     },
   });
 
@@ -153,7 +161,7 @@ export function RouteStudioPage() {
     if (!poi) return;
     if (points.some((p) => p.poiId === id)) return;
     if (points.length >= 12) {
-      toast("一条路线最多 12 个站点", "info");
+      toast(t("guideRoute.routeStudio.maxStops"), "info");
       return;
     }
     const address = `${poi.city}${poi.district}${poi.name}`;
@@ -191,7 +199,7 @@ export function RouteStudioPage() {
         : preferences;
     setMode(nextMode);
     setPreferences(nextPrefs);
-    toast(`AI 正按「${suggestion.label}」重新规划…`, "info");
+    toast(t("guideRoute.routeStudio.applyingSuggestion", { label: suggestion.label }), "info");
     planMutation.mutate({ mode: nextMode, preferences: nextPrefs });
   }
 
@@ -199,16 +207,16 @@ export function RouteStudioPage() {
     if (!plan?.suggestedMode || planMutation.isPending) return;
     const next = plan.suggestedMode;
     setMode(next);
-    toast(`已切换到 AI 推荐的${modeMeta(next).label}，正在重算…`, "info");
+    toast(t("guideRoute.routeStudio.switchingMode", { mode: modeLabel(next, locale) }), "info");
     planMutation.mutate({ mode: next });
   }
 
   async function copyAddress(point: Waypoint) {
     try {
       await copyText(waypointAddress(point, city));
-      toast("地址已复制", "success");
+      toast(t("guideRoute.routeStudio.addressCopied"), "success");
     } catch {
-      toast("复制失败，请手动选择地址", "error");
+      toast(t("guideRoute.common.copyFailedAddress"), "error");
     }
   }
 
@@ -219,25 +227,24 @@ export function RouteStudioPage() {
     <div className="mx-auto w-full max-w-[1040px] px-4 py-5 sm:px-6 sm:py-8">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="kicker">AI 路线</p>
+          <p className="kicker">{t("guideRoute.routeStudio.kicker")}</p>
           <h1 className="display mt-3 text-[30px] font-medium leading-[1.35] tracking-tight sm:text-[34px]">
-            选好想去的地方，
+            {t("guideRoute.routeStudio.heroLine1")}
             <br />
-            AI 帮你排成最合适的一条线
+            {t("guideRoute.routeStudio.heroLine2")}
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-soft/85">
-            你只需要挑地点，交通方式可以自己指定，也可以交给 AI 按距离决策；AI 会结合偏好重新排序、
-            给出省钱 / 省时等取舍方案。路线地图上的每个坐标都能查看详情、复制地址，并一键发送到高德手机导航。
+            {t("guideRoute.routeStudio.heroDesc")}
           </p>
         </div>
         <div className="hidden flex-wrap items-center gap-x-5 gap-y-2 text-xs text-stone sm:flex">
           <span className="flex items-center gap-1.5">
             <RouteIcon size={14} strokeWidth={1.5} />
-            AI 排序 + 取舍建议
+            {t("guideRoute.routeStudio.featureSort")}
           </span>
           <span className="flex items-center gap-1.5">
             <Navigation size={14} strokeWidth={1.5} />
-            8 种方式 · AI 决策
+            {t("guideRoute.routeStudio.featureModes")}
           </span>
         </div>
       </div>
@@ -259,7 +266,7 @@ export function RouteStudioPage() {
                   }}
                   className={cn("chip", city === c && "chip-active")}
                 >
-                  {c}
+                  {locale === "en" ? CITY_OPTIONS_EN[c] ?? c : c}
                 </button>
               ))}
             </div>
@@ -268,7 +275,7 @@ export function RouteStudioPage() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={`搜索 ${city} 的景点…`}
+                placeholder={t("guideRoute.routeStudio.searchPlaceholder", { city: locale === "en" ? CITY_OPTIONS_EN[city] ?? city : city })}
                 className="field py-2.5 pl-9 text-xs"
               />
             </div>
@@ -308,7 +315,7 @@ export function RouteStudioPage() {
               );
             })}
             {filtered.length === 0 && !pois.isLoading && (
-              <p className="p-6 text-center text-xs text-stone">没有匹配的景点</p>
+              <p className="p-6 text-center text-xs text-stone">{t("guideRoute.routeStudio.noMatches")}</p>
             )}
           </div>
         </div>
@@ -316,7 +323,7 @@ export function RouteStudioPage() {
         {/* 已选 + AI 设置 */}
         <div className="surface p-5 sm:p-6 lg:sticky lg:top-6">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium">路线站点</p>
+            <p className="text-sm font-medium">{t("guideRoute.routeStudio.stopsTitle")}</p>
             <span className="font-mono text-[11px] tabular-nums text-stone">{points.length} / 12</span>
           </div>
 
@@ -324,7 +331,7 @@ export function RouteStudioPage() {
             {points.length === 0 && (
               <div className="rounded-lg border border-dashed border-line px-4 py-7 text-center">
                 <MapPin size={18} strokeWidth={1.5} className="mx-auto text-stone/60" />
-                <p className="mt-2 text-xs text-stone">从左侧选择 2–12 个想去的景点</p>
+                <p className="mt-2 text-xs text-stone">{t("guideRoute.routeStudio.emptyStops")}</p>
               </div>
             )}
             {points.map((p, i) => (
@@ -339,10 +346,10 @@ export function RouteStudioPage() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center">
-                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="p-1 text-stone transition hover:text-ink disabled:opacity-25" aria-label="上移">
+                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="p-1 text-stone transition hover:text-ink disabled:opacity-25" aria-label={t("guideRoute.routeStudio.moveUpAria")}>
                     <ArrowUp size={12} />
                   </button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={i === points.length - 1} className="p-1 text-stone transition hover:text-ink disabled:opacity-25" aria-label="下移">
+                  <button type="button" onClick={() => move(i, 1)} disabled={i === points.length - 1} className="p-1 text-stone transition hover:text-ink disabled:opacity-25" aria-label={t("guideRoute.routeStudio.moveDownAria")}>
                     <ArrowDown size={12} />
                   </button>
                   <button
@@ -352,7 +359,7 @@ export function RouteStudioPage() {
                       setPlan(null);
                     }}
                     className="p-1 text-stone transition hover:text-like"
-                    aria-label="移除"
+                    aria-label={t("guideRoute.routeStudio.removeAria")}
                   >
                     <X size={13} />
                   </button>
@@ -361,7 +368,7 @@ export function RouteStudioPage() {
             ))}
           </div>
 
-          <p className="label mt-5">交通方式</p>
+          <p className="label mt-5">{t("guideRoute.routeStudio.transportTitle")}</p>
           <button
             type="button"
             onClick={() => chooseMode("auto")}
@@ -381,15 +388,15 @@ export function RouteStudioPage() {
               <AUTO_META.icon size={16} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-xs font-medium">让 AI 决策</span>
+              <span className="block text-xs font-medium">{t("guideRoute.routeStudio.autoOptionTitle")}</span>
               <span className="mt-0.5 block text-[11px] leading-relaxed text-stone">
-                近的站点安排步行或骑行，远的自动打车 / 自驾
+                {t("guideRoute.routeStudio.autoOptionDesc")}
               </span>
             </span>
             {mode === "auto" && <Check size={14} className="shrink-0" />}
           </button>
 
-          <p className="mt-3 text-[11px] text-stone">也可以手动指定</p>
+          <p className="mt-3 text-[11px] text-stone">{t("guideRoute.routeStudio.manualModeHint")}</p>
           <div className="mt-1.5 grid grid-cols-4 gap-1.5">
             {NEW_MODES.map((m) => {
               const Icon = m.icon;
@@ -397,7 +404,7 @@ export function RouteStudioPage() {
                 <button
                   key={m.id}
                   type="button"
-                  title={m.hint}
+                  title={modeHint(m.id, locale)}
                   onClick={() => chooseMode(m.id)}
                   className={cn(
                     "flex flex-col items-center gap-1 rounded-lg border px-1 py-2.5 text-[11px] leading-tight transition",
@@ -407,15 +414,15 @@ export function RouteStudioPage() {
                   )}
                 >
                   <Icon size={16} />
-                  {m.label}
+                  {modeLabel(m.id, locale)}
                 </button>
               );
             })}
           </div>
 
           <div className="mt-5 flex items-center justify-between">
-            <p className="label">出行偏好</p>
-            <span className="text-[11px] text-stone">可多选，AI 会据此排序</span>
+            <p className="label">{t("guideRoute.routeStudio.preferencesTitle")}</p>
+            <span className="text-[11px] text-stone">{t("guideRoute.routeStudio.preferencesHint")}</span>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
             {ROUTE_PREFERENCES.map((pref) => {
@@ -425,7 +432,7 @@ export function RouteStudioPage() {
                 <button
                   key={pref.id}
                   type="button"
-                  title={pref.hint}
+                  title={locale === "en" ? pref.hintEn : pref.hint}
                   onClick={() => togglePreference(pref.id)}
                   className={cn(
                     "flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] transition",
@@ -435,7 +442,7 @@ export function RouteStudioPage() {
                   )}
                 >
                   <Icon size={12} />
-                  {pref.label}
+                  {locale === "en" ? pref.labelEn : pref.label}
                 </button>
               );
             })}
@@ -443,7 +450,7 @@ export function RouteStudioPage() {
 
           <div className="mt-4 space-y-3">
             <label className="block">
-              <span className="label">预算（可选）</span>
+              <span className="label">{t("guideRoute.routeStudio.budgetLabel")}</span>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-stone">¥</span>
                 <input
@@ -457,12 +464,12 @@ export function RouteStudioPage() {
               </div>
             </label>
             <label className="block">
-              <span className="label">补充备注（可选）</span>
+              <span className="label">{t("guideRoute.routeStudio.notesLabel")}</span>
               <input
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={300}
-                placeholder="带娃、想拍日落、不想爬坡…"
+                placeholder={t("guideRoute.routeStudio.notesPlaceholder")}
                 className="field py-2 text-xs"
               />
             </label>
@@ -470,8 +477,8 @@ export function RouteStudioPage() {
 
           <label className="mt-3 flex cursor-pointer items-center justify-between rounded-lg border border-line px-4 py-3">
             <span>
-              <span className="block text-xs font-medium">让 AI 调整顺序</span>
-              <span className="mt-0.5 block text-[11px] text-stone">关闭后按你手动排列的顺序计算</span>
+              <span className="block text-xs font-medium">{t("guideRoute.routeStudio.optimizeTitle")}</span>
+              <span className="mt-0.5 block text-[11px] text-stone">{t("guideRoute.routeStudio.optimizeHint")}</span>
             </span>
             <span className="relative">
               <input
@@ -499,12 +506,21 @@ export function RouteStudioPage() {
             ) : (
               <RouteIcon size={16} strokeWidth={1.5} />
             )}
-            {planMutation.isPending ? "AI 正在排路线…" : "AI 生成最适合的路线"}
+            {planMutation.isPending ? t("guideRoute.routeStudio.planning") : t("guideRoute.routeStudio.generate")}
           </button>
-          {points.length === 1 && <p className="mt-2 text-center text-[11px] text-stone">再加一个站点即可规划</p>}
+          {points.length === 1 && <p className="mt-2 text-center text-[11px] text-stone">{t("guideRoute.routeStudio.needTwoStops")}</p>}
           {preferences.length > 0 && (
             <p className="mt-2 text-center text-[11px] leading-relaxed text-stone">
-              AI 会优先照顾 {preferences.map((p) => ROUTE_PREFERENCES.find((x) => x.id === p)?.label).filter(Boolean).join("、")}
+              {t("guideRoute.routeStudio.prefPriority", {
+                prefs: preferences
+                  .map((p) => {
+                    const pref = ROUTE_PREFERENCES.find((x) => x.id === p);
+                    if (!pref) return null;
+                    return locale === "en" ? pref.labelEn : pref.label;
+                  })
+                  .filter(Boolean)
+                  .join(locale === "en" ? ", " : "、"),
+              })}
             </p>
           )}
         </div>
@@ -516,13 +532,13 @@ export function RouteStudioPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
               <p className="kicker flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>路线已生成</span>
+                <span>{t("guideRoute.routeStudio.routeGenerated")}</span>
                 <span className="text-stone/70">·</span>
-                <span>{GENERATED_LABEL[plan.generatedBy || ""] || "AI 规划"}</span>
+                <span>{plan.generatedBy && GENERATED_LABEL_KEYS[plan.generatedBy] ? t(GENERATED_LABEL_KEYS[plan.generatedBy]) : t("guideRoute.common.aiPlanFallback")}</span>
                 {plan.aiMode && (
                   <>
                     <span className="text-stone/70">·</span>
-                    <span>AI 决策 {modeMeta(plan.mode).label}</span>
+                    <span>{t("guideRoute.routeStudio.aiPickedMode", { mode: modeLabel(plan.mode, locale) })}</span>
                   </>
                 )}
               </p>
@@ -536,7 +552,7 @@ export function RouteStudioPage() {
             </div>
             <button type="button" onClick={() => saveMutation.mutate()} className="btn-primary btn-sm" disabled={saveMutation.isPending}>
               {saveMutation.isPending ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin" /> : <Save size={14} strokeWidth={1.5} />}
-              保存并分享路线
+              {t("guideRoute.routeStudio.saveAndShare")}
             </button>
           </div>
 
@@ -546,10 +562,12 @@ export function RouteStudioPage() {
                 <AUTO_META.icon size={15} strokeWidth={1.5} />
               </span>
               <div>
-                <p className="text-xs font-medium">AI 已为你自动选择「{modeMeta(plan.mode).label}」</p>
+                <p className="text-xs font-medium">{t("guideRoute.routeStudio.aiModeTitle", { mode: modeLabel(plan.mode, locale) })}</p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-stone">
-                  根据 {formatDistance(plan.distanceMeters)} 的路线跨度与你的偏好，AI 判断这条线整体更适合以
-                  「{modeMeta(plan.mode).label}」为主。想自己控制时可以随时切换具体交通方式。
+                  {t("guideRoute.routeStudio.aiModeDesc", {
+                    distance: formatDistance(plan.distanceMeters),
+                    mode: modeLabel(plan.mode, locale),
+                  })}
                 </p>
               </div>
             </div>
@@ -563,16 +581,16 @@ export function RouteStudioPage() {
                 </span>
                 <div>
                   <p className="text-xs font-medium">
-                    AI 更推荐用「{modeMeta(suggested).label}」走这条线
+                    {t("guideRoute.routeStudio.suggestedTitle", { mode: modeLabel(suggested, locale) })}
                   </p>
                   <p className="mt-0.5 text-[11px] text-stone">
-                    当前按{modeMeta(plan.mode).label}计算；切换后会用同样的地点重新规划路径与耗时。
+                    {t("guideRoute.routeStudio.suggestedDesc", { mode: modeLabel(plan.mode, locale) })}
                   </p>
                 </div>
               </div>
               <button type="button" onClick={applySuggestedMode} disabled={planMutation.isPending} className="btn-outline btn-sm">
                 {planMutation.isPending ? <Loader2 size={13} strokeWidth={1.5} className="animate-spin" /> : <RouteIcon size={13} strokeWidth={1.5} />}
-                切换并重算
+                {t("guideRoute.routeStudio.switchAndRecalc")}
               </button>
             </div>
           )}
@@ -588,9 +606,9 @@ export function RouteStudioPage() {
             <div className="space-y-4">
               <div className="surface divide-y divide-line">
                 {[
-                  { label: "站点", value: `${plan.waypoints.length} 站` },
-                  { label: "距离", value: formatDistance(plan.distanceMeters) },
-                  { label: "预计耗时", value: formatDuration(plan.durationSeconds) },
+                  { label: t("guideRoute.common.stopsStat"), value: t("guideRoute.common.stopsCount", { count: plan.waypoints.length }) },
+                  { label: t("guideRoute.common.distanceStat"), value: formatDistance(plan.distanceMeters) },
+                  { label: t("guideRoute.common.durationStat"), value: formatDuration(plan.durationSeconds) },
                 ].map((stat) => (
                   <div key={stat.label} className="flex items-baseline justify-between gap-4 px-4 py-3">
                     <span className="text-xs text-stone">{stat.label}</span>
@@ -601,13 +619,13 @@ export function RouteStudioPage() {
 
               <div className="surface p-5">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium">按这个顺序走</p>
+                  <p className="text-sm font-medium">{t("guideRoute.routeStudio.followOrder")}</p>
                   <span className="flex items-center gap-1 text-[11px] text-stone">
                     {(() => {
                       const Icon = modeMeta(plan.mode).icon;
                       return <Icon size={11} />;
                     })()}
-                    {modeMeta(plan.mode).label}
+                    {modeLabel(plan.mode, locale)}
                   </span>
                 </div>
                 <ol className="mt-4">
@@ -634,8 +652,8 @@ export function RouteStudioPage() {
                               type="button"
                               onClick={() => copyAddress(w)}
                               className="rounded p-1 text-stone transition hover:text-ink"
-                              title="复制地址"
-                              aria-label={`复制 ${w.name} 的地址`}
+                              title={t("guideRoute.common.copyAddressTitle")}
+                              aria-label={t("guideRoute.common.copyAddressAria", { name: w.name })}
                             >
                               <Copy size={11} />
                             </button>
@@ -644,8 +662,8 @@ export function RouteStudioPage() {
                               target="_blank"
                               rel="noreferrer"
                               className="rounded p-1 text-stone transition hover:text-ink"
-                              title="在高德中导航"
-                              aria-label={`导航到 ${w.name}`}
+                              title={t("guideRoute.common.navigateAmapTitle")}
+                              aria-label={t("guideRoute.common.navigateToAria", { name: w.name })}
                             >
                               <Navigation size={11} />
                             </a>
@@ -655,7 +673,7 @@ export function RouteStudioPage() {
                           <div className="mb-3 ml-10 flex items-center gap-1.5 text-[11px] text-stone">
                             <SegmentIcon size={12} strokeWidth={1.5} />
                             <span>
-                              {modeMeta(segment.mode).label} {formatDistance(segment.distanceMeters)} ·{" "}
+                              {modeLabel(segment.mode, locale)} {formatDistance(segment.distanceMeters)} ·{" "}
                               {formatDuration(segment.durationSeconds)}
                             </span>
                             {segment.note && <span className="text-stone/60">· {segment.note}</span>}
@@ -668,7 +686,7 @@ export function RouteStudioPage() {
               </div>
 
               <Link to={`/create?city=${encodeURIComponent(city)}`} className="btn-outline w-full">
-                带上这条路线去发布照片
+                {t("guideRoute.routeStudio.publishWithRoute")}
               </Link>
             </div>
           </div>
@@ -677,10 +695,10 @@ export function RouteStudioPage() {
             <div className="mt-8">
               <div className="flex items-end justify-between gap-4">
                 <div>
-                  <p className="kicker">取舍方案</p>
-                  <h3 className="display mt-2 text-xl font-medium">还想换一种走法？</h3>
+                  <p className="kicker">{t("guideRoute.routeStudio.tradeoffsKicker")}</p>
+                  <h3 className="display mt-2 text-xl font-medium">{t("guideRoute.routeStudio.tradeoffsTitle")}</h3>
                 </div>
-                <p className="hidden text-[11px] text-stone sm:block">点击方案，AI 会按同样的地点重新计算</p>
+                <p className="hidden text-[11px] text-stone sm:block">{t("guideRoute.routeStudio.tradeoffsHint")}</p>
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {plan.suggestions.map((suggestion) => {
@@ -696,12 +714,12 @@ export function RouteStudioPage() {
                       </div>
                       <p className="mt-2.5 flex-1 text-[11px] leading-relaxed text-stone">{suggestion.description}</p>
                       {suggestion.tradeoff && (
-                        <p className="mt-2 text-[11px] leading-relaxed text-stone/70">取舍：{suggestion.tradeoff}</p>
+                        <p className="mt-2 text-[11px] leading-relaxed text-stone/70">{t("guideRoute.common.tradeoff", { value: suggestion.tradeoff })}</p>
                       )}
                       {suggestion.mode && (
                         <span className="mt-2 inline-flex w-fit items-center gap-1 text-[11px] text-stone">
                           <SuggestionIcon size={11} strokeWidth={1.5} />
-                          {modeMeta(suggestion.mode).label}
+                          {modeLabel(suggestion.mode, locale)}
                         </span>
                       )}
                       {applies && (
@@ -712,7 +730,7 @@ export function RouteStudioPage() {
                           className="btn-ghost btn-sm mt-3 w-full justify-center border border-line"
                         >
                           <RouteIcon size={13} strokeWidth={1.5} />
-                          按这个方案重算
+                          {t("guideRoute.routeStudio.applySuggestion")}
                         </button>
                       )}
                     </div>
@@ -726,7 +744,7 @@ export function RouteStudioPage() {
             <div className="surface mt-6 p-5 sm:p-6">
               <div className="flex items-center gap-2">
                 <Lightbulb size={15} strokeWidth={1.5} className="text-stone" />
-                <p className="text-sm font-medium">AI 给你的路上提醒</p>
+                <p className="text-sm font-medium">{t("guideRoute.routeStudio.tipsTitle")}</p>
               </div>
               <ul className="mt-3 grid gap-2 text-[11px] leading-relaxed text-stone sm:grid-cols-2">
                 {plan.tips.map((tip, i) => (
@@ -746,8 +764,8 @@ export function RouteStudioPage() {
         <section className="mt-16">
           <div className="flex items-end justify-between">
             <div>
-              <p className="kicker">社区路线</p>
-              <h2 className="display mt-2 text-[26px] font-medium">别人走过的路线</h2>
+              <p className="kicker">{t("guideRoute.routeStudio.communityKicker")}</p>
+              <h2 className="display mt-2 text-[26px] font-medium">{t("guideRoute.routeStudio.communityTitle")}</h2>
             </div>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -767,18 +785,22 @@ export function RouteStudioPage() {
                   />
                   <div className="flex flex-1 flex-col p-5">
                     <div className="flex items-center gap-2 text-[11px] text-stone">
-                      <span className="text-ink-soft">{route.city}</span>
+                      <span className="text-ink-soft">{locale === "en" ? CITY_OPTIONS_EN[route.city] ?? route.city : route.city}</span>
                       <span className="flex items-center gap-1">
-                        <Icon size={12} strokeWidth={1.5} /> {modeMeta(route.mode).label}
+                        <Icon size={12} strokeWidth={1.5} /> {modeLabel(route.mode, locale)}
                       </span>
                       <span className="ml-auto font-mono tabular-nums">{formatDate(route.createdAt)}</span>
                     </div>
                     <h3 className="display mt-2.5 line-clamp-1 text-lg font-medium group-hover:text-ink-soft">{route.title}</h3>
                     <p className="mt-1.5 text-xs tabular-nums text-stone">
-                      {route.waypoints.length} 站 · {formatDistance(route.distanceMeters)} · {formatDuration(route.durationSeconds)}
+                      {t("guideRoute.routeStudio.routeStats", {
+                        count: route.waypoints.length,
+                        distance: formatDistance(route.distanceMeters),
+                        duration: formatDuration(route.durationSeconds),
+                      })}
                     </p>
                     <span className="mt-auto flex items-center gap-1 pt-3 text-xs text-ink-soft group-hover:text-ink">
-                      <RouteIcon size={13} strokeWidth={1.5} /> 查看路线
+                      <RouteIcon size={13} strokeWidth={1.5} /> {t("guideRoute.routeStudio.viewRoute")}
                     </span>
                   </div>
                 </Link>

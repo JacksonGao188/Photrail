@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, Navigation } from "lucide-react";
 import { cn, gradientFor, parsePolyline } from "@/lib/utils";
+import { useLocale } from "@/i18n/LocaleContext";
 
 export interface MapPoint {
   lng: number;
@@ -194,6 +195,7 @@ function MapViewImpl({
   city,
   onPointClick,
 }: MapViewProps) {
+  const { locale, t } = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const clickRef = useRef(onPointClick);
@@ -210,8 +212,9 @@ function MapViewImpl({
         showRoute,
         routeMode,
         city,
+        locale,
       ]),
-    [points, polyline, zoom, showRoute, routeMode, city],
+    [points, polyline, zoom, showRoute, routeMode, city, locale],
   );
 
   // 地图固定暗色，主题切换不需要换肤或换色，因此不必订阅主题变化。
@@ -263,7 +266,7 @@ function MapViewImpl({
             anchor: "bottom-center",
             content: `<div data-photrail-point="${i}" style="display:flex;flex-direction:column;align-items:center;transform:translateY(2px);cursor:pointer">
               <div style="width:26px;height:26px;border-radius:999px;background:${i === 0 ? "var(--map-accent)" : "var(--map-marker-fill)"};color:${i === 0 ? "var(--map-marker-text-on-accent)" : "var(--map-marker-text)"};display:flex;align-items:center;justify-content:center;font:500 12px/1 Inter,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25);border:2px solid var(--map-marker-border)">${i + 1}</div>
-              <div style="margin-top:4px;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--map-label-bg);color:var(--map-label-text);padding:2px 8px;border-radius:999px;font:500 10px/1.5 Inter,sans-serif">${escapeHTML(p.label || "站点")}</div>
+              <div style="margin-top:4px;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--map-label-bg);color:var(--map-label-text);padding:2px 8px;border-radius:999px;font:500 10px/1.5 Inter,sans-serif">${escapeHTML(p.label || t("guideRoute.mapView.fallbackPoint"))}</div>
             </div>`,
           });
           marker.on("click", () => clickRef.current?.(i));
@@ -365,6 +368,7 @@ function FallbackMap({
   showRoute?: boolean;
   onPointClick?: (index: number) => void;
 }) {
+  const { t } = useLocale();
   // 全部走 CSS 变量：主题切换由浏览器重绘完成，组件本身无需重渲染。
   const tone = {
     grid: "var(--map-fallback-grid)",
@@ -415,7 +419,7 @@ function FallbackMap({
       style={{ background: gradientFor(seed) }}
     >
       <div className="absolute inset-0" style={{ background: "var(--map-fallback-overlay)" }} />
-      <svg viewBox={`0 0 ${W} ${H}`} className="relative h-full w-full" role="img" aria-label="路线地图预览">
+      <svg viewBox={`0 0 ${W} ${H}`} className="relative h-full w-full" role="img" aria-label={t("guideRoute.mapView.previewAria")}>
         <defs>
           <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
             <path
@@ -479,7 +483,7 @@ function FallbackMap({
             filter="url(#soft)"
             role="button"
             tabIndex={0}
-            aria-label={`查看第 ${i + 1} 站 ${c.label || "地点"} 详情`}
+            aria-label={t("guideRoute.mapView.viewStopAria", { index: i + 1, label: c.label || t("guideRoute.mapView.fallbackPlace") })}
             style={{ cursor: "pointer", outline: "none" }}
             onClick={() => onPointClick?.(i)}
             onKeyDown={(event) => {
@@ -489,7 +493,7 @@ function FallbackMap({
               }
             }}
           >
-            <title>{`${c.label || "站点"} · 点击查看详情`}</title>
+            <title>{t("guideRoute.mapView.stopHint", { label: c.label || t("guideRoute.mapView.fallbackPoint") })}</title>
             <circle cx={c.x} cy={c.y} r="21" style={{ fill: tone.halo }} opacity="0.95" />
             <circle
               cx={c.x}
@@ -553,16 +557,16 @@ function FallbackMap({
 
       <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-ink/85 px-3 py-1.5 text-[10px] font-medium tracking-wide text-paper backdrop-blur">
         <MapPin size={11} />
-        地图预览
+        {t("guideRoute.mapView.mapPreview")}
       </div>
       <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-paper/80 px-3 py-1.5 text-[10px] text-stone backdrop-blur">
         <Navigation size={11} />
-        配置 VITE_AMAP_KEY 后启用高德地图
+        {t("guideRoute.mapView.configureKey")}
       </div>
       {onPointClick && (
         <div className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-ink/80 px-3 py-1.5 text-[10px] text-paper backdrop-blur">
           <MapPin size={11} />
-          点击标记查看详情
+          {t("guideRoute.mapView.clickMarker")}
         </div>
       )}
     </div>

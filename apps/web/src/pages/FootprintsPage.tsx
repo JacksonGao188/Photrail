@@ -16,7 +16,7 @@ import {
   Share2,
   TrendingUp,
 } from "lucide-react";
-import { genderLabel, type FootprintPoint } from "@photrail/shared";
+import type { FootprintPoint } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { FootprintMap, type FootprintCluster } from "@/components/FootprintMap";
@@ -24,11 +24,15 @@ import { FootprintPosterDialog } from "@/components/FootprintPosterDialog";
 import { OverlayScroll } from "@/components/OverlayScroll";
 import { SmartImage } from "@/components/SmartImage";
 import { useToast } from "@/components/Toast";
+import { useLocale, type Locale, type MessageKey } from "@/i18n/LocaleContext";
 import { type FootprintPosterData } from "@/lib/footprintPoster";
 import { loadCountryShapes, locateCountry } from "@/lib/countries";
+import { localizeCountryName } from "@/lib/countryNames";
 import { ApiError } from "@/api";
-import { cn, formatDate, gradientFor, timeAgo } from "@/lib/utils";
+import { cn, formatDate, gradientFor } from "@/lib/utils";
 import * as api from "@/api";
+
+type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
 const EMPTY_ITEMS: FootprintPoint[] = [];
 
@@ -44,6 +48,7 @@ interface CountryStat {
 
 export function FootprintsPage() {
   const { username: routeUsername } = useParams();
+  const { locale, t } = useLocale();
   const { user: me, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -55,13 +60,13 @@ export function FootprintsPage() {
   const [copied, setCopied] = useState(false);
   const [posterOpen, setPosterOpen] = useState(false);
 
-  // 在用户之间切换时清空筛选与弹框，避免沿用上一位旅行者的状态。
+  // 在用户或语言之间切换时清空筛选与弹框，避免沿用未本地化的筛选值。
   useEffect(() => {
     setCountryFilter(null);
     setCityFilter(null);
     setKeyword("");
     setPosterOpen(false);
-  }, [username]);
+  }, [username, locale]);
 
   const footprintsQuery = useQuery({
     queryKey: ["footprints", username],
@@ -91,14 +96,17 @@ export function FootprintsPage() {
     if (!countryShapes) return result;
     for (const item of items) {
       const country = locateCountry(countryShapes, item.lat, item.lng);
-      if (country) result.set(item.id, country.name);
+      if (country) result.set(item.id, localizeCountryName(country.name, locale));
     }
     return result;
-  }, [items, countryShapes]);
+  }, [items, countryShapes, locale]);
+
+  const unknownCity = t("profile.footprints.unknownCity");
+  const unnamedPlace = t("profile.footprints.unnamedPlace");
 
   const countryStats = useMemo(
-    () => computeCountryStats(items, countryByItem),
-    [items, countryByItem],
+    () => computeCountryStats(items, countryByItem, locale),
+    [items, countryByItem, locale],
   );
   // 选择了国家后，城市筛选也只展示该国家内的城市。
   const countryItems = useMemo(
@@ -108,22 +116,31 @@ export function FootprintsPage() {
         : items,
     [items, countryFilter, countryByItem],
   );
-  const cityStats = useMemo(() => computeCityStats(countryItems), [countryItems]);
-  const filteredItems = useMemo(
-    () => filterItems(countryItems, cityFilter, keyword, countryByItem),
-    [countryItems, cityFilter, keyword, countryByItem],
+  const cityStats = useMemo(
+    () => computeCityStats(countryItems, unknownCity, locale),
+    [countryItems, unknownCity, locale],
   );
-  const clusters = useMemo(() => clusterFootprints(filteredItems), [filteredItems]);
-  const groups = useMemo(() => groupByMonth(filteredItems), [filteredItems]);
+  const filteredItems = useMemo(
+    () => filterItems(countryItems, cityFilter, keyword, countryByItem, unknownCity),
+    [countryItems, cityFilter, keyword, countryByItem, unknownCity],
+  );
+  const clusters = useMemo(
+    () => clusterFootprints(filteredItems, unnamedPlace),
+    [filteredItems, unnamedPlace],
+  );
+  const groups = useMemo(
+    () => groupByMonth(filteredItems, locale, t),
+    [filteredItems, locale, t],
+  );
 
   // 海报只放公开足迹：即使是本人保存，也不应把私人手记的位置带进可分享的图片。
   const posterData = useMemo<FootprintPosterData | null>(() => {
     if (!data) return null;
     const publicItems = items.filter((item) => item.visibility === "public");
     if (publicItems.length === 0) return null;
-    const publicCities = computeCityStats(publicItems);
-    const publicCountries = computeCountryStats(publicItems, countryByItem);
-    const publicClusters = clusterFootprints(publicItems);
+    const publicCities = computeCityStats(publicItems, unknownCity, locale);
+    const publicCountries = computeCountryStats(publicItems, countryByItem, locale);
+    const publicClusters = clusterFootprints(publicItems, unnamedPlace);
     const places = new Set(
       publicItems.map((item) => `${item.lat.toFixed(3)},${item.lng.toFixed(3)}`),
     ).size;
@@ -132,7 +149,9 @@ export function FootprintsPage() {
     return {
       username: data.user.username,
       displayName: data.user.displayName,
-      title: data.isOwner ? "我的旅行足迹" : `${data.user.displayName} 的旅行足迹`,
+      title: data.isOwner
+        ? t("profile.footprints.titleMine")
+        : t("profile.footprints.titleOther", { name: data.user.displayName }),
       // 本人优先使用登录态中的头像，避免足迹接口缓存导致刚上传的头像未生效
       avatarUrl: data.isOwner ? me?.avatarUrl || data.user.avatarUrl : data.user.avatarUrl,
       stats: {
@@ -141,7 +160,7 @@ export function FootprintsPage() {
         places,
         countries: publicCountries.length,
       },
-      spanLabel: spanLabel(oldest?.createdAt, newest?.createdAt),
+      spanLabel: spanLabel(oldest?.createdAt, newest?.createdAt, t),
       firstAt: oldest?.createdAt ?? null,
       lastAt: newest?.createdAt ?? null,
       cities: publicCities,
@@ -158,7 +177,7 @@ export function FootprintsPage() {
         : undefined,
       privateMap: data.isOwner && !data.footprintsPublic,
     };
-  }, [data, items, countryByItem, me?.avatarUrl]);
+  }, [data, items, countryByItem, me?.avatarUrl, locale, t, unknownCity, unnamedPlace]);
 
   if (!username) {
     if (authLoading) return <PageSkeleton />;
@@ -176,12 +195,12 @@ export function FootprintsPage() {
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-cream text-stone">
           <Lock size={26} strokeWidth={1.5} />
         </span>
-        <p className="display mt-6 text-2xl font-medium">这张足迹地图是私密的</p>
+        <p className="display mt-6 text-2xl font-medium">{t("profile.footprints.privateTitle")}</p>
         <p className="mt-2 text-xs leading-relaxed text-stone">
-          @{username} 还没有公开旅行足迹。等 TA 在设置里打开后，就能看到点亮过的世界。
+          {t("profile.footprints.privateDesc", { username })}
         </p>
         <Link to={`/u/${username}`} className="btn-primary btn-sm mt-6">
-          回到 TA 的主页
+          {t("profile.footprints.backToProfile")}
         </Link>
       </div>
     );
@@ -190,10 +209,10 @@ export function FootprintsPage() {
   if (notFound || (footprintsQuery.isError && !data)) {
     return (
       <div className="mx-auto max-w-lg px-5 py-24 text-center">
-        <p className="display text-2xl font-medium">找不到这位旅行者</p>
-        <p className="mt-2 text-xs text-stone">也许用户名写错了，或者 TA 已经离开了影迹。</p>
+        <p className="display text-2xl font-medium">{t("profile.notFound")}</p>
+        <p className="mt-2 text-xs text-stone">{t("profile.footprints.notFoundDesc")}</p>
         <Link to="/" className="btn-primary btn-sm mt-6">
-          回到首页
+          {t("profile.backHome")}
         </Link>
       </div>
     );
@@ -210,7 +229,9 @@ export function FootprintsPage() {
   function openPoster() {
     if (!posterData) {
       toast(
-        isOwner ? "还没有公开的定位旅记，先发布或公开一篇带定位的旅记吧" : "TA 还没有公开的足迹",
+        isOwner
+          ? t("profile.footprints.noPublicOwner")
+          : t("profile.footprints.noPublicOther"),
         "info",
       );
       return;
@@ -223,10 +244,14 @@ export function FootprintsPage() {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      toast(isPublic ? "足迹地图链接已复制" : "链接已复制；你还没有对其他旅行者公开");
+      toast(
+        isPublic
+          ? t("profile.footprints.linkCopied")
+          : t("profile.footprints.linkCopiedPrivate"),
+      );
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      toast("复制失败，请手动复制地址栏链接", "error");
+      toast(t("profile.footprints.copyFailed"), "error");
     }
   }
 
@@ -240,33 +265,35 @@ export function FootprintsPage() {
     <div className="mx-auto w-full max-w-[1100px] px-4 pb-16 pt-3 sm:px-6 sm:pt-7">
       <div className="flex items-center justify-between gap-3">
         <Link to={`/u/${user.username}`} className="btn-ghost btn-sm -ml-2">
-          <ArrowLeft size={14} /> 回到主页
+          <ArrowLeft size={14} /> {t("profile.footprints.backToProfileShort")}
         </Link>
         <div className="flex items-center gap-2">
           {isOwner && (
             <Link to="/settings" className="btn-ghost btn-sm hidden sm:inline-flex">
-              <Settings2 size={14} /> 隐私设置
+              <Settings2 size={14} /> {t("profile.footprints.privacySettings")}
             </Link>
           )}
           <button
             type="button"
             onClick={openPoster}
             className="btn-primary btn-sm"
-            title="生成我的足迹海报"
-            aria-label="生成我的足迹海报"
+            title={t("profile.footprints.posterTitle")}
+            aria-label={t("profile.footprints.posterTitle")}
           >
             <ImageDown size={14} />
-            <span className="hidden sm:inline">生成海报</span>
-            <span className="sm:hidden">海报</span>
+            <span className="hidden sm:inline">{t("profile.footprints.posterGenerate")}</span>
+            <span className="sm:hidden">{t("profile.footprints.posterShort")}</span>
           </button>
           <button
             type="button"
             onClick={() => void copyLink()}
             className="btn-outline btn-sm"
-            aria-label={copied ? "足迹链接已复制" : "分享足迹"}
+            aria-label={copied ? t("profile.footprints.linkCopied") : t("profile.footprints.shareAria")}
           >
             {copied ? <Check size={14} /> : <Share2 size={14} />}
-            <span className="hidden sm:inline">{copied ? "已复制" : "分享足迹"}</span>
+            <span className="hidden sm:inline">
+              {copied ? t("profile.footprints.copied") : t("profile.footprints.share")}
+            </span>
           </button>
         </div>
       </div>
@@ -278,24 +305,37 @@ export function FootprintsPage() {
           </span>
         </span>
         <div className="min-w-0 flex-1">
-          <p className="kicker">旅行足迹</p>
+          <p className="kicker">{t("profile.footprints.kicker")}</p>
           <h1 className="display mt-2 text-[30px] font-medium leading-tight sm:text-[34px]">
-            {isOwner ? "我的旅行足迹" : `${user.displayName} 的旅行足迹`}
+            {isOwner
+              ? t("profile.footprints.titleMine")
+              : t("profile.footprints.titleOther", { name: user.displayName })}
           </h1>
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-stone">
             <span className="font-mono">@{user.username}</span>
             {/* 名片展示性别：未设置时不渲染任何占位。 */}
-            {genderLabel(user.gender) && (
-              <span className="rounded-full border border-line px-1.5 py-px text-[10px] text-ink-soft">
-                {genderLabel(user.gender)}
-              </span>
-            )}
+            {(() => {
+              const genderText =
+                user.gender === "male"
+                  ? t("gender.male")
+                  : user.gender === "female"
+                    ? t("gender.female")
+                    : "";
+              return genderText ? (
+                <span className="rounded-full border border-line px-1.5 py-px text-[10px] text-ink-soft">
+                  {genderText}
+                </span>
+              ) : null;
+            })()}
             {user.homeCity && (
               <span className="flex items-center gap-1">
-                <MapPin size={12} strokeWidth={1.5} /> 常驻 {user.homeCity}
+                <MapPin size={12} strokeWidth={1.5} />{" "}
+                {t("profile.homeCity", { city: user.homeCity })}
               </span>
             )}
-            {stats.firstAt && <span>从 {formatDate(stats.firstAt)} 开始记录</span>}
+            {stats.firstAt && (
+              <span>{t("profile.footprints.sinceDate", { date: formatDate(stats.firstAt) })}</span>
+            )}
             <span
               className={cn(
                 "flex items-center gap-1",
@@ -303,38 +343,56 @@ export function FootprintsPage() {
               )}
             >
               {isPublic ? <Globe2 size={12} strokeWidth={1.5} /> : <Lock size={12} strokeWidth={1.5} />}
-              {isPublic ? "对所有人公开" : "仅自己可见"}
+              {isPublic ? t("profile.footprints.public") : t("profile.footprints.private")}
             </span>
           </div>
           <p className="mt-2 max-w-xl text-xs leading-relaxed text-stone">
-            每发布一篇带定位的旅记，就会在世界地图上点亮一个坐标。点击光点可以直接回看那一刻。
+            {t("profile.footprints.heroDesc")}
           </p>
         </div>
       </header>
 
       <div className="mt-7 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-5">
-        <StatCard label="点亮坐标" value={stats.places} suffix="处" />
         <StatCard
-          label="走过国家"
-          value={countryShapes ? countryStats.length : "…"}
-          suffix="个"
+          label={t("profile.footprints.stat.places")}
+          value={stats.places}
+          suffix={t("profile.footprints.stat.placesSuffix")}
         />
-        <StatCard label="走过城市" value={stats.cities} suffix="座" />
-        <StatCard label="定位旅记" value={stats.posts} suffix="篇" />
-        <StatCard label="足迹跨度" value={spanLabel(stats.firstAt, stats.lastAt)} />
+        <StatCard
+          label={t("profile.footprints.stat.countries")}
+          value={countryShapes ? countryStats.length : "…"}
+          suffix={t("profile.footprints.stat.countriesSuffix")}
+        />
+        <StatCard
+          label={t("profile.footprints.stat.cities")}
+          value={stats.cities}
+          suffix={t("profile.footprints.stat.citiesSuffix")}
+        />
+        <StatCard
+          label={t("profile.footprints.stat.posts")}
+          value={stats.posts}
+          suffix={t("profile.footprints.stat.postsSuffix")}
+        />
+        <StatCard
+          label={t("profile.footprints.stat.span")}
+          value={spanLabel(stats.firstAt, stats.lastAt, t)}
+        />
       </div>
 
       {stats.firstAt && stats.lastAt && (
         <p className="mt-2 text-right text-[11px] text-stone">
-          第一束光 {formatDate(stats.firstAt)} · 最近一次 {formatDate(stats.lastAt)}
+          {t("profile.footprints.firstLast", {
+            first: formatDate(stats.firstAt),
+            last: formatDate(stats.lastAt),
+          })}
         </p>
       )}
 
       <section className="mt-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="kicker">世界地图</p>
-            <h2 className="display mt-1 text-[22px] font-medium">把去过的世界点亮</h2>
+            <p className="kicker">{t("profile.footprints.mapKicker")}</p>
+            <h2 className="display mt-1 text-[22px] font-medium">{t("profile.footprints.mapTitle")}</h2>
           </div>
           <div className="flex items-center gap-2">
             <div className="relative">
@@ -342,14 +400,14 @@ export function FootprintsPage() {
               <input
                 value={keyword}
                 onChange={(event) => setKeyword(event.target.value)}
-                placeholder="搜索国家 / 城市 / 地点"
-                aria-label="搜索足迹"
+                placeholder={t("profile.footprints.searchPlaceholder")}
+                aria-label={t("profile.footprints.searchAria")}
                 className="field h-9 w-44 pl-8 text-xs"
               />
             </div>
             {hasFilter && (
               <button type="button" onClick={resetFilters} className="btn-ghost btn-sm shrink-0">
-                重置
+                {t("profile.footprints.reset")}
               </button>
             )}
           </div>
@@ -357,7 +415,7 @@ export function FootprintsPage() {
 
         {countryStats.length > 0 && (
           <div className="mt-3 flex items-center gap-2">
-            <span className="w-7 shrink-0 text-[11px] text-stone">国家</span>
+            <span className="w-7 shrink-0 text-[11px] text-stone">{t("profile.footprints.country")}</span>
             <div className="hide-scrollbar flex flex-1 gap-1.5 overflow-x-auto pb-1">
               <button
                 type="button"
@@ -367,7 +425,7 @@ export function FootprintsPage() {
                 }}
                 className={cn("chip shrink-0", countryFilter === null && "chip-active")}
               >
-                全部 · {countryStats.length}
+                {t("profile.footprints.allCount", { count: countryStats.length })}
               </button>
               {countryStats.map((country) => (
                 <button
@@ -392,14 +450,14 @@ export function FootprintsPage() {
         )}
 
         <div className="mt-1.5 flex items-center gap-2">
-          <span className="w-7 shrink-0 text-[11px] text-stone">城市</span>
+          <span className="w-7 shrink-0 text-[11px] text-stone">{t("profile.footprints.city")}</span>
           <div className="hide-scrollbar flex flex-1 gap-1.5 overflow-x-auto pb-1">
             <button
               type="button"
               onClick={() => setCityFilter(null)}
               className={cn("chip shrink-0", cityFilter === null && "chip-active")}
             >
-              全部 · {countryItems.length}
+              {t("profile.footprints.allCount", { count: countryItems.length })}
             </button>
             {cityStats.map((city) => (
               <button
@@ -428,10 +486,12 @@ export function FootprintsPage() {
         <section>
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="kicker">时间线</p>
-              <h2 className="display mt-1 text-[22px] font-medium">足迹时间线</h2>
+              <p className="kicker">{t("profile.footprints.timelineKicker")}</p>
+              <h2 className="display mt-1 text-[22px] font-medium">{t("profile.footprints.timelineTitle")}</h2>
             </div>
-            <span className="text-[11px] text-stone">{filteredItems.length} 次停留</span>
+            <span className="text-[11px] text-stone">
+              {t("profile.footprints.staysCount", { count: filteredItems.length })}
+            </span>
           </div>
 
           {filteredItems.length === 0 ? (
@@ -449,7 +509,9 @@ export function FootprintsPage() {
                     {group.label}
                   </h3>
                   <span className="h-px flex-1 bg-line" />
-                  <span className="shrink-0 text-[11px] tabular-nums text-stone">{group.items.length} 次点亮</span>
+                  <span className="shrink-0 text-[11px] tabular-nums text-stone">
+                    {t("profile.footprints.litCount", { count: group.items.length })}
+                  </span>
                 </div>
                 <div className="mt-1 divide-y divide-line">
                   {group.items.map((item) => (
@@ -470,9 +532,9 @@ export function FootprintsPage() {
           {countryStats.length > 0 && (
             <section className="surface p-4">
               <h3 className="flex items-center gap-1.5 text-xs font-medium">
-                <Flag size={13} strokeWidth={1.5} /> 走过的国家
+                <Flag size={13} strokeWidth={1.5} /> {t("profile.footprints.countriesVisited")}
                 <span className="ml-auto text-[11px] font-normal tabular-nums text-stone">
-                  {countryStats.length} 个
+                  {t("profile.footprints.countSuffix", { count: countryStats.length })}
                 </span>
               </h3>
               <div className="mt-3">
@@ -533,7 +595,7 @@ export function FootprintsPage() {
           {cityStats.length > 0 && (
             <section className="surface p-4">
               <h3 className="flex items-center gap-1.5 text-xs font-medium">
-                <TrendingUp size={13} strokeWidth={1.5} /> 去得最多的城市
+                <TrendingUp size={13} strokeWidth={1.5} /> {t("profile.footprints.topCities")}
               </h3>
               <div className="mt-3 space-y-3">
                 {cityStats.slice(0, 6).map((city) => {
@@ -575,34 +637,39 @@ export function FootprintsPage() {
           <section className="surface p-4">
             <h3 className="flex items-center gap-1.5 text-xs font-medium">
               {isPublic ? <Globe2 size={13} strokeWidth={1.5} /> : <Lock size={13} strokeWidth={1.5} />}
-              {isOwner ? "足迹可见性" : "公开足迹"}
+              {isOwner
+                ? t("profile.footprints.visibilityOwner")
+                : t("profile.footprints.visibilityPublic")}
             </h3>
             <p className="mt-2 text-[11px] leading-relaxed text-stone">
               {isOwner
                 ? isPublic
-                  ? "其他旅行者可以从你的主页点开这张地图。仅自己可见的旅记只有你能看到，并以空心光点标记。"
-                  : "这张地图目前只有你自己能看到。打开「公开我的足迹」后，其他人也能查看你点亮的世界。"
-                : `这是 @${user.username} 主动公开的旅行足迹。`}
+                  ? t("profile.footprints.visibilityOwnerPublic")
+                  : t("profile.footprints.visibilityOwnerPrivate")
+                : t("profile.footprints.visibilityOther", { username: user.username })}
             </p>
             {isOwner ? (
               <Link to="/settings" className="btn-outline btn-sm mt-3 w-full">
-                <Settings2 size={13} /> {isPublic ? "管理隐私设置" : "去公开我的足迹"}
+                <Settings2 size={13} />{" "}
+                {isPublic
+                  ? t("profile.footprints.managePrivacy")
+                  : t("profile.footprints.makePublic")}
               </Link>
             ) : (
               <Link to="/create" className="btn-primary btn-sm mt-3 w-full">
-                <MapPin size={13} strokeWidth={1.5} /> 点亮我的地图
+                <MapPin size={13} strokeWidth={1.5} /> {t("profile.footprints.lightMyMap")}
               </Link>
             )}
             <button type="button" onClick={() => void copyLink()} className="btn-ghost btn-sm mt-1.5 w-full">
               {copied ? <Check size={13} /> : <Copy size={13} />}
-              {copied ? "链接已复制" : "复制足迹链接"}
+              {copied ? t("profile.footprints.linkCopiedShort") : t("profile.footprints.copyLink")}
             </button>
           </section>
 
           <p className="px-1 text-[11px] leading-relaxed text-stone/80">
             {isOwner
-              ? "发布时关联景点或填写定位，才会生成地图光点。私人手记不会出现在他人的地图上。"
-              : "点击地图上的光点或时间线条目，可直接打开对应的旅记详情页。"}
+              ? t("profile.footprints.noteOwner")
+              : t("profile.footprints.noteOther")}
           </p>
         </aside>
       </div>
@@ -645,6 +712,7 @@ function TimelineItem({
   country?: string;
   onClick: () => void;
 }) {
+  const { locale, t } = useLocale();
   return (
     <button
       type="button"
@@ -652,16 +720,16 @@ function TimelineItem({
       className="group flex w-full items-center gap-3 py-3 text-left transition"
     >
       <span className="hidden w-12 shrink-0 text-right font-mono text-[11px] leading-tight tabular-nums text-stone sm:block">
-        {formatMonthDay(item.createdAt)}
+        {formatMonthDay(item.createdAt, locale, t)}
         <br />
-        <span className="text-[10px] text-stone/70">{timeAgo(item.createdAt)}</span>
+        <span className="text-[10px] text-stone/70">{relativeTimeAgo(item.createdAt, t)}</span>
       </span>
 
       <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-mist">
         {item.coverUrl ? (
           <SmartImage
             src={item.coverUrl}
-            alt={item.title || "旅记封面"}
+            alt={item.title || t("profile.footprints.coverAlt")}
             seed={item.id}
             className="h-full w-full"
             imgClassName="transition-opacity duration-200 group-hover:opacity-90"
@@ -676,7 +744,7 @@ function TimelineItem({
         )}
         {item.mediaKind === "video" && (
           <span className="absolute bottom-0.5 right-0.5 rounded bg-black/60 px-1 py-px text-[10px] font-medium text-white">
-            视频
+            {t("profile.footprints.video")}
           </span>
         )}
       </span>
@@ -684,7 +752,7 @@ function TimelineItem({
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span className="truncate text-[13px] font-medium transition-colors duration-150 group-hover:text-ink-soft">
-            {item.title || "无题旅记"}
+            {item.title || t("profile.footprints.untitled")}
           </span>
           {item.visibility === "private" && <Lock size={10} className="shrink-0 text-stone" />}
         </span>
@@ -696,15 +764,17 @@ function TimelineItem({
               <span className="shrink-0 text-stone/50">·</span>
             </>
           )}
-          <span className="truncate">{item.locationName || item.city || "在路上"}</span>
+          <span className="truncate">
+            {item.locationName || item.city || t("common.onTheRoad")}
+          </span>
         </span>
         <span className="mt-0.5 block text-[10px] text-stone/80 sm:hidden">
-          {formatDate(item.createdAt)} · {timeAgo(item.createdAt)}
+          {formatDate(item.createdAt)} · {relativeTimeAgo(item.createdAt, t)}
         </span>
       </span>
 
       <span className="shrink-0 text-[11px] text-stone transition-colors duration-150 group-hover:text-ink">
-        查看
+        {t("profile.footprints.view")}
       </span>
     </button>
   );
@@ -721,13 +791,14 @@ function EmptyTimeline({
   hasAny: boolean;
   onReset: () => void;
 }) {
+  const { t } = useLocale();
   if (hasFilter) {
     return (
       <div className="mt-6 rounded-lg border border-dashed border-line px-6 py-14 text-center">
         <Search size={22} strokeWidth={1.5} className="mx-auto text-stone" />
-        <p className="mt-3 text-sm font-medium">这个筛选下没有足迹</p>
+        <p className="mt-3 text-sm font-medium">{t("profile.footprints.noFiltered")}</p>
         <button type="button" onClick={onReset} className="btn-outline btn-sm mt-3">
-          清除筛选
+          {t("profile.footprints.clearFilters")}
         </button>
       </div>
     );
@@ -736,17 +807,19 @@ function EmptyTimeline({
   return (
     <div className="mt-6 rounded-lg border border-dashed border-line px-6 py-14 text-center">
       <FootprintsIcon size={24} strokeWidth={1.5} className="mx-auto text-stone" />
-      <p className="mt-3 text-sm font-medium">{isOwner ? "你的世界地图还没有亮起" : "TA 还没有点亮足迹"}</p>
+      <p className="mt-3 text-sm font-medium">
+        {isOwner ? t("profile.footprints.emptyMine") : t("profile.footprints.emptyOther")}
+      </p>
       <p className="mt-1 text-[11px] leading-relaxed text-stone">
-        {isOwner ? "发布一篇带定位的旅记，第一束光就会出现在地图上。" : "等 TA 下一次出发，这里就会亮起新的坐标。"}
+        {isOwner ? t("profile.footprints.emptyMineDesc") : t("profile.footprints.emptyOtherDesc")}
       </p>
       {isOwner && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Link to="/create" className="btn-primary btn-sm">
-            <MapPin size={13} strokeWidth={1.5} /> 发布带定位的旅记
+            <MapPin size={13} strokeWidth={1.5} /> {t("profile.footprints.createLocated")}
           </Link>
           <Link to="/settings" className="btn-outline btn-sm">
-            <Settings2 size={13} /> 公开我的足迹
+            <Settings2 size={13} /> {t("profile.footprints.publishFootprints")}
           </Link>
         </div>
       )}
@@ -776,20 +849,21 @@ function PageSkeleton() {
 
 /* ------------------------------ 纯函数 ------------------------------ */
 
-function computeCityStats(items: FootprintPoint[]): CityStat[] {
+function computeCityStats(items: FootprintPoint[], unknownCity: string, locale: Locale): CityStat[] {
   const counts = new Map<string, number>();
   for (const item of items) {
-    const city = item.city || "未标注城市";
+    const city = item.city || unknownCity;
     counts.set(city, (counts.get(city) ?? 0) + 1);
   }
   return Array.from(counts, ([name, count]) => ({ name, count })).sort(
-    (a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh-CN"),
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name, locale),
   );
 }
 
 function computeCountryStats(
   items: FootprintPoint[],
   countryByItem: Map<string, string>,
+  locale: Locale,
 ): CountryStat[] {
   const counts = new Map<string, number>();
   for (const item of items) {
@@ -798,7 +872,7 @@ function computeCountryStats(
     counts.set(country, (counts.get(country) ?? 0) + 1);
   }
   return Array.from(counts, ([name, count]) => ({ name, count })).sort(
-    (a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh-CN"),
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name, locale),
   );
 }
 
@@ -807,11 +881,12 @@ function filterItems(
   cityFilter: string | null,
   keyword: string,
   countryByItem: Map<string, string>,
+  unknownCity: string,
 ): FootprintPoint[] {
   const trimmed = keyword.trim().toLowerCase();
   if (!cityFilter && !trimmed) return items;
   return items.filter((item) => {
-    if (cityFilter && (item.city || "未标注城市") !== cityFilter) return false;
+    if (cityFilter && (item.city || unknownCity) !== cityFilter) return false;
     if (!trimmed) return true;
     return [
       item.title,
@@ -826,7 +901,7 @@ function filterItems(
 }
 
 /** 约 100 米内的旅记合并为同一个光点，避免同一景点叠出几十个圆点。 */
-function clusterFootprints(items: FootprintPoint[]): FootprintCluster[] {
+function clusterFootprints(items: FootprintPoint[], unnamedPlace: string): FootprintCluster[] {
   const groups = new Map<
     string,
     {
@@ -865,7 +940,7 @@ function clusterFootprints(items: FootprintPoint[]): FootprintCluster[] {
     key,
     lat: group.latSum / group.ids.length,
     lng: group.lngSum / group.ids.length,
-    label: group.locationName || group.city || "未命名地点",
+    label: group.locationName || group.city || unnamedPlace,
     city: group.city,
     count: group.ids.length,
     privateOnly: group.privateCount === group.ids.length,
@@ -873,7 +948,11 @@ function clusterFootprints(items: FootprintPoint[]): FootprintCluster[] {
   }));
 }
 
-function groupByMonth(items: FootprintPoint[]): { key: string; label: string; items: FootprintPoint[] }[] {
+function groupByMonth(
+  items: FootprintPoint[],
+  locale: Locale,
+  t: T,
+): { key: string; label: string; items: FootprintPoint[] }[] {
   const groups = new Map<string, FootprintPoint[]>();
   for (const item of items) {
     const date = new Date(item.createdAt);
@@ -885,26 +964,65 @@ function groupByMonth(items: FootprintPoint[]): { key: string; label: string; it
   }
   return Array.from(groups, ([key, list]) => {
     const [year, month] = key.split("-");
-    return { key, label: `${year} 年 ${Number(month)} 月`, items: list };
+    const monthNumber = Number(month);
+    const label =
+      locale === "en"
+        ? new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(
+            new Date(Number(year), monthNumber - 1, 1),
+          )
+        : t("profile.footprints.monthLabel", { year, month: monthNumber });
+    return { key, label, items: list };
   });
 }
 
-function spanLabel(firstAt: string | null | undefined, lastAt: string | null | undefined): string {
+function spanLabel(
+  firstAt: string | null | undefined,
+  lastAt: string | null | undefined,
+  t: T,
+): string {
   if (!firstAt || !lastAt) return "—";
   const first = new Date(firstAt);
   const last = new Date(lastAt);
   if (Number.isNaN(first.getTime()) || Number.isNaN(last.getTime())) return "—";
   const months =
     (last.getFullYear() - first.getFullYear()) * 12 + (last.getMonth() - first.getMonth()) + 1;
-  if (months <= 1) return "1 个月";
-  if (months < 12) return `${months} 个月`;
+  const monthText = (value: number) =>
+    value === 1
+      ? t("profile.footprints.span.monthOne")
+      : t("profile.footprints.span.monthMany", { months: value });
+  if (months <= 1) return monthText(1);
+  if (months < 12) return monthText(months);
   const years = Math.floor(months / 12);
   const rest = months % 12;
-  return rest > 0 ? `${years} 年 ${rest} 个月` : `${years} 年`;
+  const yearText =
+    years === 1
+      ? t("profile.footprints.span.yearOne")
+      : t("profile.footprints.span.yearMany", { years });
+  return rest > 0 ? `${yearText} ${monthText(rest)}` : yearText;
 }
 
-function formatMonthDay(value: string): string {
+function formatMonthDay(value: string, locale: Locale, t: T): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return `${date.getMonth() + 1}月${date.getDate()}日`;
+  if (locale === "en") {
+    return new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(date);
+  }
+  return t("profile.footprints.monthDay", {
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+  });
+}
+
+function relativeTimeAgo(value: string, t: T): string {
+  const then = new Date(value).getTime();
+  if (Number.isNaN(then)) return "";
+  const diff = Math.max(0, Date.now() - then);
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return t("profile.timeAgo.justNow");
+  if (min < 60) return t("profile.timeAgo.minutes", { count: min });
+  const hours = Math.floor(min / 60);
+  if (hours < 24) return t("profile.timeAgo.hours", { count: hours });
+  const days = Math.floor(hours / 24);
+  if (days < 30) return t("profile.timeAgo.days", { count: days });
+  return formatDate(value);
 }

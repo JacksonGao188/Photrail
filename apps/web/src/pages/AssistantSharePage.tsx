@@ -4,6 +4,7 @@ import { Eye, Loader2, Sparkles } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
 import { AssistantMessageRow } from "@/components/AssistantMessage";
 import { ApiError, fetchAIAssistantSharedConversation } from "@/api";
+import { useLocale } from "@/i18n/LocaleContext";
 import { formatDate } from "@/lib/utils";
 
 /**
@@ -13,6 +14,7 @@ import { formatDate } from "@/lib/utils";
 export function AssistantSharePage() {
   const { token = "" } = useParams();
   const { user } = useAuth();
+  const { t } = useLocale();
 
   const query = useQuery({
     queryKey: ["assistant", "share", token],
@@ -37,17 +39,17 @@ export function AssistantSharePage() {
           <Sparkles size={24} />
         </span>
         <h1 className="display mt-5 text-xl font-medium">
-          {notFound ? "分享已失效" : "暂时无法打开分享"}
+          {notFound ? t("assistant.sharePage.invalidTitle") : t("assistant.sharePage.unavailableTitle")}
         </h1>
         <p className="mt-2 text-[13px] leading-relaxed text-stone">
           {notFound
-            ? "这段对话可能已停止分享或被删除，请向分享者确认链接是否仍然有效。"
+            ? t("assistant.sharePage.invalidDesc")
             : query.error instanceof Error
               ? query.error.message
-              : "请稍后再试。"}
+              : t("assistant.sharePage.tryLater")}
         </p>
         <Link to="/" className="btn-primary mt-6">
-          去首页看看
+          {t("assistant.sharePage.home")}
         </Link>
       </div>
     );
@@ -60,15 +62,15 @@ export function AssistantSharePage() {
       <header className="border-b border-line pb-5">
         <p className="flex items-center gap-1.5 text-[11px] font-medium text-stone">
           <Eye size={13} className="text-ink-soft" />
-          共享对话 · 只读
+          {t("assistant.sharePage.badge")}
         </p>
         <h1 className="display mt-2 text-[22px] font-medium leading-snug sm:text-[26px]">
-          {conversation.title || "未命名对话"}
+          {conversation.title || t("assistant.sharePage.untitled")}
         </h1>
         <p className="mt-1.5 text-[11px] text-stone">
-          最后更新于 {formatDate(conversation.updatedAt)}
+          {t("assistant.sharePage.updatedAt", { date: formatDate(conversation.updatedAt) })}
           <span className="mx-1.5">·</span>
-          由对话作者主动分享
+          {t("assistant.sharePage.sharedByAuthor")}
         </p>
       </header>
 
@@ -79,12 +81,12 @@ export function AssistantSharePage() {
       </div>
 
       <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-[11.5px] text-stone">
-        <span>此页面为只读分享，内容以分享时的对话记录为准。</span>
+        <span>{t("assistant.sharePage.footer")}</span>
         <Link
           to={user ? "/assistant" : "/auth?next=%2Fassistant"}
           className="rounded-lg border border-line px-3 py-1.5 font-medium text-ink-soft transition hover:bg-cream"
         >
-          {user ? "去我的 AI 助手" : "登录后使用 AI 助手"}
+          {user ? t("assistant.sharePage.myAssistant") : t("assistant.sharePage.login")}
         </Link>
       </footer>
     </div>

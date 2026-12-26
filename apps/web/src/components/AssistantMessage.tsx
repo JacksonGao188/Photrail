@@ -2,18 +2,20 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Database, Sparkles, Square, Volume2 } from "lucide-react";
 import type { AIAssistantMessage, AIAssistantToolCall } from "@photrail/shared";
 import { MarkdownText } from "@/components/MarkdownText";
+import { getStoredLocale, translate, useLocale } from "@/i18n/LocaleContext";
+import type { MessageKey } from "@/i18n/LocaleContext";
 import { useSpeech } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 
-const TOOL_LABELS: Record<string, string> = {
-  get_my_post_stats: "查询统计数据",
-  search_posts: "检索动态",
-  get_post_detail: "读取动态详情",
-  create_post: "发布动态",
-  update_post: "修改动态",
-  delete_post: "删除动态",
-  send_direct_message: "发送私信",
-  search_users: "搜索用户",
+const TOOL_LABELS: Record<string, MessageKey> = {
+  get_my_post_stats: "assistant.tool.get_my_post_stats",
+  search_posts: "assistant.tool.search_posts",
+  get_post_detail: "assistant.tool.get_post_detail",
+  create_post: "assistant.tool.create_post",
+  update_post: "assistant.tool.update_post",
+  delete_post: "assistant.tool.delete_post",
+  send_direct_message: "assistant.tool.send_direct_message",
+  search_users: "assistant.tool.search_users",
 };
 
 /**
@@ -95,6 +97,7 @@ function MessageMeta({
   /** 是否展示朗读按钮。 */
   speakable?: boolean;
 }) {
+  const { t } = useLocale();
   const [copied, setCopied] = useState(false);
   const timerRef = useRef(0);
   const { speaking, toggle, supported } = useSpeech(speechKey);
@@ -124,19 +127,21 @@ function MessageMeta({
       <button
         type="button"
         onClick={() => void handleCopy()}
-        title={copied ? "已复制" : "复制这条消息"}
-        aria-label={copied ? "已复制" : "复制这条消息"}
+        title={copied ? t("assistant.message.copied") : t("assistant.message.copyTitle")}
+        aria-label={copied ? t("assistant.message.copied") : t("assistant.message.copyTitle")}
         className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition hover:bg-cream hover:text-ink"
       >
         {copied ? <Check size={11} className="text-ink-soft" /> : <Copy size={11} />}
-        <span>{copied ? "已复制" : "复制"}</span>
+        <span>{copied ? t("assistant.message.copied") : t("assistant.message.copy")}</span>
       </button>
       {speakable && supported && (
         <button
           type="button"
           onClick={() => toggle(content)}
-          title={speaking ? "停止朗读" : "朗读这条消息"}
-          aria-label={speaking ? "停止朗读" : "朗读这条消息"}
+          title={speaking ? t("assistant.message.stopSpeaking") : t("assistant.message.speakTitle")}
+          aria-label={
+            speaking ? t("assistant.message.stopSpeaking") : t("assistant.message.speakTitle")
+          }
           aria-pressed={speaking}
           className={cn(
             "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition hover:bg-cream hover:text-ink",
@@ -144,7 +149,7 @@ function MessageMeta({
           )}
         >
           {speaking ? <Square size={11} /> : <Volume2 size={11} />}
-          <span>{speaking ? "停止" : "朗读"}</span>
+          <span>{speaking ? t("assistant.message.stop") : t("assistant.message.speak")}</span>
         </button>
       )}
     </div>
@@ -179,7 +184,9 @@ async function copyMessage(text: string) {
   document.body.appendChild(textarea);
   textarea.select();
   try {
-    if (!document.execCommand("copy")) throw new Error("复制失败，请手动复制");
+    if (!document.execCommand("copy")) {
+      throw new Error(translate(getStoredLocale(), "assistant.copy.failed"));
+    }
   } finally {
     textarea.remove();
   }
@@ -246,9 +253,11 @@ function TypewriterMarkdown({
 }
 
 function ToolCallSummary({ calls }: { calls: AIAssistantToolCall[] }) {
+  const { t } = useLocale();
   const names = useMemo(
-    () => Array.from(new Set(calls.map((call) => TOOL_LABELS[call.name] || call.name))),
-    [calls],
+    () =>
+      Array.from(new Set(calls.map((call) => (TOOL_LABELS[call.name] ? t(TOOL_LABELS[call.name]) : call.name)))),
+    [calls, t],
   );
   const failed = calls.some((call) => call.error);
   return (
@@ -256,7 +265,7 @@ function ToolCallSummary({ calls }: { calls: AIAssistantToolCall[] }) {
       <summary className="flex cursor-pointer select-none items-center gap-1.5 marker:content-none">
         <Database size={12} className={failed ? "text-like" : "text-ink-soft"} />
         <span>
-          {failed ? "工具调用失败" : "已使用"} {names.join(" · ")}
+          {failed ? t("assistant.tool.failed") : t("assistant.tool.used")} {names.join(" · ")}
         </span>
         <span className="text-stone/60 transition group-open:rotate-180">⌄</span>
       </summary>
@@ -264,7 +273,7 @@ function ToolCallSummary({ calls }: { calls: AIAssistantToolCall[] }) {
         {calls.map((call, index) => (
           <div key={`${call.name}-${index}`}>
             <p className="font-medium text-ink-soft">
-              {TOOL_LABELS[call.name] || call.name}
+              {TOOL_LABELS[call.name] ? t(TOOL_LABELS[call.name]) : call.name}
               <span className="ml-1 font-normal text-stone">({call.name})</span>
             </p>
             {call.error ? (

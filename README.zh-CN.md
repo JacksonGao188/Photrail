@@ -13,6 +13,30 @@ Monorepo 结构，前端 React，后端 Go，数据落在 PostgreSQL + Redis，�
 
 ---
 
+## 界面截图
+
+<img src="docs/screenshots/home-feed.webp" alt="影迹首页：故事圈、动态流与推荐" width="100%" />
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/explore.webp" alt="发现页按城市浏览旅记与景点" /><br /><b>发现</b> — 按城市浏览旅记与景点</td>
+    <td width="50%"><img src="docs/screenshots/ai-guide.webp" alt="AI 攻略详情页：逐日行程、预算与地图" /><br /><b>AI 攻略</b> — 逐日行程、预算拆分与地图总览</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/route-plan.webp" alt="路线规划详情页：编号站点、距离与耗时" /><br /><b>AI 路线规划</b> — 编号站点、距离、耗时与交通方式</td>
+    <td width="50%"><img src="docs/screenshots/footprints.webp" alt="我的足迹：在世界地图上点亮去过的每个地方" /><br /><b>我的足迹</b> — 每篇带定位的旅记都会点亮世界地图上的一个坐标</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/photo-post.webp" alt="照片旅记详情页：水印与 EXIF 拍摄元数据" /><br /><b>照片旅记</b> — 滤镜、水印与解析出的相机 EXIF 元数据</td>
+    <td width="50%"><img src="docs/screenshots/watermark-settings.webp" alt="设置页实时预览水印模版" /><br /><b>水印设置</b> — 20 套徕卡 / 哈苏风格模版，实时预览，并支持简体中文 / English 界面切换</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/create-post.webp" alt="发布页：图文旅记与封面模版" /><br /><b>发布旅记</b> — 照片、视频或图文手记，可选封面模版</td>
+  </tr>
+</table>
+
+---
+
 ## 功能
 
 ### AI 攻略
@@ -58,6 +82,7 @@ Monorepo 结构，前端 React，后端 Go，数据落在 PostgreSQL + Redis，�
 - 主题定义（ID / 类名 / 状态栏颜色）由 `packages/shared` 的 `THEMES` 统一维护，后端 `GET /api/themes` 下发同一份列表
 - 读取 `localStorage` 时校验取值，非法值回退到系统主题；未手动选择时跟随系统 `prefers-color-scheme`
 - 首屏在绘制前应用主题（含 `theme-color`），避免闪烁
+- 全站界面国际化：设置页「外观」提供简体中文 / English 切换，选择写入 `localStorage`（`photrail.locale`），覆盖全部页面、弹窗、Toast 与导航；演示与用户内容保持原文
 
 ---
 

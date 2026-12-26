@@ -1,4 +1,10 @@
-import { COUNTRY_CODES, COUNTRY_NAME_FALLBACK, COUNTRY_NAMES } from "./countryNames";
+import type { Locale } from "@/i18n/LocaleContext";
+import {
+  COUNTRY_CODES,
+  COUNTRY_NAME_FALLBACK,
+  COUNTRY_NAMES,
+  localizeCountryName,
+} from "./countryNames";
 
 /**
  * 国界与国名数据来源：
@@ -97,19 +103,21 @@ export interface CountryCount {
   count: number;
 }
 
-/** 汇总一组坐标落在哪些国家，按到访次数排序。 */
+/** 汇总一组坐标落在哪些国家，按到访次数排序（国名按 locale 本地化）。 */
 export function summarizeCountries(
   shapes: CountryShape[],
   points: { lat: number; lng: number }[],
+  locale: Locale = "zh-CN",
 ): CountryCount[] {
   const counts = new Map<string, number>();
   for (const point of points) {
     const country = locateCountry(shapes, point.lat, point.lng);
     if (!country) continue;
-    counts.set(country.name, (counts.get(country.name) ?? 0) + 1);
+    const name = localizeCountryName(country.name, locale);
+    counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   return Array.from(counts, ([name, count]) => ({ name, count })).sort(
-    (a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh-CN"),
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name, locale),
   );
 }
 

@@ -1,3 +1,5 @@
+import type { Locale } from "@/i18n/LocaleContext";
+
 /** ISO 3166-1 numeric → 中文国家/地区名。由 world-countries 数据生成。 */
 export const COUNTRY_NAMES: Record<string, string> = {
   "004": "阿富汗",
@@ -512,3 +514,52 @@ export const COUNTRY_NAME_FALLBACK: Record<string, string> = {
   "Indian Ocean Ter.": "澳大利亚印度洋领地",
   "Siachen Glacier": "锡亚琴冰川",
 };
+
+/** 中文国名 → ISO alpha-2 代码，用于英文展示时通过 Intl.DisplayNames 取英文名。 */
+const ZH_NAME_TO_ALPHA2: Record<string, string> = {};
+for (const [numeric, alpha2] of Object.entries(COUNTRY_CODES)) {
+  const zhName = COUNTRY_NAMES[numeric];
+  if (zhName) ZH_NAME_TO_ALPHA2[zhName] = alpha2;
+}
+
+/** 没有 ISO 代码的中文地区名 → 英文名。 */
+const FALLBACK_NAME_EN: Record<string, string> = {
+  科索沃: "Kosovo",
+  北塞浦路斯: "Northern Cyprus",
+  索马里兰: "Somaliland",
+  澳大利亚印度洋领地: "Australian Indian Ocean Territories",
+  锡亚琴冰川: "Siachen Glacier",
+  未知地区: "Unknown region",
+};
+
+let englishRegionNames: Intl.DisplayNames | null | undefined;
+
+function getEnglishRegionNames(): Intl.DisplayNames | null {
+  if (englishRegionNames !== undefined) return englishRegionNames;
+  try {
+    englishRegionNames = new Intl.DisplayNames(["en"], { type: "region" });
+  } catch {
+    englishRegionNames = null;
+  }
+  return englishRegionNames;
+}
+
+/**
+ * 按当前语言显示国家 / 地区名。
+ * 中文直接返回内置国名；英文用 ISO alpha-2 通过 Intl.DisplayNames 生成。
+ */
+export function localizeCountryName(name: string, locale: Locale): string {
+  if (locale !== "en" || !name) return name;
+  const fallback = FALLBACK_NAME_EN[name];
+  if (fallback) return fallback;
+  const alpha2 = ZH_NAME_TO_ALPHA2[name];
+  if (!alpha2) return name;
+  const displayNames = getEnglishRegionNames();
+  if (!displayNames) return name;
+  try {
+    const localized = displayNames.of(alpha2);
+    return localized && localized !== alpha2 ? localized : name;
+  } catch {
+    return name;
+  }
+}

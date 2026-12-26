@@ -28,6 +28,7 @@ import { StickerPicker } from "@/components/StickerPicker";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
 import { useChatEvents, useOnlineUsers } from "@/lib/chatHooks";
+import { useLocale } from "@/i18n/LocaleContext";
 import { chatSocket } from "@/lib/chatSocket";
 import {
   chatMessageCopyText,
@@ -56,6 +57,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const { confirm } = useConfirm();
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const online = useOnlineUsers();
 
@@ -176,7 +178,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
       queryClient.removeQueries({ queryKey: ["chat", "messages", conversation.id] });
       void queryClient.invalidateQueries({ queryKey: ["chat", "conversations"] });
       // 对方删除会话时给出提示；自己删除时由发起删除的页面负责提示与跳转。
-      if (event.userId !== user?.id) toast("该会话已被对方删除", "info");
+      if (event.userId !== user?.id) toast(t("assistant.chat.deletedByPeerToast"), "info");
       onBack?.();
       return;
     }
@@ -219,7 +221,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
       setReplyTo(null);
     } catch (err) {
       setDraft(body);
-      toast(err instanceof Error ? err.message : "发送失败", "error");
+      toast(err instanceof Error ? err.message : t("assistant.chat.sendFailed"), "error");
     } finally {
       setSending(false);
     }
@@ -254,7 +256,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
       appendMessage(message);
       setReplyTo(null);
     } catch (err) {
-      toast(err instanceof Error ? err.message : "表情包发送失败", "error");
+      toast(err instanceof Error ? err.message : t("assistant.chat.stickerFailed"), "error");
     } finally {
       setSending(false);
     }
@@ -263,7 +265,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
   async function copyMessage(message: ChatMessage) {
     const text = chatMessageCopyText(message);
     if (!text) {
-      toast("这条消息没有可复制的内容", "info");
+      toast(t("assistant.chat.nothingToCopy"), "info");
       return;
     }
     try {
@@ -278,7 +280,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
       document.execCommand("copy");
       area.remove();
     }
-    toast("已复制");
+    toast(t("assistant.chat.copied"));
   }
 
   function startReply(message: ChatMessage) {
@@ -288,9 +290,9 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
 
   async function handleDeleteMessage(message: ChatMessage) {
     const ok = await confirm({
-      title: "删除这条消息？",
-      description: "删除后对方也将看不到，且无法恢复。",
-      confirmText: "删除",
+      title: t("assistant.chat.confirmDeleteMessage.title"),
+      description: t("assistant.chat.confirmDeleteMessage.description"),
+      confirmText: t("assistant.chat.confirmDeleteMessage.confirm"),
       tone: "danger",
     });
     if (!ok) return;
@@ -299,7 +301,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
       removeMessage(message.id);
       void queryClient.invalidateQueries({ queryKey: ["chat", "conversations"] });
     } catch (err) {
-      toast(err instanceof Error ? err.message : "删除失败", "error");
+      toast(err instanceof Error ? err.message : t("assistant.chat.deleteMessageFailed"), "error");
     }
   }
 
@@ -321,7 +323,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
       appendMessage(message);
       setReplyTo(null);
     } catch (err) {
-      toast(err instanceof Error ? err.message : "图片发送失败", "error");
+      toast(err instanceof Error ? err.message : t("assistant.chat.imageFailed"), "error");
     } finally {
       setUploading(false);
     }
@@ -342,7 +344,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
         return { items: [...incoming, ...existing], nextCursor: page.nextCursor };
       });
     } catch (err) {
-      toast(err instanceof Error ? err.message : "加载失败", "error");
+      toast(err instanceof Error ? err.message : t("assistant.chat.loadFailed"), "error");
     } finally {
       setLoadingEarlier(false);
     }
@@ -363,7 +365,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
             type="button"
             onClick={onBack}
             className="flex h-8 w-8 items-center justify-center rounded-full text-ink transition hover:bg-cream md:hidden"
-            aria-label="返回会话列表"
+            aria-label={t("assistant.chat.backToListAria")}
           >
             <ArrowLeft size={20} />
           </button>
@@ -382,13 +384,13 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
           <p className="truncate text-sm font-semibold">{name}</p>
           <p className="truncate text-[11px] text-stone">
             {typingName
-              ? `${typingName} 正在输入…`
+              ? t("assistant.chat.typing", { name: typingName })
               : peerOnline
-                ? "在线"
+                ? t("assistant.chat.online")
                 : peer
                   ? `@${peer.username}`
                   : conversation.members.length > 2
-                    ? `${conversation.members.length} 人`
+                    ? t("assistant.chat.memberCount", { count: conversation.members.length })
                     : ""}
           </p>
         </div>
@@ -397,7 +399,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
             to={`/u/${peer.username}`}
             className="hidden shrink-0 text-[11px] text-stone transition hover:text-ink sm:block"
           >
-            查看主页
+            {t("assistant.chat.viewProfile")}
           </Link>
         )}
       </header>
@@ -415,7 +417,9 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
             <Loader2 size={20} className="animate-spin" />
           </div>
         ) : messagesQuery.isError ? (
-          <p className="py-16 text-center text-xs text-stone">消息加载失败，请稍后重试</p>
+          <p className="py-16 text-center text-xs text-stone">
+            {t("assistant.chat.loadMessagesFailed")}
+          </p>
         ) : (
           <>
             {messagesQuery.data?.nextCursor && (
@@ -427,7 +431,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
                   className="btn-ghost btn-sm"
                 >
                   {loadingEarlier ? <Loader2 size={13} className="animate-spin" /> : null}
-                  加载更早的消息
+                  {t("assistant.chat.loadEarlier")}
                 </button>
               </div>
             )}
@@ -436,9 +440,9 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
                 <span className="flex h-14 w-14 items-center justify-center rounded-full border border-line text-stone">
                   <Send size={22} strokeWidth={1.5} />
                 </span>
-                <p className="text-sm font-medium">还没有消息</p>
+                <p className="text-sm font-medium">{t("assistant.chat.emptyTitle")}</p>
                 <p className="max-w-[220px] text-xs leading-relaxed text-stone">
-                  打个招呼，或者从动态里转发一条旅记给对方。
+                  {t("assistant.chat.emptyHint")}
                 </p>
               </div>
             ) : (
@@ -466,7 +470,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-stone [animation-delay:-0.1s]" />
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-stone" />
                 </span>
-                正在输入…
+                {t("assistant.chat.typingIndicator")}
               </div>
             )}
           </>
@@ -486,7 +490,12 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
             <div className="h-8 w-0.5 shrink-0 rounded-full bg-ink/40" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[11px] font-medium text-ink-soft">
-                回复 {replyTo.senderId === user?.id ? "自己" : replyTo.user?.displayName ?? "对方"}
+                {t("assistant.chat.replyTo", {
+                  name:
+                    replyTo.senderId === user?.id
+                      ? t("assistant.chat.replySelf")
+                      : replyTo.user?.displayName ?? t("assistant.chat.replyOther"),
+                })}
               </p>
               <p className="truncate text-[11px] text-stone">{chatMessageSummary(replyTo)}</p>
             </div>
@@ -494,7 +503,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
               type="button"
               onClick={() => setReplyTo(null)}
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-stone transition hover:bg-paper hover:text-ink"
-              aria-label="取消引用"
+              aria-label={t("assistant.chat.cancelQuoteAria")}
             >
               <X size={14} />
             </button>
@@ -509,7 +518,9 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
                 "flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition hover:bg-cream",
                 pickerOpen ? "bg-cream text-ink-soft" : "text-ink",
               )}
-              aria-label={pickerOpen ? "收起表情" : "发送表情"}
+              aria-label={
+                pickerOpen ? t("assistant.chat.hideEmojiAria") : t("assistant.chat.showEmojiAria")
+              }
               aria-expanded={pickerOpen}
             >
               <Smile size={19} />
@@ -519,7 +530,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
               onClick={() => fileRef.current?.click()}
               disabled={uploading}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink transition hover:bg-cream disabled:opacity-50"
-              aria-label="发送图片"
+              aria-label={t("assistant.chat.sendImageAria")}
             >
               {uploading ? <Loader2 size={18} className="animate-spin" /> : <ImagePlus size={19} />}
             </button>
@@ -541,7 +552,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
             onKeyDown={handleKeyDown}
             rows={1}
             maxLength={2000}
-            placeholder="发消息…"
+            placeholder={t("assistant.chat.inputPlaceholder")}
             className="field max-h-32 min-h-[42px] flex-1 resize-none py-2.5"
           />
           <button
@@ -549,7 +560,7 @@ export function ChatThread({ conversation, onBack }: ChatThreadProps) {
             onClick={() => void sendText()}
             disabled={!draft.trim() || sending}
             className="btn-primary h-[42px] shrink-0 px-3"
-            aria-label="发送"
+            aria-label={t("assistant.input.sendAria")}
           >
             {sending ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} />}
           </button>
@@ -574,6 +585,7 @@ function MessageRow({
   onCopy: (message: ChatMessage) => void;
   onDelete?: (message: ChatMessage) => void;
 }) {
+  const { t } = useLocale();
   if (message.kind === "system") {
     return <p className="py-2 text-center text-[11px] text-stone">{message.body}</p>;
   }
@@ -594,8 +606,8 @@ function MessageRow({
         type="button"
         onClick={() => onReply(message)}
         className="flex h-6 w-6 items-center justify-center rounded-full text-stone/70 transition hover:bg-cream hover:text-ink"
-        aria-label="引用回复"
-        title="引用回复"
+        aria-label={t("assistant.chat.replyAria")}
+        title={t("assistant.chat.replyAria")}
       >
         <Quote size={13} />
       </button>
@@ -603,8 +615,8 @@ function MessageRow({
         type="button"
         onClick={() => onCopy(message)}
         className="flex h-6 w-6 items-center justify-center rounded-full text-stone/70 transition hover:bg-cream hover:text-ink"
-        aria-label="复制消息"
-        title="复制"
+        aria-label={t("assistant.chat.copyMessageAria")}
+        title={t("assistant.chat.copyTitle")}
       >
         <Copy size={13} />
       </button>
@@ -613,8 +625,8 @@ function MessageRow({
           type="button"
           onClick={() => onDelete(message)}
           className="flex h-6 w-6 items-center justify-center rounded-full text-stone/70 transition hover:bg-cream hover:text-ink-soft"
-          aria-label="删除这条消息"
-          title="删除"
+          aria-label={t("assistant.chat.deleteMessageAria")}
+          title={t("assistant.chat.deleteMessageTitle")}
         >
           <Trash2 size={13} />
         </button>
@@ -641,7 +653,9 @@ function MessageRow({
             )}
           >
             <p className="line-clamp-2 break-words">
-              <span className="font-medium text-ink-soft">{reply.senderName}：</span>
+              <span className="font-medium text-ink-soft">
+                {t("assistant.chat.senderWithColon", { name: reply.senderName })}
+              </span>
               {replyPreview(reply)}
             </p>
           </div>
@@ -651,7 +665,7 @@ function MessageRow({
         ) : message.kind === "image" && imageUrl ? (
           <img
             src={imageUrl}
-            alt="图片消息"
+            alt={t("assistant.chat.imageAlt")}
             loading="lazy"
             className="max-h-72 max-w-full rounded-2xl border border-line object-cover"
           />
@@ -679,7 +693,7 @@ function MessageRow({
               >
                 <p className="line-clamp-2 break-words">
                   <span className={cn("font-medium", mine ? "text-paper" : "text-ink-soft")}>
-                    {reply.senderName}：
+                    {t("assistant.chat.senderWithColon", { name: reply.senderName })}
                   </span>
                   {replyPreview(reply)}
                 </p>

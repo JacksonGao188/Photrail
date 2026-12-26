@@ -4,9 +4,11 @@ import { ArrowRight, Footprints, Loader2, Mail, Lock, UserRound, Sparkles } from
 import { useAuth } from "@/auth/AuthContext";
 import { SmartImage } from "@/components/SmartImage";
 import { useToast } from "@/components/Toast";
+import { useLocale } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 
 export function AuthPage() {
+  const { t } = useLocale();
   const { user, loading, login, register } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -29,14 +31,14 @@ export function AuthPage() {
     try {
       if (mode === "login") {
         await login({ email, password });
-        toast("欢迎回来，继续出发吧");
+        toast(t("profile.auth.welcome"));
       } else {
         await register({ email, password, username, displayName: displayName || username });
-        toast("账号已创建，开始记录你的影迹");
+        toast(t("profile.auth.registered"));
       }
       navigate(next, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "操作失败，请重试");
+      setError(err instanceof Error ? err.message : t("profile.auth.failed"));
     } finally {
       setBusy(false);
     }
@@ -56,19 +58,21 @@ export function AuthPage() {
         <div className="absolute left-0 top-4 h-[470px] w-[330px] overflow-hidden rounded-lg border border-line">
           <SmartImage
             src="https://picsum.photos/seed/photrail-auth-xihu/650/820"
-            alt="旅行照片"
+            alt={t("profile.auth.photoAlt")}
             seed="auth-1"
             className="h-full w-full"
             eager
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
-          <p className="absolute bottom-4 left-4 text-[11px] text-white/90">杭州 · 西湖</p>
+          <p className="absolute bottom-4 left-4 text-[11px] text-white/90">
+            {t("profile.auth.photoCaption")}
+          </p>
         </div>
 
         <div className="absolute right-0 top-24 h-[280px] w-[210px] overflow-hidden rounded-lg border border-line">
           <SmartImage
             src="https://picsum.photos/seed/photrail-auth-mountain/600/760"
-            alt="山野照片"
+            alt={t("profile.auth.mountainAlt")}
             seed="auth-2"
             className="h-full w-full"
             eager
@@ -77,13 +81,13 @@ export function AuthPage() {
 
         <div className="absolute bottom-2 right-4 w-[270px] rounded-lg border border-line bg-paper p-4">
           <p className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.02em] text-ink-soft">
-            <Sparkles size={11} /> AI 已为你排好
+            <Sparkles size={11} /> {t("profile.auth.aiReady")}
           </p>
           <p className="display mt-2 text-[18px] font-medium leading-snug">
-            杭州 · 三天两夜，湖山与茶。
+            {t("profile.auth.aiTitle")}
           </p>
           <p className="mt-1.5 text-[11px] leading-relaxed text-stone">
-            Day 1 西湖日落 · Day 2 龙井茶园 · Day 3 良渚博物院。共 9 站，预算 ¥2,400。
+            {t("profile.auth.aiDesc")}
           </p>
         </div>
       </div>
@@ -95,11 +99,11 @@ export function AuthPage() {
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink text-paper">
               <Footprints size={27} strokeWidth={1.8} />
             </span>
-            <p className="display mt-3 text-[28px] font-medium tracking-tight">影迹</p>
+            <p className="display mt-3 text-[28px] font-medium tracking-tight">{t("brand.wordmark")}</p>
             <p className="mt-1 text-[12px] leading-relaxed text-stone">
               {mode === "login"
-                ? "登录后收藏旅记、关注旅行者，并选择照片水印。"
-                : "注册账号，解锁 AI 攻略、路线规划与影像分享。"}
+                ? t("profile.auth.loginTagline")
+                : t("profile.auth.registerTagline")}
             </p>
           </div>
 
@@ -117,7 +121,7 @@ export function AuthPage() {
                   mode === m ? "bg-paper text-ink shadow-sm" : "text-stone hover:text-ink-soft",
                 )}
               >
-                {m === "login" ? "登录" : "注册"}
+                {m === "login" ? t("profile.auth.login") : t("profile.auth.registerTab")}
               </button>
             ))}
           </div>
@@ -126,14 +130,14 @@ export function AuthPage() {
             {mode === "register" && (
               <>
                 <div>
-                  <label className="label" htmlFor="username">用户名</label>
+                  <label className="label" htmlFor="username">{t("profile.auth.username")}</label>
                   <div className="relative">
                     <UserRound size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone" />
                     <input
                       id="username"
                       value={username}
                       onChange={(e) => setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g, ""))}
-                      placeholder="3–20 位字母、数字或下划线"
+                      placeholder={t("profile.auth.usernamePlaceholder")}
                       autoComplete="username"
                       className="field bg-paper pl-10"
                       required
@@ -141,12 +145,12 @@ export function AuthPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="label" htmlFor="displayName">昵称</label>
+                  <label className="label" htmlFor="displayName">{t("profile.auth.displayName")}</label>
                   <input
                     id="displayName"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="展示在旅记上的名字（可选）"
+                    placeholder={t("profile.auth.displayNamePlaceholder")}
                     maxLength={24}
                     className="field bg-paper"
                   />
@@ -155,7 +159,7 @@ export function AuthPage() {
             )}
 
             <div>
-              <label className="label" htmlFor="email">邮箱</label>
+              <label className="label" htmlFor="email">{t("profile.auth.email")}</label>
               <div className="relative">
                 <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone" />
                 <input
@@ -172,7 +176,7 @@ export function AuthPage() {
             </div>
 
             <div>
-              <label className="label" htmlFor="password">密码</label>
+              <label className="label" htmlFor="password">{t("profile.auth.password")}</label>
               <div className="relative">
                 <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone" />
                 <input
@@ -180,7 +184,11 @@ export function AuthPage() {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === "register" ? "至少 6 位" : "输入密码"}
+                  placeholder={
+                    mode === "register"
+                      ? t("profile.auth.passwordPlaceholderRegister")
+                      : t("profile.auth.passwordPlaceholderLogin")
+                  }
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                   className="field bg-paper pl-10"
                   required
@@ -196,13 +204,17 @@ export function AuthPage() {
 
             <button type="submit" disabled={busy} className="btn-primary w-full py-2.5 text-[13px]">
               {busy ? <Loader2 size={15} className="animate-spin" /> : <ArrowRight size={15} />}
-              {busy ? "请稍候…" : mode === "login" ? "登录" : "创建账号"}
+              {busy
+                ? t("profile.auth.submitting")
+                : mode === "login"
+                  ? t("profile.auth.login")
+                  : t("profile.auth.submitRegister")}
             </button>
           </form>
 
           <div className="my-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-line" />
-            <span className="text-[10px] tracking-[0.04em] text-stone">或者</span>
+            <span className="text-[10px] tracking-[0.04em] text-stone">{t("profile.auth.or")}</span>
             <span className="h-px flex-1 bg-line" />
           </div>
 
@@ -211,14 +223,14 @@ export function AuthPage() {
             onClick={fillDemo}
             className="w-full text-center text-[11px] leading-relaxed text-stone transition hover:text-ink"
           >
-            没有账号？使用演示账号
+            {t("profile.auth.demo")}
             <span className="font-semibold text-ink-soft"> traveler@photrail.app / demo1234</span>
           </button>
         </div>
 
         <div className="mt-4 rounded-lg border border-line bg-paper py-3.5 text-center text-[12px] text-ink-soft">
           <Link to="/" className="font-semibold text-ink-soft hover:opacity-70">
-            先随便逛逛 →
+            {t("profile.auth.browse")}
           </Link>
         </div>
       </div>

@@ -1,6 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Globe2, LocateFixed, MapPin, Minus, Plus } from "lucide-react";
+import { useLocale, type MessageKey } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
+
+type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
 export interface FootprintCluster {
   key: string;
@@ -31,6 +34,7 @@ const MAP_STYLE_DARK = "amap://styles/dark";
  * 同一坐标（约 100 米内）的旅记在前端聚合为一个可点击的光点。
  */
 function FootprintMapImpl({ clusters, className, onClusterClick }: FootprintMapProps) {
+  const { locale, t } = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<AnyMap | null>(null);
   const markersRef = useRef<unknown[]>([]);
@@ -48,8 +52,8 @@ function FootprintMapImpl({ clusters, className, onClusterClick }: FootprintMapP
 
   // 只跟随足迹数据变化重建地图；地图固定暗色，主题切换无需换肤。
   const dataKey = useMemo(
-    () => JSON.stringify(clusters.map((c) => [c.key, c.lat, c.lng, c.count, c.privateOnly])),
-    [clusters],
+    () => JSON.stringify([locale, clusters.map((c) => [c.key, c.lat, c.lng, c.count, c.privateOnly])]),
+    [clusters, locale],
   );
 
   useEffect(() => {
@@ -87,7 +91,7 @@ function FootprintMapImpl({ clusters, className, onClusterClick }: FootprintMapP
             position: [cluster.lng, cluster.lat],
             anchor: "center",
             zIndex: 20 + index,
-            content: markerHTML(cluster, index, dense),
+            content: markerHTML(cluster, index, dense, t),
           });
           marker.on("click", () => {
             const target = clusterRef.current[index];
@@ -155,25 +159,25 @@ function FootprintMapImpl({ clusters, className, onClusterClick }: FootprintMapP
       <div ref={containerRef} className="h-full w-full" />
 
       <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-xl bg-black/65 px-3.5 py-2.5 text-white shadow-lg backdrop-blur-md">
-        <p className="text-[10px] font-medium tracking-[0.08em] text-white/60">足迹地图</p>
+        <p className="text-[10px] font-medium tracking-[0.08em] text-white/60">{t("profile.map.title")}</p>
         <p className="mt-1 flex items-center gap-1.5 text-[11px] font-medium">
           <MapPin size={11} />
-          {clusters.length} 个坐标 · {totalPosts} 篇旅记
+          {t("profile.map.summary", { clusters: clusters.length, posts: totalPosts })}
         </p>
       </div>
 
       {ready && (
         <div className="absolute right-3 top-3 z-20 flex flex-col overflow-hidden rounded-lg border border-line bg-paper/95 shadow-sm backdrop-blur">
-          <MapControlButton label="放大" onClick={() => zoom(1)}>
+          <MapControlButton label={t("profile.map.zoomIn")} onClick={() => zoom(1)}>
             <Plus size={15} />
           </MapControlButton>
-          <MapControlButton label="缩小" onClick={() => zoom(-1)}>
+          <MapControlButton label={t("profile.map.zoomOut")} onClick={() => zoom(-1)}>
             <Minus size={15} />
           </MapControlButton>
-          <MapControlButton label="定位全部足迹" onClick={fitFootprints}>
+          <MapControlButton label={t("profile.map.fitAll")} onClick={fitFootprints}>
             <LocateFixed size={14} />
           </MapControlButton>
-          <MapControlButton label="回到世界地图" onClick={resetWorld}>
+          <MapControlButton label={t("profile.map.resetWorld")} onClick={resetWorld}>
             <Globe2 size={14} />
           </MapControlButton>
         </div>
@@ -182,14 +186,14 @@ function FootprintMapImpl({ clusters, className, onClusterClick }: FootprintMapP
       {clusters.length === 0 && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
           <div className="rounded-xl border border-line bg-paper/90 px-5 py-4 text-center shadow-lg backdrop-blur">
-            <p className="text-sm font-semibold">还没有点亮任何坐标</p>
-            <p className="mt-1 text-[11px] text-stone">发布带有定位的旅记后，这里会亮起你的足迹。</p>
+            <p className="text-sm font-semibold">{t("profile.map.emptyTitle")}</p>
+            <p className="mt-1 text-[11px] text-stone">{t("profile.map.emptyDesc")}</p>
           </div>
         </div>
       )}
 
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 hidden rounded-full bg-black/55 px-3 py-1.5 text-[10px] text-white/90 backdrop-blur sm:block">
-        点击光点打开旅记 · 拖动与滚轮缩放地图
+        {t("profile.map.hint")}
       </div>
     </div>
   );
@@ -221,11 +225,12 @@ function MapControlButton({
 
 /* ------------------------------ 标记样式 ------------------------------ */
 
-function markerHTML(cluster: FootprintCluster, index: number, dense: boolean) {
+function markerHTML(cluster: FootprintCluster, index: number, dense: boolean, t: T) {
+  const safeLabel = escapeHTML(cluster.label);
   const label =
     cluster.count > 1
-      ? `${escapeHTML(cluster.label)} · ${cluster.count} 篇`
-      : escapeHTML(cluster.label);
+      ? t("profile.map.clusterPosts", { label: safeLabel, count: cluster.count })
+      : safeLabel;
   return `<div class="fp-marker${cluster.privateOnly ? " is-private" : ""}${dense ? " is-dense" : ""}" data-footprint-index="${index}" title="${label}">
     <span class="fp-glow"></span>
     <span class="fp-ring"></span>
@@ -257,13 +262,14 @@ function FallbackWorldMap({
   totalPosts: number;
   onClusterClick?: (cluster: FootprintCluster) => void;
 }) {
+  const { t } = useLocale();
   const width = 1000;
   const height = 500;
   const dense = clusters.length > 20;
 
   return (
     <div className={cn("relative overflow-hidden rounded-lg border border-line bg-[#080d14]", className)}>
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full" role="img" aria-label="世界足迹地图预览">
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full" role="img" aria-label={t("profile.map.previewAria")}>
         <defs>
           <radialGradient id="fp-fallback-sky" cx="50%" cy="45%" r="75%">
             <stop offset="0%" stopColor="#1c1c1c" />
@@ -293,12 +299,17 @@ function FallbackWorldMap({
           const x = ((cluster.lng + 180) / 360) * width;
           const y = ((90 - cluster.lat) / 180) * height;
           const r = cluster.count > 1 ? 9 : 7;
+          const clusterLabel = cluster.label || t("profile.map.markerFallback");
           return (
             <g
               key={cluster.key}
               role="button"
               tabIndex={0}
-              aria-label={`${cluster.label || "足迹"}${cluster.count > 1 ? `，${cluster.count} 篇旅记` : ""}`}
+              aria-label={
+                cluster.count > 1
+                  ? t("profile.map.clusterAriaWithCount", { label: clusterLabel, count: cluster.count })
+                  : clusterLabel
+              }
               style={{ cursor: "pointer", outline: "none" }}
               onClick={() => onClusterClick?.(cluster)}
               onKeyDown={(event) => {
@@ -308,7 +319,7 @@ function FallbackWorldMap({
                 }
               }}
             >
-              <title>{cluster.label || "足迹"}</title>
+              <title>{clusterLabel}</title>
               <circle cx={x} cy={y} r={r * 4} fill="url(#fp-fallback-halo)" />
               <circle
                 cx={x}
@@ -346,24 +357,24 @@ function FallbackWorldMap({
       </svg>
 
       <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-black/55 px-3.5 py-2.5 text-white backdrop-blur-md">
-        <p className="text-[10px] font-medium tracking-[0.08em] text-white/60">足迹地图</p>
+        <p className="text-[10px] font-medium tracking-[0.08em] text-white/60">{t("profile.map.title")}</p>
         <p className="mt-1 flex items-center gap-1.5 text-[11px] font-medium">
           <MapPin size={11} />
-          {clusters.length} 个坐标 · {totalPosts} 篇旅记
+          {t("profile.map.summary", { clusters: clusters.length, posts: totalPosts })}
         </p>
       </div>
 
       {clusters.length === 0 && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
           <div className="rounded-xl border border-white/10 bg-black/55 px-5 py-4 text-center text-white backdrop-blur">
-            <p className="text-sm font-semibold">还没有点亮任何坐标</p>
-            <p className="mt-1 text-[11px] text-white/60">发布带有定位的旅记后，这里会亮起你的足迹。</p>
+            <p className="text-sm font-semibold">{t("profile.map.emptyTitle")}</p>
+            <p className="mt-1 text-[11px] text-white/60">{t("profile.map.emptyDesc")}</p>
           </div>
         </div>
       )}
 
       <div className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/45 px-3 py-1.5 text-[10px] text-white/75 backdrop-blur">
-        足迹预览 · 配置 VITE_AMAP_KEY 后启用高清世界地图
+        {t("profile.map.previewHint")}
       </div>
     </div>
   );

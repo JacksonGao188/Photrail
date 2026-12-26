@@ -16,8 +16,9 @@ import {
   UserCheck,
 } from "lucide-react";
 import type { Guide, Post } from "@photrail/shared";
-import { findWatermarkTemplate, genderLabel } from "@photrail/shared";
+import { findWatermarkTemplate } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
+import { localizedWatermarkTemplate, useLocale } from "@/i18n/LocaleContext";
 import { Avatar } from "@/components/Avatar";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { EditPostDialog } from "@/components/EditPostDialog";
@@ -36,6 +37,7 @@ type WorkRef = Pick<Post, "id" | "title" | "type" | "metadata">;
 
 export function ProfilePage() {
   const { username = "" } = useParams();
+  const { locale, t } = useLocale();
   const { user: me } = useAuth();
   const { toast } = useToast();
   const { confirm } = useConfirm();
@@ -89,9 +91,9 @@ export function ProfilePage() {
     mutationFn: () => api.toggleFollow(username),
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ["profile", username] });
-      toast(res.following ? "已关注，动态会出现在关注流里" : "已取消关注");
+      toast(res.following ? t("profile.follow.followingToast") : t("profile.follow.unfollowedToast"));
     },
-    onError: (err) => toast(err instanceof Error ? err.message : "操作失败", "error"),
+    onError: (err) => toast(err instanceof Error ? err.message : t("profile.actionFailed"), "error"),
   });
 
   const deleteWork = useMutation({
@@ -99,9 +101,9 @@ export function ProfilePage() {
     onSuccess: (_res, work) => {
       setEditingPost((current) => (current?.id === work.id ? null : current));
       invalidateWorkViews(work);
-      toast("已删除");
+      toast(t("profile.delete.success"));
     },
-    onError: (err) => toast(err instanceof Error ? err.message : "删除失败", "error"),
+    onError: (err) => toast(err instanceof Error ? err.message : t("profile.delete.failed"), "error"),
   });
 
   function invalidateWorkViews(work: WorkRef) {
@@ -124,12 +126,14 @@ export function ProfilePage() {
   }
 
   async function confirmDelete(work: WorkRef) {
-    const linked = work.type === "guide" ? "关联的 AI 攻略 / 路线也会一起删除。" : "";
-    const label = work.title ? `「${work.title}」` : "这篇旅记";
+    const linked = work.type === "guide" ? t("profile.delete.linkedGuide") : "";
+    const label = work.title
+      ? t("profile.delete.quotedTitle", { title: work.title })
+      : t("profile.delete.thisPost");
     const ok = await confirm({
-      title: `删除${label}？`,
-      description: `${linked}删除后无法恢复。`,
-      confirmText: "删除",
+      title: t("profile.delete.confirmTitle", { label }),
+      description: t("profile.delete.confirmDescription", { linked }),
+      confirmText: t("profile.delete.confirm"),
       tone: "danger",
     });
     if (ok) deleteWork.mutate(work);
@@ -142,7 +146,7 @@ export function ProfilePage() {
       const { post } = await api.fetchPost(guide.postId);
       setEditingPost(post);
     } catch (err) {
-      toast(err instanceof Error ? err.message : "读取作品失败", "error");
+      toast(err instanceof Error ? err.message : t("profile.loadWorkFailed"), "error");
     } finally {
       setEditLoadingId(null);
     }
@@ -170,9 +174,9 @@ export function ProfilePage() {
   if (profile.isError || !profile.data) {
     return (
       <div className="mx-auto max-w-lg px-5 py-24 text-center">
-        <p className="display text-2xl font-medium">找不到这位旅行者</p>
+        <p className="display text-2xl font-medium">{t("profile.notFound")}</p>
         <Link to="/" className="btn-primary btn-sm mt-6">
-          回到首页
+          {t("profile.backHome")}
         </Link>
       </div>
     );
@@ -180,8 +184,9 @@ export function ProfilePage() {
 
   const p = profile.data.user;
   const counts = p.counts;
-  // 性别只展示 male / female 对应的中文；未设置时为空串，不渲染任何占位。
-  const genderText = genderLabel(p.gender);
+  // 性别只展示 male / female 对应的文案；未设置时为空串，不渲染任何占位。
+  const genderText =
+    p.gender === "male" ? t("gender.male") : p.gender === "female" ? t("gender.female") : "";
   // 本人始终可以查看；他人只有在开启了「公开粉丝与关注列表」后才可点开。
   const canViewFollowLists = isMe || Boolean(p.followListsPublic);
   const list =
@@ -196,9 +201,9 @@ export function ProfilePage() {
     .find((media) => media.kind === "image");
 
   const tabs: { id: Tab; label: string; icon: typeof Grid3X3 }[] = [
-    { id: "posts", label: "旅记", icon: Grid3X3 },
-    { id: "guides", label: "AI 攻略", icon: Sparkles },
-    ...(isMe ? [{ id: "saved" as Tab, label: "收藏", icon: Bookmark }] : []),
+    { id: "posts", label: t("profile.tabs.posts"), icon: Grid3X3 },
+    { id: "guides", label: t("profile.tabs.guides"), icon: Sparkles },
+    ...(isMe ? [{ id: "saved" as Tab, label: t("profile.tabs.saved"), icon: Bookmark }] : []),
   ];
 
   return (
@@ -220,27 +225,27 @@ export function ProfilePage() {
               {isMe ? (
                 <>
                   <Link to="/settings" className="btn-outline btn-sm">
-                    <Settings2 size={13} /> 编辑资料
+                    <Settings2 size={13} /> {t("profile.editProfile")}
                   </Link>
                   <Link to="/create" className="btn-primary btn-sm">
-                    发布
+                    {t("profile.publish")}
                   </Link>
                   <Link to="/footprints" className="btn-outline btn-sm">
-                    <Footprints size={13} /> 我的足迹
+                    <Footprints size={13} /> {t("profile.myFootprints")}
                   </Link>
                 </>
               ) : (
                 <>
                   {p.footprintsPublic && (
                     <Link to={`/u/${p.username}/footprints`} className="btn-outline btn-sm">
-                      <Footprints size={13} /> 足迹
+                      <Footprints size={13} /> {t("profile.footprintsShort")}
                     </Link>
                   )}
                   <button
                     type="button"
                     onClick={() => {
                       if (!me) {
-                        toast("登录后才能关注", "info");
+                        toast(t("profile.follow.loginRequired"), "info");
                         return;
                       }
                       follow.mutate();
@@ -252,7 +257,7 @@ export function ProfilePage() {
                     )}
                   >
                     {p.isFollowing ? <UserCheck size={13} /> : <UserPlus size={13} />}
-                    {p.isFollowing ? "已关注" : "关注"}
+                    {p.isFollowing ? t("profile.follow.following") : t("profile.follow.follow")}
                   </button>
                 </>
               )}
@@ -261,11 +266,11 @@ export function ProfilePage() {
 
           <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-ink-soft sm:gap-x-8">
             {[
-              { label: "旅记", value: counts?.posts ?? 0 },
-              { label: "攻略", value: counts?.guides ?? 0 },
-              { label: "足迹", value: counts?.footprints ?? 0 },
-              { label: "粉丝", value: counts?.followers ?? 0, list: "followers" as const },
-              { label: "关注", value: counts?.following ?? 0, list: "following" as const },
+              { label: t("profile.stats.posts"), value: counts?.posts ?? 0 },
+              { label: t("profile.stats.guides"), value: counts?.guides ?? 0 },
+              { label: t("profile.stats.footprints"), value: counts?.footprints ?? 0 },
+              { label: t("profile.stats.followers"), value: counts?.followers ?? 0, list: "followers" as const },
+              { label: t("profile.stats.following"), value: counts?.following ?? 0, list: "following" as const },
             ].map((s) =>
               s.list && canViewFollowLists ? (
                 <button
@@ -273,13 +278,13 @@ export function ProfilePage() {
                   type="button"
                   onClick={() => setFollowList(s.list)}
                   className="group text-left transition"
-                  aria-label={`查看${s.label}列表`}
+                  aria-label={t("profile.stats.viewListAria", { label: s.label })}
                 >
                   <b className="font-semibold text-ink tabular-nums">{s.value}</b>{" "}
                   <span className="text-stone transition group-hover:text-ink">{s.label}</span>
                 </button>
               ) : (
-                <span key={s.label} title={s.list ? "对方没有公开粉丝与关注列表" : undefined}>
+                <span key={s.label} title={s.list ? t("profile.followListsPrivate") : undefined}>
                   <b className="font-semibold text-ink tabular-nums">{s.value}</b>{" "}
                   <span className="text-stone">{s.label}</span>
                 </span>
@@ -296,17 +301,17 @@ export function ProfilePage() {
                 </span>
               )}
             </p>
-            <p className="text-ink-soft">{p.bio || "还没有写简介，先让照片说话。"}</p>
+            <p className="text-ink-soft">{p.bio || t("profile.bio.empty")}</p>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone">
               {p.homeCity && (
                 <span className="flex items-center gap-1">
-                  <MapPin size={11} /> 常驻 {p.homeCity}
+                  <MapPin size={11} /> {t("profile.homeCity", { city: p.homeCity })}
                 </span>
               )}
               <span className="flex items-center gap-1">
-                <CalendarDays size={11} /> 加入于 {formatDate(p.createdAt)}
+                <CalendarDays size={11} /> {t("profile.joinedAt", { date: formatDate(p.createdAt) })}
               </span>
-              <span>{counts?.likesReceived ?? 0} 次收到的喜欢</span>
+              <span>{t("profile.likesReceived", { count: counts?.likesReceived ?? 0 })}</span>
             </p>
           </div>
         </div>
@@ -322,7 +327,7 @@ export function ProfilePage() {
             {watermarkPreview ? (
               <SmartImage
                 src={watermarkPreview.thumbUrl || watermarkPreview.url}
-                alt="水印样式预览"
+                alt={t("profile.watermark.previewAlt")}
                 seed={p.username}
                 className="h-full w-full"
                 imgClassName={filterClass(watermarkPreview.filter)}
@@ -341,7 +346,7 @@ export function ProfilePage() {
               gender={p.gender}
               cameraBrand={p.cameraBrand}
               cameraBrandMark={p.cameraBrandMark}
-              city={p.homeCity || "在路上"}
+              city={p.homeCity || t("common.onTheRoad")}
               date={formatDate(new Date().toISOString())}
               compact
               micro
@@ -349,7 +354,7 @@ export function ProfilePage() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-[11px] text-stone">
-              照片水印
+              {t("profile.watermark.label")}
               <span
                 className={cn(
                   "h-1 w-1 rounded-full",
@@ -357,15 +362,17 @@ export function ProfilePage() {
                 )}
               />
               <span className="font-medium text-ink-soft">
-                {p.watermarkEnabled ? findWatermarkTemplate(p.watermarkTemplate).name : "已关闭"}
+                {p.watermarkEnabled
+                  ? localizedWatermarkTemplate(findWatermarkTemplate(p.watermarkTemplate), locale).name
+                  : t("profile.watermark.off")}
               </span>
             </p>
             <p className="mt-1 truncate text-[10px] text-stone/85">
-              {p.watermarkEnabled ? "展示照片时自动叠加，原图依然保留" : "照片会以原图展示"}
+              {p.watermarkEnabled ? t("profile.watermark.descOn") : t("profile.watermark.descOff")}
             </p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-1 text-[11px] text-stone transition group-hover:text-ink-soft">
-            调整
+            {t("profile.watermark.adjust")}
             <ChevronRight size={12} className="transition group-hover:translate-x-0.5" />
           </span>
         </Link>
@@ -373,26 +380,26 @@ export function ProfilePage() {
 
       {/* 标签页 */}
       <div className="mt-7 grid grid-cols-3 border-t border-line">
-        {tabs.map((t) => {
-          const Icon = t.icon;
+        {tabs.map((tabItem) => {
+          const Icon = tabItem.icon;
           return (
             <button
-              key={t.id}
+              key={tabItem.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => setTab(tabItem.id)}
               className={cn(
                 "-mt-px flex items-center justify-center gap-1.5 border-t-[1.5px] py-3.5 text-[11px] tracking-[0.02em] transition",
-                tab === t.id
+                tab === tabItem.id
                   ? "border-ink font-medium text-ink"
                   : "border-transparent text-stone hover:text-ink-soft",
               )}
             >
               <Icon size={13} />
-              {t.label}
+              {tabItem.label}
               <span className="tabular-nums">
-                {t.id === "posts"
+                {tabItem.id === "posts"
                   ? counts?.posts ?? 0
-                  : t.id === "guides"
+                  : tabItem.id === "guides"
                     ? counts?.guides ?? 0
                     : ""}
               </span>
@@ -419,7 +426,7 @@ export function ProfilePage() {
                     <Link
                       to={`/guides/${g.id}`}
                       className="absolute inset-0 block"
-                      aria-label={`查看攻略 ${g.title}`}
+                      aria-label={t("profile.guides.viewAria", { title: g.title })}
                     >
                       <GuideArtwork
                         title={g.title}
@@ -447,8 +454,8 @@ export function ProfilePage() {
                           })
                         }
                         editLoading={loading}
-                        editLabel="编辑"
-                        deleteLabel="删除"
+                        editLabel={t("profile.edit")}
+                        deleteLabel={t("profile.delete.confirm")}
                       />
                     )}
                   </div>
@@ -457,8 +464,8 @@ export function ProfilePage() {
             </div>
           ) : (
             <Empty
-              text={isMe ? "还没有生成过攻略" : "TA 还没有公开攻略"}
-              cta={isMe ? { to: "/ai", label: "让 AI 排一份" } : undefined}
+              text={isMe ? t("profile.guides.emptyMine") : t("profile.guides.emptyOther")}
+              cta={isMe ? { to: "/ai", label: t("profile.guides.emptyCta") } : undefined}
             />
           )
         ) : (tab === "saved" ? saved : posts).isLoading ? (
@@ -479,21 +486,31 @@ export function ProfilePage() {
               {activePosts.isFetchingNextPage ? (
                 <>
                   <Loader2 size={12} className="animate-spin" />
-                  正在加载更多…
+                  {t("profile.posts.loadingMore")}
                 </>
               ) : activePosts.hasNextPage ? (
-                <>继续下滑加载更多</>
+                <>{t("profile.posts.keepScrolling")}</>
               ) : (
-                <>已经到底啦 · 共 {list.length} 篇</>
+                <>{t("profile.posts.endOfList", { count: list.length })}</>
               )}
             </div>
           </>
         ) : (
           <Empty
-            text={tab === "saved" ? "收藏夹还是空的" : isMe ? "还没有发布旅记" : "TA 还没有公开旅记"}
+            text={
+              tab === "saved"
+                ? t("profile.saved.empty")
+                : isMe
+                  ? t("profile.posts.emptyMine")
+                  : t("profile.posts.emptyOther")
+            }
             cta={
               isMe
-                ? { to: tab === "saved" ? "/explore" : "/create", label: tab === "saved" ? "去逛逛" : "发布第一篇" }
+                ? {
+                    to: tab === "saved" ? "/explore" : "/create",
+                    label:
+                      tab === "saved" ? t("profile.saved.exploreCta") : t("profile.posts.firstCta"),
+                  }
                 : undefined
             }
           />
@@ -501,7 +518,7 @@ export function ProfilePage() {
       </div>
 
       <p className="mt-12 text-center text-[10px] tracking-[0.04em] text-stone">
-        Photrail · 把走过的路变成地图上的光
+        {t("profile.footerTagline")}
       </p>
 
       <EditPostDialog

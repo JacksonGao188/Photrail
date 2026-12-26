@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Globe2, Loader2, Lock, Pencil, X } from "lucide-react";
-import { CITY_OPTIONS } from "@photrail/shared";
+import { CITY_OPTIONS, CITY_OPTIONS_EN } from "@photrail/shared";
 import type { Post } from "@photrail/shared";
 import { useToast } from "@/components/Toast";
+import { useLocale } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 import * as api from "@/api";
 
@@ -14,6 +15,7 @@ interface EditPostDialogProps {
 
 /** 编辑旅记的标题、正文与可见性；媒体文件保持不变。 */
 export function EditPostDialog({ post, onClose, onSaved }: EditPostDialogProps) {
+  const { locale, t } = useLocale();
   const { toast } = useToast();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -56,15 +58,15 @@ export function EditPostDialog({ post, onClose, onSaved }: EditPostDialogProps) 
     const nextTitle = title.trim();
     const nextContent = content.trim();
     if (!nextTitle && !nextContent) {
-      toast("标题和正文至少保留一项", "error");
+      toast(t("feed.edit.titleOrContent"), "error");
       return;
     }
     if (post.type === "text" && !nextContent) {
-      toast("随笔不能删空正文", "error");
+      toast(t("feed.edit.noteNeedsContent"), "error");
       return;
     }
     if (post.type === "guide" && !nextTitle) {
-      toast("AI 作品需要保留标题", "error");
+      toast(t("feed.edit.aiNeedsTitle"), "error");
       return;
     }
 
@@ -83,10 +85,10 @@ export function EditPostDialog({ post, onClose, onSaved }: EditPostDialogProps) 
         tags: tagList,
         visibility,
       });
-      toast("修改已保存");
+      toast(t("feed.edit.saved"));
       onSaved(updated);
     } catch (err) {
-      toast(err instanceof Error ? err.message : "保存失败", "error");
+      toast(err instanceof Error ? err.message : t("feed.edit.saveFailed"), "error");
     } finally {
       setSaving(false);
     }
@@ -113,7 +115,7 @@ export function EditPostDialog({ post, onClose, onSaved }: EditPostDialogProps) 
               <Pencil size={11} /> Edit Entry
             </p>
             <h2 id="edit-post-title" className="display mt-2 text-lg font-medium">
-              编辑这篇旅记
+              {t("feed.edit.title")}
             </h2>
           </div>
           <button
@@ -121,7 +123,7 @@ export function EditPostDialog({ post, onClose, onSaved }: EditPostDialogProps) 
             onClick={onClose}
             disabled={saving}
             className="btn-ghost -mr-2 -mt-1 p-2 disabled:opacity-50"
-            aria-label="关闭"
+            aria-label={t("layout.close")}
           >
             <X size={16} />
           </button>
@@ -129,19 +131,19 @@ export function EditPostDialog({ post, onClose, onSaved }: EditPostDialogProps) 
 
         <form onSubmit={(event) => void submit(event)} className="mt-5">
           <label className="label" htmlFor="edit-post-heading">
-            标题
+            {t("feed.edit.titleLabel")}
           </label>
           <input
             id="edit-post-heading"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             maxLength={80}
-            placeholder="给这段旅程起个标题"
+            placeholder={t("feed.edit.titlePlaceholder")}
             className="field"
           />
 
           <label className="label mt-4" htmlFor="edit-post-content">
-            正文
+            {t("feed.edit.contentLabel")}
           </label>
           <textarea
             id="edit-post-content"
@@ -149,47 +151,47 @@ export function EditPostDialog({ post, onClose, onSaved }: EditPostDialogProps) 
             onChange={(event) => setContent(event.target.value)}
             maxLength={3000}
             rows={7}
-            placeholder="写下此刻的风、光线和心情…"
+            placeholder={t("feed.edit.contentPlaceholder")}
             className="field resize-none leading-relaxed"
           />
           <div className="mt-1.5 text-right text-[10px] text-stone">{content.length} / 3000</div>
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="label">城市</span>
+              <span className="label">{t("feed.edit.city")}</span>
               <select value={city} onChange={(event) => setCity(event.target.value)} className="field">
                 {cityOptions.map((option) => (
                   <option key={option} value={option}>
-                    {option}
+                    {locale === "en" ? CITY_OPTIONS_EN[option] ?? option : option}
                   </option>
                 ))}
-                <option value="">不填写</option>
+                <option value="">{t("feed.edit.cityUnset")}</option>
               </select>
             </label>
             <label className="block">
-              <span className="label">地点描述</span>
+              <span className="label">{t("feed.edit.locationLabel")}</span>
               <input
                 value={locationName}
                 onChange={(event) => setLocationName(event.target.value)}
                 maxLength={80}
-                placeholder="例如：断桥东侧"
+                placeholder={t("feed.edit.locationPlaceholder")}
                 className="field"
               />
             </label>
           </div>
 
           <label className="label mt-4" htmlFor="edit-post-tags">
-            标签
+            {t("feed.edit.tagsLabel")}
           </label>
           <input
             id="edit-post-tags"
             value={tags}
             onChange={(event) => setTags(event.target.value)}
-            placeholder="日落 骑行 西湖（空格分隔，最多 8 个）"
+            placeholder={t("feed.edit.tagsPlaceholder")}
             className="field"
           />
 
-          <p className="label mt-4">可见性</p>
+          <p className="label mt-4">{t("feed.edit.visibility")}</p>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -201,9 +203,9 @@ export function EditPostDialog({ post, onClose, onSaved }: EditPostDialogProps) 
             >
               <Globe2 size={15} />
               <span>
-                <span className="block font-medium">公开</span>
+                <span className="block font-medium">{t("feed.edit.public")}</span>
                 <span className={cn("mt-0.5 block text-[10px]", visibility === "public" ? "text-paper/60" : "text-stone/70")}>
-                  所有人可见
+                  {t("feed.edit.publicDesc")}
                 </span>
               </span>
             </button>
@@ -217,9 +219,9 @@ export function EditPostDialog({ post, onClose, onSaved }: EditPostDialogProps) 
             >
               <Lock size={15} />
               <span>
-                <span className="block font-medium">仅自己</span>
+                <span className="block font-medium">{t("feed.edit.private")}</span>
                 <span className={cn("mt-0.5 block text-[10px]", visibility === "private" ? "text-paper/60" : "text-stone/70")}>
-                  私人手记
+                  {t("feed.edit.privateDesc")}
                 </span>
               </span>
             </button>
@@ -227,17 +229,17 @@ export function EditPostDialog({ post, onClose, onSaved }: EditPostDialogProps) 
 
           <p className="mt-4 rounded-lg border border-line bg-cream/50 px-3 py-2.5 text-[10px] leading-relaxed text-stone">
             {post.type === "guide"
-              ? "标题、城市与摘要会同步到对应的 AI 攻略 / 路线，照片与视频保持不变。"
-              : "照片、视频、滤镜与 EXIF 不会被修改。"}
+              ? t("feed.edit.guideNote")
+              : t("feed.edit.photoNote")}
           </p>
 
           <div className="mt-5 flex gap-2">
             <button type="button" onClick={onClose} disabled={saving} className="btn-outline flex-1">
-              取消
+              {t("feed.edit.cancel")}
             </button>
             <button type="submit" disabled={saving} className="btn-coral flex-1">
               {saving ? <Loader2 size={15} className="animate-spin" /> : <Pencil size={15} />}
-              {saving ? "保存中…" : "保存修改"}
+              {saving ? t("feed.edit.saving") : t("feed.edit.save")}
             </button>
           </div>
         </form>

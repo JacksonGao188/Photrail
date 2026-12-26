@@ -2,15 +2,22 @@ import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import type { CitySummary, POI } from "@photrail/shared";
+import { CITY_OPTIONS_EN } from "@photrail/shared";
 import { ArrowUpRight, MapPin, Search, Star } from "lucide-react";
 import { MapView } from "@/components/MapView";
 import { PostTile } from "@/components/PostGrid";
 import { SmartImage } from "@/components/SmartImage";
+import { useLocale, type Locale } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 import { useWheelScroll } from "@/lib/useWheelScroll";
 import * as api from "@/api";
 
+function localizeCity(locale: Locale, name: string): string {
+  return locale === "en" ? CITY_OPTIONS_EN[name] ?? name : name;
+}
+
 export function ExplorePage() {
+  const { locale, t } = useLocale();
   const cities = useQuery({ queryKey: ["cities"], queryFn: api.fetchCities });
   const cityRowRef = useRef<HTMLDivElement>(null);
   useWheelScroll(cityRowRef);
@@ -47,15 +54,15 @@ export function ExplorePage() {
       {/* 顶部标题 */}
       <div className="flex items-end justify-between gap-4 px-4 sm:px-0">
         <div>
-          <h1 className="display text-[30px] font-medium leading-tight">发现</h1>
-          <p className="mt-2 text-sm text-stone">按城市翻看旅行者拍下的风景</p>
+          <h1 className="display text-[30px] font-medium leading-tight">{t("nav.explore")}</h1>
+          <p className="mt-2 text-sm text-stone">{t("feed.explore.subtitle")}</p>
         </div>
         <Link
           to="/search"
           className="flex items-center gap-2 rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-ink-soft transition-colors duration-150 hover:bg-paper hover:text-ink"
         >
           <Search size={16} strokeWidth={1.5} />
-          搜索
+          {t("nav.search")}
         </Link>
       </div>
 
@@ -84,10 +91,10 @@ export function ExplorePage() {
       {/* 选中城市标题 */}
       <div className="mt-8 flex flex-wrap items-end justify-between gap-3 border-b border-line px-4 pb-4 sm:px-0">
         <div>
-          <h2 className="display text-[24px] font-medium leading-tight">{city}</h2>
+          <h2 className="display text-[24px] font-medium leading-tight">{localizeCity(locale, city)}</h2>
           {summary && (
             <p className="mt-1.5 text-xs tabular-nums text-stone">
-              {summary.poiCount} 个景点 · {summary.postCount} 篇旅记
+              {t("feed.cityStatsPoi", { pois: summary.poiCount, posts: summary.postCount })}
             </p>
           )}
         </div>
@@ -96,10 +103,10 @@ export function ExplorePage() {
             to={`/search?q=${encodeURIComponent(city)}`}
             className="text-xs font-medium text-ink-soft transition-colors duration-150 hover:text-ink"
           >
-            查看全部
+            {t("feed.seeAll")}
           </Link>
           <Link to="/ai" className="btn-primary btn-sm">
-            AI 攻略
+            {t("nav.aiGuide")}
           </Link>
         </div>
       </div>
@@ -127,9 +134,9 @@ export function ExplorePage() {
         !posts.isLoading &&
         !pois.isLoading && (
           <div className="px-6 py-16 text-center">
-            <p className="display text-xl">这座城市还没有留下影像</p>
+            <p className="display text-xl">{t("feed.explore.empty")}</p>
             <Link to="/create" className="btn-coral btn-sm mt-4">
-              成为第一个
+              {t("feed.explore.beFirst")}
             </Link>
           </div>
         )}
@@ -139,10 +146,12 @@ export function ExplorePage() {
         <div>
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
-              <h2 className="display text-[20px] font-medium leading-tight">地图上的 {city}</h2>
+              <h2 className="display text-[20px] font-medium leading-tight">
+                {t("feed.mapOfCity", { city: localizeCity(locale, city) })}
+              </h2>
             </div>
             <Link to="/routes" className="text-xs font-medium text-ink-soft transition-colors duration-150 hover:text-ink">
-              规划路线
+              {t("feed.planRoute")}
             </Link>
           </div>
           <MapView points={mapPoints} className="h-[320px] w-full sm:h-[400px]" />
@@ -150,8 +159,10 @@ export function ExplorePage() {
 
         <div>
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-sm font-medium">值得绕路的地方</h3>
-            <span className="text-xs tabular-nums text-stone">{pois.data?.items.length ?? 0} 处</span>
+            <h3 className="text-sm font-medium">{t("feed.worthDetour")}</h3>
+            <span className="text-xs tabular-nums text-stone">
+              {t("feed.poiCountUnit", { count: pois.data?.items.length ?? 0 })}
+            </span>
           </div>
           <div className="divide-y divide-line border-y border-line">
             {(pois.data?.items ?? []).slice(0, 6).map((poi, i) => (
@@ -199,7 +210,7 @@ export function ExplorePage() {
             to={`/search?q=${encodeURIComponent(city)}`}
             className="mt-5 flex items-center justify-center gap-1.5 rounded-lg border border-line py-2.5 text-xs font-medium text-ink-soft transition-colors duration-150 hover:bg-paper hover:text-ink"
           >
-            查看全部景点与手记 <ArrowUpRight size={14} strokeWidth={1.5} />
+            {t("feed.viewAllPoisPosts")} <ArrowUpRight size={14} strokeWidth={1.5} />
           </Link>
         </div>
       </section>
@@ -216,6 +227,8 @@ function CityStory({
   active: boolean;
   onClick: () => void;
 }) {
+  const { locale } = useLocale();
+  const cityLabel = localizeCity(locale, city.name);
   return (
     <button
       type="button"
@@ -232,7 +245,7 @@ function CityStory({
         <span className="block rounded-full border border-cream">
           <SmartImage
             src={city.coverUrl}
-            alt={city.name}
+            alt={cityLabel}
             seed={`story-${city.name}`}
             className="h-14 w-14 rounded-full"
           />
@@ -247,13 +260,14 @@ function CityStory({
           active ? "font-medium text-ink" : "text-ink-soft",
         )}
       >
-        {city.name}
+        {cityLabel}
       </span>
     </button>
   );
 }
 
 function POITile({ poi }: { poi: POI }) {
+  const { t } = useLocale();
   return (
     <Link
       to={`/pois/${poi.id}`}
@@ -267,7 +281,7 @@ function POITile({ poi }: { poi: POI }) {
         imgClassName="transition-opacity duration-200 group-hover:opacity-90"
       />
       <span className="absolute left-2 top-2 rounded-md bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white">
-        景点
+        {t("feed.poiBadge")}
       </span>
       <div className="absolute inset-0 hidden items-center justify-center gap-4 bg-black/35 px-3 text-center text-[13px] font-medium text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 sm:flex">
         <span className="flex items-center gap-1.5">

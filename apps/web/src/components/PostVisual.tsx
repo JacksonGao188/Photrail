@@ -5,6 +5,7 @@ import type { GuideContent, Media, Post } from "@photrail/shared";
 import { CoverOverlay, TextCoverArtwork, isCoverTemplate } from "@/components/CoverTemplate";
 import { LivePhotoView } from "@/components/LivePhotoView";
 import { SmartImage } from "@/components/SmartImage";
+import { useLocale } from "@/i18n/LocaleContext";
 import { cn, filterClass, formatDate, gradientFor } from "@/lib/utils";
 
 export type PostVisualVariant = "mini" | "tile" | "feed" | "wide";
@@ -36,6 +37,7 @@ export function PostVisual({
   reserveActions = false,
   onMediaIndexChange,
 }: PostVisualProps) {
+  const { t } = useLocale();
   const mediaList = post.media ?? [];
   const [active, setActive] = useState(0);
 
@@ -91,7 +93,7 @@ export function PostVisual({
             type="button"
             onClick={go(-1)}
             className="absolute left-2 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-            aria-label="上一张图片"
+            aria-label={t("feed.prevImage")}
           >
             <ChevronLeft size={17} />
           </button>
@@ -99,7 +101,7 @@ export function PostVisual({
             type="button"
             onClick={go(1)}
             className="absolute right-2 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-            aria-label="下一张图片"
+            aria-label={t("feed.nextImage")}
           >
             <ChevronRight size={17} />
           </button>
@@ -204,7 +206,8 @@ export function MediaArtwork({
   variant?: PostVisualVariant;
   className?: string;
 }) {
-  const alt = post.title || post.content.slice(0, 20) || "旅记影像";
+  const { t } = useLocale();
+  const alt = post.title || post.content.slice(0, 20) || t("feed.mediaAlt");
 
   if (media.kind === "video") {
     return (
@@ -293,12 +296,18 @@ export function RouteArtwork({
   reserveActions?: boolean;
   showTitle?: boolean;
 }) {
+  const { locale, t } = useLocale();
   const large = variant === "feed" || variant === "wide";
 
   return (
     <div className={cn("relative overflow-hidden bg-[#1b1917] text-white", className)}>
       <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_20%_25%,#fff_0.6px,transparent_0.6px)] [background-size:14px_14px]" />
-      <MapSketch points={points} large={large} seed={`${title}-${city}-${points.length}`} label={`${title || "路线"} 地图缩略图`} />
+      <MapSketch
+        points={points}
+        large={large}
+        seed={`${title}-${city}-${points.length}`}
+        label={t("feed.routeMapAlt", { title: title || t("feed.route") })}
+      />
 
       <div
         className={cn(
@@ -308,18 +317,18 @@ export function RouteArtwork({
         )}
       >
         <p className={cn("uppercase tracking-[0.22em] text-white/55", large ? "text-[10px]" : "text-[8px]")}>
-          {city || "路线"} · {points.length} 站
+          {t("feed.routeStops", { city: city || t("feed.route"), stops: points.length })}
         </p>
         {showTitle && (
           <p className={cn("display mt-1 line-clamp-2 font-medium leading-snug", large ? "text-[22px]" : "text-[12px]")}>
-            {title || "未命名路线"}
+            {title || t("feed.untitledRoute")}
           </p>
         )}
         {(distanceMeters > 0 || durationSeconds > 0) && (
           <p className={cn("mt-1 text-white/60", large ? "text-[11px]" : "text-[9px]")}>
             {distanceMeters > 0 ? formatDistance(distanceMeters) : ""}
             {distanceMeters > 0 && durationSeconds > 0 ? " · " : ""}
-            {durationSeconds > 0 ? formatDuration(durationSeconds) : ""}
+            {durationSeconds > 0 ? formatDuration(durationSeconds, locale) : ""}
           </p>
         )}
       </div>
@@ -353,6 +362,7 @@ export function GuideArtwork({
   reserveActions?: boolean;
   showTitle?: boolean;
 }) {
+  const { t } = useLocale();
   const large = variant === "feed" || variant === "wide";
   const compactManage = reserveActions && variant === "tile";
   const visibleHighlights = compactManage ? [] : highlights.slice(0, large ? 3 : 2);
@@ -386,7 +396,12 @@ export function GuideArtwork({
   if (hasRoute) {
     return (
       <div className={cn("relative h-full overflow-hidden bg-[#221a1d] text-white", className)}>
-        <MapSketch points={points} large={large} seed={`guide-${seed}`} label={`${title || "AI 攻略"} 路线缩略图`} />
+        <MapSketch
+          points={points}
+          large={large}
+          seed={`guide-${seed}`}
+          label={t("feed.guideMapAlt", { title: title || t("feed.typeLabel.guide") })}
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/5" />
 
         <div
@@ -403,17 +418,17 @@ export function GuideArtwork({
                 large ? "text-[10px]" : "text-[8px]",
               )}
             >
-              AI 攻略
+              {t("feed.typeLabel.guide")}
             </span>
             <span className={cn("font-semibold tabular-nums text-white/85", large ? "text-[11px]" : "text-[9px]")}>
-              {days > 0 ? `${days} 天` : ""}
+              {days > 0 ? t("feed.daysCount", { days }) : ""}
             </span>
           </div>
 
           <div className={cn("relative", reserveActions && !large && "pb-9")}>
             {showTitle && (
               <p className={cn("display font-medium leading-snug drop-shadow-sm", large ? "line-clamp-3 text-[24px]" : compactManage ? "line-clamp-2 text-[12px]" : "line-clamp-3 text-[13px]")}>
-                {title || "AI 旅行攻略"}
+                {title || t("feed.aiGuideTitle")}
               </p>
             )}
             {visibleHighlights.length > 0 && (
@@ -423,7 +438,9 @@ export function GuideArtwork({
             )}
             <p className={cn("mt-1.5 text-white/65", large ? "text-[11px]" : "text-[9px]")}>
               {city ? `${city} · ` : ""}
-              {budget > 0 ? `预算 ¥${Math.round(budget).toLocaleString()}` : `${points.length} 站行程`}
+              {budget > 0
+                ? t("feed.budget", { amount: Math.round(budget).toLocaleString() })
+                : t("feed.stopsItinerary", { count: points.length })}
             </p>
           </div>
         </div>
@@ -446,12 +463,12 @@ export function GuideArtwork({
         {days > 0 ? `D${days}` : "AI"}
       </span>
       <p className={cn("relative uppercase text-white/65", large ? "text-[10px] tracking-[0.24em]" : "text-[8px] tracking-[0.22em]")}>
-        {city || "目的地"} · {days > 0 ? `${days} 天` : "AI 生成"}
+        {city || t("feed.destination")} · {days > 0 ? t("feed.daysCount", { days }) : t("feed.aiGenerated")}
       </p>
       <div className={cn("relative", reserveActions && !large && "pb-9")}>
         {showTitle && (
           <p className={cn("display font-medium leading-snug", large ? "line-clamp-3 text-[24px]" : compactManage ? "line-clamp-2 text-[12px]" : "line-clamp-3 text-[13px]")}>
-            {title || "AI 旅行攻略"}
+            {title || t("feed.aiGuideTitle")}
           </p>
         )}
         {visibleHighlights.length > 0 && (
@@ -460,7 +477,9 @@ export function GuideArtwork({
           </p>
         )}
         <p className={cn("mt-1.5 text-white/60", large ? "text-[11px]" : "text-[9px]")}>
-          {budget > 0 ? `预算 ¥${Math.round(budget).toLocaleString()}` : "查看逐日行程"}
+          {budget > 0
+            ? t("feed.budget", { amount: Math.round(budget).toLocaleString() })
+            : t("feed.viewDailyItinerary")}
         </p>
       </div>
     </div>
@@ -539,8 +558,8 @@ export function TextArtwork({
 export function PostManageActions({
   onEdit,
   onDelete,
-  editLabel = "编辑",
-  deleteLabel = "删除",
+  editLabel,
+  deleteLabel,
   editLoading = false,
   className,
 }: {
@@ -551,6 +570,9 @@ export function PostManageActions({
   editLoading?: boolean;
   className?: string;
 }) {
+  const { t } = useLocale();
+  const resolvedEditLabel = editLabel ?? t("feed.action.edit");
+  const resolvedDeleteLabel = deleteLabel ?? t("feed.action.delete");
   if (!onEdit && !onDelete) return null;
 
   return (
@@ -561,10 +583,10 @@ export function PostManageActions({
           onClick={onEdit}
           disabled={editLoading}
           className="flex items-center gap-1 rounded-full bg-black/60 px-2 py-1.5 text-[10px] font-medium text-white backdrop-blur transition hover:bg-white hover:text-ink disabled:opacity-60 sm:px-2.5"
-          aria-label={editLabel}
+          aria-label={resolvedEditLabel}
         >
           {editLoading ? <Loader2 size={11} className="animate-spin" /> : <Pencil size={11} />}
-          <span className="hidden sm:inline">{editLabel}</span>
+          <span className="hidden sm:inline">{resolvedEditLabel}</span>
         </button>
       )}
       {onDelete && (
@@ -572,10 +594,10 @@ export function PostManageActions({
           type="button"
           onClick={onDelete}
           className="flex items-center gap-1 rounded-full bg-black/60 px-2 py-1.5 text-[10px] font-medium text-white backdrop-blur transition hover:bg-like hover:text-paper sm:px-2.5"
-          aria-label={deleteLabel}
+          aria-label={resolvedDeleteLabel}
         >
           <Trash2 size={11} />
-          <span className="hidden sm:inline">{deleteLabel}</span>
+          <span className="hidden sm:inline">{resolvedDeleteLabel}</span>
         </button>
       )}
     </div>
@@ -596,6 +618,7 @@ function MapSketch({
   label?: string;
   showStops?: boolean;
 }) {
+  const { t } = useLocale();
   const path = routePath(points);
   const patternId = `route-grid-${Math.abs(hashString(seed))}`;
 
@@ -604,7 +627,7 @@ function MapSketch({
       viewBox="0 0 100 100"
       className="absolute inset-0 h-full w-full"
       role="img"
-      aria-label={label || "地图缩略图"}
+      aria-label={label || t("feed.mapAlt")}
     >
       <defs>
         <pattern id={patternId} width="20" height="20" patternUnits="userSpaceOnUse">

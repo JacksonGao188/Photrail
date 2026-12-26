@@ -1,13 +1,20 @@
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Camera, Clock, MapPin, Sparkles, Star, Ticket, Trees } from "lucide-react";
+import { CITY_OPTIONS_EN } from "@photrail/shared";
 import { MapView } from "@/components/MapView";
 import { PostCard } from "@/components/PostCard";
 import { SmartImage } from "@/components/SmartImage";
+import { useLocale, type Locale } from "@/i18n/LocaleContext";
 import * as api from "@/api";
+
+function localizeCity(locale: Locale, name: string): string {
+  return locale === "en" ? CITY_OPTIONS_EN[name] ?? name : name;
+}
 
 export function POIPage() {
   const { id = "" } = useParams();
+  const { locale, t } = useLocale();
   const poiQuery = useQuery({ queryKey: ["poi", id], queryFn: () => api.fetchPOI(id), enabled: Boolean(id) });
   const posts = useQuery({
     queryKey: ["poi-posts", id],
@@ -26,10 +33,10 @@ export function POIPage() {
   if (poiQuery.isError || !poiQuery.data) {
     return (
       <div className="mx-auto max-w-lg px-5 py-24 text-center">
-        <p className="display text-3xl">这处风景暂时走丢了</p>
-        <p className="mt-2 text-sm text-stone">可能已下线，或链接有误。</p>
+        <p className="display text-3xl">{t("feed.poi.notFound")}</p>
+        <p className="mt-2 text-sm text-stone">{t("feed.poi.notFoundDesc")}</p>
         <Link to="/explore" className="btn-primary btn-sm mt-6">
-          回到发现
+          {t("feed.poi.backExplore")}
         </Link>
       </div>
     );
@@ -37,13 +44,14 @@ export function POIPage() {
 
   const poi = poiQuery.data.poi;
   const related = posts.data?.items ?? [];
+  const cityLabel = localizeCity(locale, poi.city);
 
   return (
     <div>
       <div className="mx-auto w-full max-w-[935px] px-4 pb-14 pt-4 sm:px-6 sm:pt-6">
         <button type="button" onClick={() => history.back()} className="btn-ghost btn-sm -ml-2">
           <ArrowLeft size={14} />
-          返回
+          {t("feed.action.back")}
         </button>
 
         <div className="relative mt-4 overflow-hidden rounded-lg border border-line">
@@ -59,7 +67,7 @@ export function POIPage() {
             <div>
               <p className="flex items-center gap-1.5 text-[11px] tracking-[0.02em] text-white/75">
                 <MapPin size={12} />
-                {poi.city} · {poi.district} · {poi.category}
+                {cityLabel} · {poi.district} · {poi.category}
               </p>
               <h1 className="display mt-2 text-3xl font-medium sm:text-4xl">{poi.name}</h1>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/85">
@@ -74,21 +82,21 @@ export function POIPage() {
                   <Clock size={13} /> {poi.openingHours}
                 </span>
                 <span className="flex items-center gap-1">
-                  <Trees size={13} /> 最佳 {poi.bestSeason}
+                  <Trees size={13} /> {t("feed.poi.bestSeason", { season: poi.bestSeason })}
                 </span>
               </div>
             </div>
             <Link to={`/create?poiId=${poi.id}`} className="btn bg-paper text-ink hover:bg-ink hover:text-paper">
               <Camera size={15} />
-              在这里发布
+              {t("feed.poi.postHere")}
             </Link>
           </div>
         </div>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
           <div>
-            <p className="kicker">地点信息</p>
-            <h2 className="display mt-2 text-2xl font-medium">关于这里</h2>
+            <p className="kicker">{t("feed.poi.locationInfo")}</p>
+            <h2 className="display mt-2 text-2xl font-medium">{t("feed.poi.about")}</h2>
             <p className="mt-4 max-w-2xl text-[15px] leading-[1.9] text-ink-soft/90">{poi.description}</p>
             <div className="mt-5 flex flex-wrap gap-2">
               {poi.tags.map((tag) => (
@@ -100,10 +108,12 @@ export function POIPage() {
 
             <div className="mt-10 flex items-end justify-between">
               <div>
-                <p className="kicker">旅人镜头</p>
-                <h2 className="display mt-2 text-2xl font-medium">大家在这里拍下的</h2>
+                <p className="kicker">{t("feed.poi.lens")}</p>
+                <h2 className="display mt-2 text-2xl font-medium">{t("feed.poi.takenHere")}</h2>
               </div>
-              <span className="text-[11px] text-stone">{related.length} 篇</span>
+              <span className="text-[11px] text-stone">
+                {t("feed.postCountUnit", { count: related.length })}
+              </span>
             </div>
 
             {posts.isLoading ? (
@@ -120,9 +130,9 @@ export function POIPage() {
               </div>
             ) : (
               <div className="surface mt-5 px-6 py-12 text-center">
-                <p className="display text-lg">还没有人分享这里的照片</p>
+                <p className="display text-lg">{t("feed.poi.empty")}</p>
                 <Link to={`/create?poiId=${poi.id}`} className="btn-coral btn-sm mt-3">
-                  发布第一张
+                  {t("feed.poi.firstPhoto")}
                 </Link>
               </div>
             )}
@@ -135,25 +145,25 @@ export function POIPage() {
               zoom={14}
             />
             <div className="surface p-5">
-              <p className="kicker">AI 行程</p>
+              <p className="kicker">{t("feed.poi.aiItinerary")}</p>
               <p className="display mt-2 text-lg leading-snug">
-                把 {poi.name} 排进你的 {poi.city} 行程
+                {t("feed.poi.addToTrip", { poi: poi.name, city: cityLabel })}
               </p>
               <p className="mt-2 text-xs leading-relaxed text-stone">
-                AI 会根据距离、开放时间与你的兴趣，自动安排每天的顺序。
+                {t("feed.poi.aiNote")}
               </p>
               <Link to={`/ai?city=${encodeURIComponent(poi.city)}`} className="btn-primary btn-sm mt-4 w-full">
                 <Sparkles size={13} />
-                生成 {poi.city} 攻略
+                {t("feed.poi.generateCityGuide", { city: cityLabel })}
               </Link>
               <Link to={`/routes?city=${encodeURIComponent(poi.city)}`} className="btn-outline btn-sm mt-2 w-full">
-                规划一条路线
+                {t("feed.poi.planRoute")}
               </Link>
             </div>
             <div className="surface p-5 text-xs leading-relaxed text-stone">
-              <p className="mb-2 font-medium text-ink">坐标</p>
+              <p className="mb-2 font-medium text-ink">{t("feed.poi.coordinates")}</p>
               <p className="font-mono">{poi.lat.toFixed(5)}, {poi.lng.toFixed(5)}</p>
-              <p className="mt-3">照片元数据中的 GPS 位置会与这里关联，方便按地点回看旅程。</p>
+              <p className="mt-3">{t("feed.poi.gpsNote")}</p>
             </div>
           </aside>
         </div>

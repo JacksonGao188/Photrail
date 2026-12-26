@@ -1,5 +1,13 @@
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/i18n/LocaleContext";
+import type { MessageKey } from "@/i18n/LocaleContext";
 import { THEME_MODES, useTheme } from "@/theme/ThemeContext";
+
+const THEME_LABEL_KEYS: Record<string, MessageKey> = {
+  light: "theme.light",
+  dark: "theme.dark",
+  system: "theme.system",
+};
 
 /**
  * 三档主题选择：白日 / 暗黑 / 跟随系统。
@@ -7,11 +15,12 @@ import { THEME_MODES, useTheme } from "@/theme/ThemeContext";
  */
 export function ThemeSwitch({ className }: { className?: string }) {
   const { mode, setMode } = useTheme();
+  const { t } = useLocale();
 
   return (
     <div
       role="radiogroup"
-      aria-label="主题"
+      aria-label={t("theme.label")}
       className={cn(
         "inline-flex shrink-0 items-center gap-0.5 rounded-full border border-line bg-paper p-0.5",
         className,
@@ -31,7 +40,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
               checked ? "bg-ink font-medium text-paper" : "text-stone hover:text-ink",
             )}
           >
-            {option.label}
+            {t(THEME_LABEL_KEYS[option.value] ?? "theme.system")}
           </button>
         );
       })}

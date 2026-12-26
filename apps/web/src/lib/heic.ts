@@ -4,6 +4,7 @@
  */
 
 import { inferCameraBrand } from "@photrail/shared";
+import { getStoredLocale, translate } from "@/i18n/LocaleContext";
 
 export function isHeicFile(file: File): boolean {
   return /\.(heic|heif)$/i.test(file.name) || /^image\/hei[cf]/i.test(file.type);
@@ -43,7 +44,7 @@ export async function convertHeicToJpeg(file: File): Promise<File> {
     quality: 0.92,
   });
   const blob = Array.isArray(output) ? output[0] : output;
-  if (!blob) throw new Error("HEIC 转换失败");
+  if (!blob) throw new Error(translate(getStoredLocale(), "create.heic.convertFailed"));
 
   return new File([blob], file.name.replace(/\.(heic|heif)$/i, ".jpg"), {
     type: "image/jpeg",

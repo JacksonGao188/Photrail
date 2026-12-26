@@ -1,7 +1,6 @@
 import {
   cameraBrandLabel,
   findWatermarkTemplate,
-  genderLabel,
   inferCameraBrand,
   isCameraBrand,
   normalizeCameraBrandMark,
@@ -10,10 +9,17 @@ import {
   type ExifMeta,
   type WatermarkLayout,
 } from "@photrail/shared";
+import { getStoredLocale, translate } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 
 /** 底片明暗：深色照片用模版的 ink，浅色照片用 inkOnLight（设置页预览可切换） */
 export type WatermarkTone = "dark" | "light";
+
+/** 水印里的性别文案：调用方未传 genderText 时按当前语言映射 */
+function localizedGenderLabel(gender: string | undefined): string {
+  if (gender !== "male" && gender !== "female") return "";
+  return translate(getStoredLocale(), gender === "male" ? "gender.male" : "gender.female");
+}
 
 interface WatermarkProps {
   template: string;
@@ -22,6 +28,8 @@ interface WatermarkProps {
   displayName?: string;
   /** 作者性别：male → 男、female → 女；未设置（空串）时水印省略性别 */
   gender?: string;
+  /** 可选的展示文案覆盖（如英文界面传 Female），缺省按 genderLabel 映射 */
+  genderText?: string;
   /**
    * 相机品牌（canon / nikon / sony / fujifilm / leica / dji / apple），来自用户资料设置。
    * 照片 EXIF 识别出的品牌（exif.cameraBrand，含服务端文件名兜底推断）优先于它；
@@ -276,6 +284,7 @@ function WatermarkBody({
   username,
   displayName,
   gender,
+  genderText,
   city,
   date,
   exif,
@@ -303,12 +312,12 @@ function WatermarkBody({
   const dot = withAlpha(definition.accent, 0.9);
 
   // 内容三级：机型 > 参数（光圈 / 快门 / ISO）> 版权（含 gender，中文由 genderLabel 映射）
-  const genderText = genderLabel(gender);
+  const resolvedGenderText = genderText ?? localizedGenderLabel(gender);
   const author = `@${username}`;
   const year =
     ((exif?.dateTaken || date || "").match(/\d{4}/) ?? [String(new Date().getFullYear())])[0];
   const model = (exif?.camera || displayName || BRAND).trim();
-  const copyright = `© ${year} ${author}${genderText ? ` · ${genderText}` : ""}`;
+  const copyright = `© ${year} ${author}${resolvedGenderText ? ` · ${resolvedGenderText}` : ""}`;
   // 参数：徕卡用中点分隔（镜头 · 光圈 · 快门 · ISO），哈苏用斜杠分隔；
   // 照片没有 EXIF 时退回地名与日期，任何照片上都有内容可渲染。
   const spec = [exif?.focalLength, exif?.aperture, exif?.shutter, exif?.iso && `ISO ${exif.iso}`]

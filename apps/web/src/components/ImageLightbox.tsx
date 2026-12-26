@@ -18,6 +18,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { Media } from "@photrail/shared";
+import { useLocale } from "@/i18n/LocaleContext";
 import { cn, filterClass } from "@/lib/utils";
 
 /** 100% 为适应画布，允许进一步缩小到 50% */
@@ -50,6 +51,7 @@ function distanceOf(points: { x: number; y: number }[]) {
  * 通过 portal 挂在 body 上，避免被详情页的 overflow / 层叠上下文裁切。
  */
 export function ImageLightbox({ images, index, title, onIndexChange, onClose }: ImageLightboxProps) {
+  const { t } = useLocale();
   const total = images.length;
   const image = images[index] ?? images[0];
 
@@ -257,7 +259,7 @@ export function ImageLightbox({ images, index, title, onIndexChange, onClose }: 
       className="fixed inset-0 z-120 flex flex-col bg-black/95 text-white backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="图片预览"
+      aria-label={t("feed.lightbox.aria")}
     >
       {/* 顶栏：标题 / 序号 / 关闭 */}
       <header className="relative z-20 flex items-start justify-between gap-4 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
@@ -270,8 +272,8 @@ export function ImageLightbox({ images, index, title, onIndexChange, onClose }: 
         <button
           type="button"
           onClick={onClose}
-          aria-label="关闭预览"
-          title="关闭预览"
+          aria-label={t("feed.lightbox.close")}
+          title={t("feed.lightbox.close")}
           autoFocus
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/90 backdrop-blur transition hover:bg-white/20 active:scale-95"
         >
@@ -291,7 +293,7 @@ export function ImageLightbox({ images, index, title, onIndexChange, onClose }: 
         <img
           key={image.id}
           src={image.url}
-          alt={title || "旅记照片"}
+          alt={title || t("feed.photoAlt")}
           draggable={false}
           onDragStart={(event) => event.preventDefault()}
           onClick={(event) => event.stopPropagation()}
@@ -317,7 +319,7 @@ export function ImageLightbox({ images, index, title, onIndexChange, onClose }: 
           <button
             type="button"
             onClick={() => onIndexChange((index - 1 + total) % total)}
-            aria-label="上一张图片"
+            aria-label={t("feed.prevImage")}
             className="absolute left-2 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur transition hover:bg-black/70 active:scale-95 sm:left-5"
           >
             <ChevronLeft size={22} />
@@ -325,7 +327,7 @@ export function ImageLightbox({ images, index, title, onIndexChange, onClose }: 
           <button
             type="button"
             onClick={() => onIndexChange((index + 1) % total)}
-            aria-label="下一张图片"
+            aria-label={t("feed.nextImage")}
             className="absolute right-2 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white backdrop-blur transition hover:bg-black/70 active:scale-95 sm:right-5"
           >
             <ChevronRight size={22} />
@@ -336,26 +338,26 @@ export function ImageLightbox({ images, index, title, onIndexChange, onClose }: 
       {/* 底部工具条 */}
       <div className="relative z-20 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-1">
         <div className="flex items-center gap-0.5 rounded-full border border-white/15 bg-black/60 p-1 backdrop-blur-md">
-          <ToolButton label="缩小" onClick={() => zoomBy(1 / ZOOM_STEP)} disabled={scale <= MIN_SCALE}>
+          <ToolButton label={t("feed.lightbox.zoomOut")} onClick={() => zoomBy(1 / ZOOM_STEP)} disabled={scale <= MIN_SCALE}>
             <ZoomOut size={17} />
           </ToolButton>
           <span className="min-w-12 text-center text-[11px] font-medium tabular-nums text-white/70">
             {Math.round(scale * 100)}%
           </span>
-          <ToolButton label="放大" onClick={() => zoomBy(ZOOM_STEP)} disabled={scale >= MAX_SCALE}>
+          <ToolButton label={t("feed.lightbox.zoomIn")} onClick={() => zoomBy(ZOOM_STEP)} disabled={scale >= MAX_SCALE}>
             <ZoomIn size={17} />
           </ToolButton>
 
           <span className="mx-1 h-5 w-px bg-white/15" />
 
-          <ToolButton label="向左旋转" onClick={() => setRotation((current) => current - 90)}>
+          <ToolButton label={t("feed.lightbox.rotateLeft")} onClick={() => setRotation((current) => current - 90)}>
             <RotateCcw size={17} />
           </ToolButton>
-          <ToolButton label="向右旋转" onClick={() => setRotation((current) => current + 90)}>
+          <ToolButton label={t("feed.lightbox.rotateRight")} onClick={() => setRotation((current) => current + 90)}>
             <RotateCw size={17} />
           </ToolButton>
           <ToolButton
-            label={flipped ? "取消镜像" : "镜像"}
+            label={flipped ? t("feed.lightbox.unflip") : t("feed.lightbox.flip")}
             onClick={() => setFlipped((current) => !current)}
             active={flipped}
           >
@@ -364,7 +366,7 @@ export function ImageLightbox({ images, index, title, onIndexChange, onClose }: 
 
           <span className="mx-1 h-5 w-px bg-white/15" />
 
-          <ToolButton label="重置" onClick={reset}>
+          <ToolButton label={t("feed.lightbox.reset")} onClick={reset}>
             <RefreshCw size={16} />
           </ToolButton>
         </div>

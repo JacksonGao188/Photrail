@@ -6,6 +6,7 @@ import {
   type FootprintPosterResult,
 } from "@/lib/footprintPoster";
 import { useToast } from "@/components/Toast";
+import { useLocale } from "@/i18n/LocaleContext";
 
 interface FootprintPosterDialogProps {
   data: FootprintPosterData;
@@ -17,6 +18,7 @@ interface FootprintPosterDialogProps {
  * 支持保存 PNG 或调用系统分享面板。
  */
 export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogProps) {
+  const { locale, t } = useLocale();
   const { toast } = useToast();
   const [result, setResult] = useState<FootprintPosterResult | null>(null);
   const [error, setError] = useState("");
@@ -29,12 +31,12 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
     setLoading(true);
     setError("");
     setResult(null);
-    renderFootprintPoster(data)
+    renderFootprintPoster(data, locale)
       .then((poster) => {
         if (alive) setResult(poster);
       })
       .catch((err) => {
-        if (alive) setError(err instanceof Error ? err.message : "海报生成失败，请稍后重试");
+        if (alive) setError(err instanceof Error ? err.message : t("profile.poster.generateFailedRetry"));
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -42,7 +44,7 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
     return () => {
       alive = false;
     };
-  }, [data, attempt]);
+  }, [data, attempt, locale, t]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -68,7 +70,7 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-    toast("足迹海报已保存");
+    toast(t("profile.poster.saved"));
   }
 
   async function share() {
@@ -77,7 +79,7 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
     if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
       setSharing(true);
       try {
-        await navigator.share({ files: [file], title: "我的旅行足迹 · 影迹" });
+        await navigator.share({ files: [file], title: t("profile.poster.shareTitle") });
       } catch {
         // 用户取消系统分享时不提示错误
       } finally {
@@ -86,7 +88,7 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
       return;
     }
     download();
-    toast("当前浏览器不支持系统分享，已为你保存海报", "info");
+    toast(t("profile.poster.shareUnsupported"), "info");
   }
 
   return (
@@ -98,7 +100,7 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="旅行足迹海报"
+        aria-label={t("profile.poster.dialogAria")}
         className="relative flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
@@ -106,16 +108,16 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-sm font-semibold">
               <ImageDown size={16} className="text-ink-soft" />
-              旅行足迹海报
+              {t("profile.poster.heading")}
             </p>
             <p className="mt-0.5 text-[11px] text-stone">
-              1080 × 1440 PNG · 含国家统计、影迹 logo 与品牌标识
+              {t("profile.poster.subtitle")}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="关闭海报预览"
+            aria-label={t("profile.poster.closePreview")}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-stone transition hover:bg-cream hover:text-ink"
           >
             <X size={17} />
@@ -126,20 +128,20 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
           {loading && (
             <div className="mx-auto flex aspect-[3/4] max-h-[68vh] w-full max-w-[420px] flex-col items-center justify-center gap-3 rounded-lg border border-line bg-paper">
               <Loader2 size={26} className="animate-spin text-ink-soft" />
-              <p className="text-xs text-stone">正在把足迹排成一张海报…</p>
+              <p className="text-xs text-stone">{t("profile.poster.rendering")}</p>
             </div>
           )}
 
           {!loading && error && (
             <div className="mx-auto flex aspect-[3/4] max-h-[68vh] w-full max-w-[420px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-line bg-paper px-6 text-center">
-              <p className="text-sm font-semibold">海报生成失败</p>
+              <p className="text-sm font-semibold">{t("profile.poster.failed")}</p>
               <p className="text-[11px] leading-relaxed text-stone">{error}</p>
               <button
                 type="button"
                 onClick={() => setAttempt((current) => current + 1)}
                 className="btn-outline btn-sm mt-1"
               >
-                <RefreshCw size={13} /> 重试
+                <RefreshCw size={13} /> {t("profile.poster.retry")}
               </button>
             </div>
           )}
@@ -147,7 +149,7 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
           {!loading && !error && result && (
             <img
               src={result.dataUrl}
-              alt="我的旅行足迹海报"
+              alt={t("profile.poster.imageAlt")}
               className="mx-auto max-h-[68vh] w-auto rounded-lg shadow-[0_18px_50px_rgba(0,0,0,0.18)]"
             />
           )}
@@ -155,13 +157,11 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3.5">
           <p className="max-w-md text-[10.5px] leading-relaxed text-stone">
-            {data.qrUrl
-              ? "海报右下角的二维码可以直接打开你的公开足迹地图，方便分享给朋友。"
-              : "当前足迹地图仅自己可见，海报未附二维码；在设置里公开后重新生成即可。"}
+            {data.qrUrl ? t("profile.poster.qrNote") : t("profile.poster.privateNote")}
           </p>
           <div className="flex items-center gap-2">
             <button type="button" onClick={onClose} className="btn-ghost btn-sm">
-              关闭
+              {t("profile.close")}
             </button>
             <button
               type="button"
@@ -170,7 +170,7 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
               className="btn-outline btn-sm"
             >
               {sharing ? <Loader2 size={14} className="animate-spin" /> : <Share2 size={14} />}
-              {sharing ? "分享中…" : "系统分享"}
+              {sharing ? t("profile.poster.sharing") : t("profile.poster.systemShare")}
             </button>
             <button
               type="button"
@@ -179,7 +179,7 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
               className="btn-primary btn-sm"
             >
               <Download size={14} />
-              保存海报
+              {t("profile.poster.save")}
             </button>
           </div>
         </div>

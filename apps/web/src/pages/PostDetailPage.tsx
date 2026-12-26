@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import type { Comment, ExifMeta } from "@photrail/shared";
-import { PHOTO_FILTERS, genderLabel } from "@photrail/shared";
+import { CITY_OPTIONS_EN, PHOTO_FILTERS } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -34,12 +34,18 @@ import { LivePhotoView } from "@/components/LivePhotoView";
 import { SmartImage } from "@/components/SmartImage";
 import { Watermark } from "@/components/Watermark";
 import { useToast } from "@/components/Toast";
+import { useLocale, type Locale } from "@/i18n/LocaleContext";
 import { cn, filterClass, formatDate, gradientFor, timeAgo } from "@/lib/utils";
 import * as api from "@/api";
+
+function localizeCity(locale: Locale, name: string): string {
+  return locale === "en" ? CITY_OPTIONS_EN[name] ?? name : name;
+}
 
 export function PostDetailPage() {
   const { id = "" } = useParams();
   const { user } = useAuth();
+  const { locale, t } = useLocale();
   const { toast } = useToast();
   const { confirm } = useConfirm();
   const navigate = useNavigate();
@@ -76,7 +82,7 @@ export function PostDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ["comments", id] });
       void queryClient.invalidateQueries({ queryKey: ["post", id] });
     },
-    onError: (err) => toast(err instanceof Error ? err.message : "评论失败", "error"),
+    onError: (err) => toast(err instanceof Error ? err.message : t("feed.comment.failed"), "error"),
   });
 
   const mentionCandidates = useMemo(() => {
@@ -181,7 +187,7 @@ export function PostDetailPage() {
 
   function openMentions() {
     if (!user) {
-      toast("登录后就可以 @ 好友啦", "info");
+      toast(t("feed.loginToCommentMention"), "info");
       navigate("/auth");
       return;
     }
@@ -248,7 +254,7 @@ export function PostDetailPage() {
 
   function startReply(target: Comment) {
     if (!user) {
-      toast("登录后就可以回复啦", "info");
+      toast(t("feed.loginToReply"), "info");
       navigate("/auth");
       return;
     }
@@ -286,8 +292,8 @@ export function PostDetailPage() {
   if (postQuery.isError || !postQuery.data) {
     return (
       <div className="mx-auto max-w-lg px-5 py-24 text-center">
-        <p className="display text-3xl">这篇旅记不见了</p>
-        <Link to="/" className="btn-primary btn-sm mt-6">回到首页</Link>
+        <p className="display text-3xl">{t("feed.postNotFound")}</p>
+        <Link to="/" className="btn-primary btn-sm mt-6">{t("feed.backHome")}</Link>
       </div>
     );
   }
@@ -297,7 +303,19 @@ export function PostDetailPage() {
   const isMine = user?.id === post.user.id;
   const guideId = post.metadata?.guideId as string | undefined;
   const routeId = post.metadata?.routeId as string | undefined;
-  const filterName = PHOTO_FILTERS.find((f) => f.id === (media?.filter || "original"))?.name;
+  const filter = PHOTO_FILTERS.find((f) => f.id === (media?.filter || "original"));
+  const filterName = filter
+    ? locale === "en"
+      ? filter.nameEn
+      : filter.name
+    : t("feed.originalFilter");
+  const genderText =
+    post.user.gender === "male"
+      ? t("gender.male")
+      : post.user.gender === "female"
+        ? t("gender.female")
+        : "";
+  const cityLabel = localizeCity(locale, post.city);
 
   // 全屏预览只在图片之间切换，视频保留原地的播放器
   const imageMedia = post.media.filter((item) => item.kind !== "video");
@@ -314,11 +332,11 @@ export function PostDetailPage() {
   }
 
   async function remove() {
-    const linked = post.type === "guide" ? "关联的 AI 攻略 / 路线也会一起删除。" : "";
+    const linked = post.type === "guide" ? t("feed.delete.linkedGuide") : "";
     const ok = await confirm({
-      title: `删除「${post.title || "这篇旅记"}」？`,
-      description: `${linked}删除后无法恢复。`,
-      confirmText: "删除",
+      title: t("feed.delete.title", { title: post.title || t("feed.delete.untitled") }),
+      description: t("feed.delete.description", { linked }),
+      confirmText: t("feed.action.delete"),
       tone: "danger",
     });
     if (!ok) return;
@@ -329,10 +347,10 @@ export function PostDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ["profile", post.user.username] });
       void queryClient.invalidateQueries({ queryKey: ["guides"] });
       void queryClient.invalidateQueries({ queryKey: ["routes"] });
-      toast("已删除");
+      toast(t("feed.deleted"));
       navigate("/");
     } catch (err) {
-      toast(err instanceof Error ? err.message : "删除失败", "error");
+      toast(err instanceof Error ? err.message : t("feed.delete.failed"), "error");
     }
   }
 
@@ -351,15 +369,15 @@ export function PostDetailPage() {
     <div className="mx-auto w-full max-w-[935px] px-4 py-5 sm:px-6 sm:py-7">
       <div className="flex items-center justify-between">
         <button type="button" onClick={() => history.back()} className="btn-ghost btn-sm -ml-2">
-          <ArrowLeft size={14} /> 返回
+          <ArrowLeft size={14} /> {t("feed.action.back")}
         </button>
         {isMine && (
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => setEditing(true)} className="btn-ghost btn-sm">
-              <Pencil size={14} /> 编辑
+              <Pencil size={14} /> {t("feed.action.edit")}
             </button>
             <button type="button" onClick={() => void remove()} className="btn-ghost btn-sm text-like hover:bg-like/10">
-              <Trash2 size={14} /> 删除
+              <Trash2 size={14} /> {t("feed.action.delete")}
             </button>
           </div>
         )}
@@ -380,7 +398,7 @@ export function PostDetailPage() {
                 post.media.length > 1 && (slideDir === 1 ? "media-slide-next" : "media-slide-prev"),
                 canPreview && "cursor-zoom-in",
               )}
-              title={canPreview ? "点击查看大图" : undefined}
+              title={canPreview ? t("feed.clickToZoom") : undefined}
               onClick={() => {
                 if (!canPreview || suppressClick.current) return;
                 setLightboxOpen(true);
@@ -408,7 +426,7 @@ export function PostDetailPage() {
                       >
                         <SmartImage
                           src={media.url}
-                          alt={post.title || "旅记照片"}
+                          alt={post.title || t("feed.photoAlt")}
                           seed={post.id}
                           className="h-full w-full"
                           imgClassName={filterClass(media.filter)}
@@ -418,7 +436,7 @@ export function PostDetailPage() {
                     ) : (
                       <SmartImage
                         src={media.url}
-                        alt={post.title || "旅记照片"}
+                        alt={post.title || t("feed.photoAlt")}
                         seed={post.id}
                         className="max-h-[680px] aspect-[4/5] w-full"
                         imgClassName={filterClass(media.filter)}
@@ -431,9 +449,10 @@ export function PostDetailPage() {
                       username={post.user.username}
                       displayName={post.user.displayName}
                       gender={post.user.gender}
+                      genderText={genderText || undefined}
                       cameraBrand={post.user.cameraBrand}
                       cameraBrandMark={post.user.cameraBrandMark}
-                      city={post.city}
+                      city={cityLabel}
                       date={formatDate(post.createdAt)}
                       exif={media.exif}
                     />
@@ -456,7 +475,7 @@ export function PostDetailPage() {
                 <button
                   type="button"
                   onClick={() => step(-1)}
-                  aria-label="上一张照片"
+                  aria-label={t("feed.prevPhoto")}
                   className="absolute left-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur transition hover:bg-black/65 active:scale-95 sm:left-3 sm:h-10 sm:w-10"
                 >
                   <ChevronLeft size={20} />
@@ -464,7 +483,7 @@ export function PostDetailPage() {
                 <button
                   type="button"
                   onClick={() => step(1)}
-                  aria-label="下一张照片"
+                  aria-label={t("feed.nextPhoto")}
                   className="absolute right-2 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur transition hover:bg-black/65 active:scale-95 sm:right-3 sm:h-10 sm:w-10"
                 >
                   <ChevronRight size={20} />
@@ -504,14 +523,14 @@ export function PostDetailPage() {
                     i === mediaIndex ? "border-ink" : "border-transparent opacity-60 hover:opacity-100",
                   )}
                 >
-                  <img src={m.thumbUrl || m.url} alt={`第 ${i + 1} 张`} loading="lazy" className={cn("h-full w-full object-cover", filterClass(m.filter))} />
+                  <img src={m.thumbUrl || m.url} alt={t("feed.thumbAlt", { n: i + 1 })} loading="lazy" className={cn("h-full w-full object-cover", filterClass(m.filter))} />
                 </button>
               ))}
             </div>
           )}
 
           {isMine && media?.exif && Object.keys(media.exif).length > 0 && (
-            <ExifPanel exif={media.exif} filterName={filterName || "原图"} />
+            <ExifPanel exif={media.exif} filterName={filterName} />
           )}
         </div>
 
@@ -519,11 +538,17 @@ export function PostDetailPage() {
         <div>
           <div className="flex items-center gap-2 text-[11px] text-stone">
             <span className={cn("rounded-full px-2.5 py-1 font-semibold tracking-wide", post.type === "guide" ? "bg-mist text-ink-soft" : "bg-ink/5 text-ink-soft")}>
-              {post.type === "guide" ? "AI 攻略" : post.type === "video" ? "影像" : post.type === "text" ? "随笔" : "旅记"}
+              {post.type === "guide"
+                ? t("feed.typeLabel.guide")
+                : post.type === "video"
+                  ? t("feed.typeLabel.video")
+                  : post.type === "text"
+                    ? t("feed.typeLabel.text")
+                    : t("feed.typeLabel.photo")}
             </span>
             {post.city && (
               <span className="flex items-center gap-1">
-                <MapPin size={11} /> {post.locationName || post.city}
+                <MapPin size={11} /> {post.locationName || cityLabel}
               </span>
             )}
             <span>·</span>
@@ -531,7 +556,7 @@ export function PostDetailPage() {
           </div>
 
           <h1 className="display mt-3 text-2xl font-medium leading-tight sm:text-3xl">
-            {post.title || "无题旅记"}
+            {post.title || t("feed.untitledPost")}
           </h1>
           <p className="mt-5 whitespace-pre-wrap text-[15px] leading-[1.95] text-ink-soft/90">{post.content}</p>
 
@@ -552,9 +577,9 @@ export function PostDetailPage() {
             >
               <span className="flex items-center gap-2">
                 <Sparkles size={15} />
-                {guideId ? "打开完整 AI 攻略" : "打开完整路线"}
+                {guideId ? t("feed.openGuide") : t("feed.openRoute")}
               </span>
-              <span className="text-xs">查看 →</span>
+              <span className="text-xs">{t("feed.viewArrow")}</span>
             </Link>
           )}
 
@@ -565,7 +590,7 @@ export function PostDetailPage() {
             >
               <SmartImage src={post.poi.coverUrl} alt={post.poi.name} seed={post.poi.id} className="h-12 w-12 rounded-md" />
               <div className="min-w-0">
-                <p className="text-[10px] text-stone">关联景点</p>
+                <p className="text-[10px] text-stone">{t("feed.relatedPoi")}</p>
                 <p className="truncate text-sm font-medium">{post.poi.name}</p>
               </div>
             </Link>
@@ -579,34 +604,37 @@ export function PostDetailPage() {
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-sm font-medium">
                 <span className="truncate">{post.user.displayName}</span>
-                {genderLabel(post.user.gender) && (
+                {genderText && (
                   <span className="shrink-0 rounded-full border border-line px-1.5 py-px text-[10px] font-normal text-ink-soft">
-                    {genderLabel(post.user.gender)}
+                    {genderText}
                   </span>
                 )}
               </p>
               <p className="truncate text-xs text-stone">
-                @{post.user.username} {post.user.homeCity ? `· 常驻 ${post.user.homeCity}` : ""}
+                @{post.user.username} {post.user.homeCity ? t("feed.homeCity", { city: post.user.homeCity }) : ""}
               </p>
             </div>
-            <span className="ml-auto text-[11px] text-stone">{post.user.counts?.followers ?? 0} 粉丝</span>
+            <span className="ml-auto text-[11px] text-stone">
+              {t("feed.followers", { count: post.user.counts?.followers ?? 0 })}
+            </span>
           </Link>
 
           {/* 评论 */}
           <div id="comments" className="mt-8 scroll-mt-6">
             <h2 className="flex items-center gap-2 text-base font-semibold">
-              评论 <span className="text-sm font-normal text-stone">{commentsQuery.data?.items.length ?? 0}</span>
+              {t("feed.comments.title")}{" "}
+              <span className="text-sm font-normal text-stone">{commentsQuery.data?.items.length ?? 0}</span>
             </h2>
 
             {replyTo && (
               <div className="mt-4 flex items-center gap-2 rounded-lg border border-line bg-mist/60 px-3 py-2 text-xs text-ink-soft">
                 <span className="truncate">
-                  正在回复 <span className="font-medium">@{replyTo.username}</span>
+                  {t("feed.comments.replyingTo")} <span className="font-medium">@{replyTo.username}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setReplyTo(null)}
-                  aria-label="取消回复"
+                  aria-label={t("feed.comments.cancelReply")}
                   className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition hover:bg-ink/10"
                 >
                   <X size={13} />
@@ -629,7 +657,7 @@ export function PostDetailPage() {
               {mentionOpen && (
                 <div className="absolute bottom-full left-0 right-0 z-30 mb-2 overflow-hidden rounded-xl border border-line bg-paper shadow-xl sm:left-10">
                   {filteredMentions.length === 0 ? (
-                    <p className="px-3 py-3 text-xs text-stone">没有可 @ 的用户</p>
+                    <p className="px-3 py-3 text-xs text-stone">{t("feed.comments.noMentions")}</p>
                   ) : (
                     filteredMentions.map((person, i) => (
                       <button
@@ -652,13 +680,13 @@ export function PostDetailPage() {
                   )}
                 </div>
               )}
-              <Avatar name={user?.displayName || "访客"} src={user?.avatarUrl} size="sm" />
+              <Avatar name={user?.displayName || t("feed.guest")} src={user?.avatarUrl} size="sm" />
               <input
                 ref={commentInputRef}
                 value={comment}
                 onChange={handleCommentChange}
                 onKeyDown={handleCommentKeyDown}
-                placeholder={user ? "说点什么… 输入 @ 可提及好友" : "登录后参与讨论"}
+                placeholder={user ? t("feed.comments.placeholder") : t("feed.comments.placeholderGuest")}
                 className="field py-2.5"
                 maxLength={500}
               />
@@ -666,8 +694,8 @@ export function PostDetailPage() {
                 type="button"
                 onClick={openMentions}
                 className="btn-ghost btn-sm shrink-0 px-2"
-                aria-label="提及某人"
-                title="提及某人"
+                aria-label={t("feed.comments.mention")}
+                title={t("feed.comments.mention")}
               >
                 <AtSign size={15} />
               </button>
@@ -675,7 +703,7 @@ export function PostDetailPage() {
                 type="submit"
                 disabled={addComment.isPending || !comment.trim()}
                 className="btn-primary btn-sm shrink-0"
-                aria-label="发送评论"
+                aria-label={t("feed.comments.send")}
               >
                 <Send size={14} />
               </button>
@@ -699,12 +727,14 @@ export function PostDetailPage() {
                         onClick={() => startReply(c)}
                         className="ml-auto text-[10px] text-stone transition hover:text-ink-soft"
                       >
-                        回复
+                        {t("feed.comments.reply")}
                       </button>
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-ink-soft">
                       {c.replyToUsername && (
-                        <span className="font-medium text-ink-soft">回复 @{c.replyToDisplayName || c.replyToUsername}：</span>
+                        <span className="font-medium text-ink-soft">
+                          {t("feed.comments.replyPrefix", { name: c.replyToDisplayName || c.replyToUsername })}
+                        </span>
                       )}
                       {renderCommentContent(c.content)}
                     </p>
@@ -712,7 +742,7 @@ export function PostDetailPage() {
                 </div>
               ))}
               {commentsQuery.data?.items.length === 0 && (
-                <p className="py-4 text-xs text-stone">还没有评论，来聊两句吧。</p>
+                <p className="py-4 text-xs text-stone">{t("feed.comments.empty")}</p>
               )}
             </div>
           </div>
@@ -723,7 +753,7 @@ export function PostDetailPage() {
         <ImageLightbox
           images={imageMedia}
           index={lightboxIndex}
-          title={post.title || "旅记照片"}
+          title={post.title || t("feed.photoAlt")}
           onIndexChange={handleLightboxIndex}
           onClose={() => setLightboxOpen(false)}
         />
@@ -755,16 +785,17 @@ function renderCommentContent(content: string) {
 }
 
 function ExifPanel({ exif, filterName }: { exif: ExifMeta; filterName: string }) {
+  const { t } = useLocale();
   const rows: [string, string | undefined][] = [
-    ["相机", exif.camera],
-    ["镜头", exif.lens],
-    ["拍摄时间", exif.dateTaken],
-    ["光圈", exif.aperture],
-    ["快门", exif.shutter],
-    ["ISO", exif.iso],
-    ["焦距", exif.focalLength],
-    ["尺寸", exif.width && exif.height ? `${exif.width} × ${exif.height}` : undefined],
-    ["定位", exif.gpsLat != null && exif.gpsLng != null ? `${exif.gpsLat.toFixed(4)}, ${exif.gpsLng.toFixed(4)}` : undefined],
+    [t("feed.exif.camera"), exif.camera],
+    [t("feed.exif.lens"), exif.lens],
+    [t("feed.exif.shotAt"), exif.dateTaken],
+    [t("feed.exif.aperture"), exif.aperture],
+    [t("feed.exif.shutter"), exif.shutter],
+    [t("feed.exif.iso"), exif.iso],
+    [t("feed.exif.focalLength"), exif.focalLength],
+    [t("feed.exif.dimensions"), exif.width && exif.height ? `${exif.width} × ${exif.height}` : undefined],
+    [t("feed.exif.location"), exif.gpsLat != null && exif.gpsLng != null ? `${exif.gpsLat.toFixed(4)}, ${exif.gpsLng.toFixed(4)}` : undefined],
   ];
   const visible = rows.filter(([, v]) => v);
   if (visible.length === 0) return null;
@@ -773,9 +804,11 @@ function ExifPanel({ exif, filterName }: { exif: ExifMeta; filterName: string })
     <div className="surface mt-3 p-4">
       <div className="flex items-center justify-between">
         <p className="flex items-center gap-1.5 text-xs font-medium">
-          <Camera size={13} /> 拍摄元数据
+          <Camera size={13} /> {t("feed.exif.title")}
         </p>
-        <span className="rounded-full bg-ink/5 px-2 py-0.5 text-[10px] text-stone">滤镜 · {filterName}</span>
+        <span className="rounded-full bg-ink/5 px-2 py-0.5 text-[10px] text-stone">
+          {t("feed.exif.filter", { filter: filterName })}
+        </span>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-[11px] sm:grid-cols-3">
         {visible.map(([label, value]) => (
@@ -788,7 +821,7 @@ function ExifPanel({ exif, filterName }: { exif: ExifMeta; filterName: string })
         ))}
       </dl>
       <p className="mt-3 text-[10px] leading-relaxed text-stone/80">
-        元数据随照片一同保存；对外展示时仅显示你选择的水印模版。
+        {t("feed.exif.note")}
       </p>
     </div>
   );

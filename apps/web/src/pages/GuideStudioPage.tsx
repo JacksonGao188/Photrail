@@ -15,21 +15,30 @@ import {
   Save,
 } from "lucide-react";
 import type { Guide, GuideRequest, Pace } from "@photrail/shared";
-import { CITY_OPTIONS, INTEREST_OPTIONS, PACE_OPTIONS, TRAVELER_TYPES } from "@photrail/shared";
+import {
+  CITY_OPTIONS,
+  CITY_OPTIONS_EN,
+  INTEREST_OPTIONS,
+  INTEREST_OPTIONS_EN,
+  PACE_OPTIONS,
+  TRAVELER_TYPES,
+} from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { MapView } from "@/components/MapView";
 import { GuideArtwork, getGuidePoints } from "@/components/PostVisual";
 import { SmartImage } from "@/components/SmartImage";
 import { useToast } from "@/components/Toast";
 import { cn, formatDate } from "@/lib/utils";
+import { useLocale } from "@/i18n/LocaleContext";
+import type { MessageKey } from "@/i18n/LocaleContext";
 import * as api from "@/api";
 
-const LOADING_LINES = [
-  "正在翻阅这座城市的景点档案…",
-  "按地理位置为每天的站点排顺…",
-  "计算交通、门票与用餐预算…",
-  "留出看日落和发呆的时间…",
-  "写给出发前的你…",
+const LOADING_LINE_KEYS: MessageKey[] = [
+  "guideRoute.guideStudio.loadingArchives",
+  "guideRoute.guideStudio.loadingSort",
+  "guideRoute.guideStudio.loadingBudget",
+  "guideRoute.guideStudio.loadingSunset",
+  "guideRoute.guideStudio.loadingNote",
 ];
 
 const initialRequest: GuideRequest = {
@@ -43,6 +52,7 @@ const initialRequest: GuideRequest = {
 };
 
 export function GuideStudioPage() {
+  const { locale, t } = useLocale();
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -62,15 +72,17 @@ export function GuideStudioPage() {
       setCached(res.cached);
       window.setTimeout(() => document.getElementById("guide-result")?.scrollIntoView({ behavior: "smooth" }), 80);
     },
-    onError: (err) => toast(err instanceof Error ? err.message : "生成失败", "error"),
+    onError: (err) => toast(err instanceof Error ? err.message : t("guideRoute.guideStudio.generateFailed"), "error"),
   });
 
   const save = useMutation({
     mutationFn: async () => {
-      if (!guide) throw new Error("还没有可保存的攻略");
+      if (!guide) throw new Error(t("guideRoute.guideStudio.nothingToSave"));
       if (!user) {
         navigate(`/auth?next=${encodeURIComponent("/ai")}`);
-        throw new Error("请先登录");
+        const err = new Error(t("guideRoute.common.loginFirst"));
+        err.name = "LoginRequiredError";
+        throw err;
       }
       return api.saveGuide({
         title: guide.title,
@@ -84,12 +96,12 @@ export function GuideStudioPage() {
       });
     },
     onSuccess: (res) => {
-      toast("攻略已保存，并生成了一篇可分享的动态");
+      toast(t("guideRoute.guideStudio.saved"));
       if (res.guide.id) navigate(`/guides/${res.guide.id}`);
     },
     onError: (err) => {
-      if (err instanceof Error && err.message === "请先登录") return;
-      toast(err instanceof Error ? err.message : "保存失败", "error");
+      if (err instanceof Error && err.name === "LoginRequiredError") return;
+      toast(err instanceof Error ? err.message : t("guideRoute.common.saveFailed"), "error");
     },
   });
 
@@ -98,7 +110,7 @@ export function GuideStudioPage() {
   useEffect(() => {
     if (!generate.isPending) return;
     setLine(0);
-    const timer = window.setInterval(() => setLine((v) => (v + 1) % LOADING_LINES.length), 2600);
+    const timer = window.setInterval(() => setLine((v) => (v + 1) % LOADING_LINE_KEYS.length), 2600);
     return () => window.clearInterval(timer);
   }, [generate.isPending]);
 
@@ -107,7 +119,7 @@ export function GuideStudioPage() {
       const exists = prev.interests.includes(value);
       if (exists) return { ...prev, interests: prev.interests.filter((i) => i !== value) };
       if (prev.interests.length >= 5) {
-        toast("最多选择 5 个兴趣", "info");
+        toast(t("guideRoute.guideStudio.maxInterests"), "info");
         return prev;
       }
       return { ...prev, interests: [...prev.interests, value] };
@@ -130,21 +142,20 @@ export function GuideStudioPage() {
       {/* 标题 */}
       <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
-          <p className="kicker">AI 攻略</p>
+          <p className="kicker">{t("guideRoute.guideStudio.kicker")}</p>
           <h1 className="display mt-3 text-[30px] font-medium leading-[1.35] tracking-tight sm:text-[34px]">
-            把想去的地方，
+            {t("guideRoute.guideStudio.heroLine1")}
             <br />
-            交给 AI 排成顺路的一天
+            {t("guideRoute.guideStudio.heroLine2")}
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-soft/85">
-            基于真实景点坐标、开放时间与你的节奏偏好，生成可直接出发的多日行程。
-            未配置模型 Key 时使用内置离线引擎，同样可以完整使用。
+            {t("guideRoute.guideStudio.heroDesc")}
           </p>
         </div>
         <div className="hidden flex-col items-end gap-1 text-right text-[11px] leading-relaxed text-stone lg:flex">
-          <span className="font-medium text-ink">智能引擎</span>
-          <span>在线大模型生成</span>
-          <span>内置离线规划</span>
+          <span className="font-medium text-ink">{t("guideRoute.guideStudio.engineTitle")}</span>
+          <span>{t("guideRoute.guideStudio.engineOnline")}</span>
+          <span>{t("guideRoute.guideStudio.engineOffline")}</span>
         </div>
       </div>
 
@@ -158,7 +169,7 @@ export function GuideStudioPage() {
           }}
         >
           <div>
-            <span className="label">目的地</span>
+            <span className="label">{t("guideRoute.guideStudio.destination")}</span>
             <div className="flex flex-wrap gap-2">
               {CITY_OPTIONS.map((city) => (
                 <button
@@ -168,7 +179,7 @@ export function GuideStudioPage() {
                   className={cn("chip px-4 py-2", req.city === city && "chip-active")}
                 >
                   {req.city === city && <Check size={12} />}
-                  {city}
+                  {locale === "en" ? CITY_OPTIONS_EN[city] ?? city : city}
                 </button>
               ))}
             </div>
@@ -176,7 +187,7 @@ export function GuideStudioPage() {
 
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
             <div>
-              <span className="label">行程天数</span>
+              <span className="label">{t("guideRoute.guideStudio.tripDays")}</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -187,7 +198,7 @@ export function GuideStudioPage() {
                 </button>
                 <div className="flex-1 rounded-lg border border-line bg-cream/60 py-2 text-center">
                   <span className="display text-2xl font-medium">{req.days}</span>
-                  <span className="ml-1 text-xs text-stone">天</span>
+                  <span className="ml-1 text-xs text-stone">{t("guideRoute.guideStudio.dayUnit")}</span>
                 </div>
                 <button
                   type="button"
@@ -200,7 +211,7 @@ export function GuideStudioPage() {
             </div>
 
             <div>
-              <label className="label" htmlFor="budget">总预算（元）</label>
+              <label className="label" htmlFor="budget">{t("guideRoute.guideStudio.totalBudget")}</label>
               <div className="relative">
                 <CircleDollarSign size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone" />
                 <input
@@ -218,8 +229,8 @@ export function GuideStudioPage() {
 
           <div className="mt-6">
             <div className="mb-2 flex items-end justify-between">
-              <span className="label mb-0">兴趣偏好</span>
-              <span className="text-[11px] text-stone">最多 5 个 · 已选 {req.interests.length}</span>
+              <span className="label mb-0">{t("guideRoute.guideStudio.interests")}</span>
+              <span className="text-[11px] text-stone">{t("guideRoute.guideStudio.interestsCount", { count: req.interests.length })}</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {INTEREST_OPTIONS.map((interest) => (
@@ -229,14 +240,14 @@ export function GuideStudioPage() {
                   onClick={() => toggleInterest(interest)}
                   className={cn("chip", req.interests.includes(interest) && "chip-active")}
                 >
-                  {interest}
+                  {locale === "en" ? INTEREST_OPTIONS_EN[interest] ?? interest : interest}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="mt-6">
-            <span className="label">旅行节奏</span>
+            <span className="label">{t("guideRoute.guideStudio.pace")}</span>
             <div className="grid gap-2 sm:grid-cols-3">
               {PACE_OPTIONS.map((pace) => (
                 <button
@@ -248,50 +259,50 @@ export function GuideStudioPage() {
                     req.pace === pace.id ? "border-ink bg-mist/60" : "border-line hover:border-ink/30",
                   )}
                 >
-                  <span className="text-sm font-medium text-ink">{pace.label}</span>
-                  <span className="mt-1 block text-[11px] leading-relaxed text-stone">{pace.hint}</span>
+                  <span className="text-sm font-medium text-ink">{locale === "en" ? pace.labelEn : pace.label}</span>
+                  <span className="mt-1 block text-[11px] leading-relaxed text-stone">{locale === "en" ? pace.hintEn : pace.hint}</span>
                 </button>
               ))}
             </div>
           </div>
 
           <div className="mt-6">
-            <span className="label">同行人</span>
+            <span className="label">{t("guideRoute.guideStudio.traveler")}</span>
             <div className="flex flex-wrap gap-2">
-              {TRAVELER_TYPES.map((t) => (
+              {TRAVELER_TYPES.map((traveler) => (
                 <button
-                  key={t.id}
+                  key={traveler.id}
                   type="button"
-                  onClick={() => setReq((p) => ({ ...p, travelerType: t.id }))}
-                  className={cn("chip", req.travelerType === t.id && "chip-active")}
+                  onClick={() => setReq((p) => ({ ...p, travelerType: traveler.id }))}
+                  className={cn("chip", req.travelerType === traveler.id && "chip-active")}
                 >
-                  {t.label}
+                  {locale === "en" ? traveler.labelEn : traveler.label}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="mt-6">
-            <label className="label" htmlFor="notes">额外要求（可选）</label>
+            <label className="label" htmlFor="notes">{t("guideRoute.guideStudio.extraNotes")}</label>
             <textarea
               id="notes"
               rows={3}
               value={req.extraNotes}
               onChange={(e) => setReq((p) => ({ ...p, extraNotes: e.target.value }))}
               maxLength={300}
-              placeholder="例如：想看日落、少走路、带父母、想拍胶片人像…"
+              placeholder={t("guideRoute.guideStudio.notesPlaceholder")}
               className="field resize-none"
             />
           </div>
 
           <button type="submit" disabled={generate.isPending} className="btn-primary mt-6 w-full py-3.5">
             {generate.isPending ? <Loader2 size={16} strokeWidth={1.5} className="animate-spin" /> : null}
-            {generate.isPending ? "正在规划…" : guide ? "重新生成攻略" : "生成我的旅行攻略"}
+            {generate.isPending ? t("guideRoute.guideStudio.generating") : guide ? t("guideRoute.guideStudio.regenerate") : t("guideRoute.guideStudio.generate")}
             {!generate.isPending && <ArrowRight size={15} strokeWidth={1.5} />}
           </button>
 
           {generate.isPending && (
-            <p className="mt-3 text-center text-[11px] text-stone">{LOADING_LINES[line]}</p>
+            <p className="mt-3 text-center text-[11px] text-stone">{t(LOADING_LINE_KEYS[line])}</p>
           )}
         </form>
 
@@ -300,18 +311,18 @@ export function GuideStudioPage() {
           <div className="surface overflow-hidden">
             <SmartImage
               src="https://picsum.photos/seed/photrail-hangzhou-tea/800/560"
-              alt="旅行灵感"
+              alt={t("guideRoute.guideStudio.asideAlt")}
               seed="ai-aside"
               className="aspect-[4/3]"
             />
             <div className="p-5">
-              <p className="kicker">怎么用</p>
+              <p className="kicker">{t("guideRoute.guideStudio.howToKicker")}</p>
               <ol className="mt-3 space-y-3 text-xs leading-relaxed text-ink-soft/80">
                 {[
-                  "读取城市真实景点与坐标",
-                  "按兴趣与节奏排序，每天 2–4 个站点",
-                  "估算交通、门票、餐饮与住宿预算",
-                  "生成可直接保存分享的图文攻略",
+                  t("guideRoute.guideStudio.howTo1"),
+                  t("guideRoute.guideStudio.howTo2"),
+                  t("guideRoute.guideStudio.howTo3"),
+                  t("guideRoute.guideStudio.howTo4"),
                 ].map((text, i) => (
                   <li key={text} className="flex gap-3">
                     <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line font-mono text-[10px] text-stone">
@@ -326,9 +337,9 @@ export function GuideStudioPage() {
 
           <div className="surface p-5">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-medium">社区最新攻略</p>
+              <p className="text-sm font-medium">{t("guideRoute.guideStudio.latestGuides")}</p>
               <Link to="/explore" className="text-xs text-stone hover:text-ink">
-                更多
+                {t("guideRoute.guideStudio.more")}
               </Link>
             </div>
             <div className="mt-3 space-y-3">
@@ -347,16 +358,16 @@ export function GuideStudioPage() {
                   <div className="min-w-0">
                     <p className="truncate text-xs font-medium group-hover:text-ink">{g.title}</p>
                     <p className="mt-0.5 flex items-center gap-1 text-[11px] text-stone">
-                      <span>{g.city}</span>
+                      <span>{locale === "en" ? CITY_OPTIONS_EN[g.city] ?? g.city : g.city}</span>
                       <span>·</span>
-                      <span>{g.days} 天</span>
+                      <span>{t("guideRoute.common.daysCount", { count: g.days })}</span>
                     </p>
                   </div>
                   <ChevronRight size={13} className="ml-auto shrink-0 text-stone/50" />
                 </Link>
               ))}
               {recent.data?.items.length === 0 && (
-                <p className="text-[11px] text-stone">还没有公开攻略，生成第一篇吧。</p>
+                <p className="text-[11px] text-stone">{t("guideRoute.guideStudio.noGuides")}</p>
               )}
             </div>
           </div>
@@ -369,17 +380,17 @@ export function GuideStudioPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="kicker">
-                {cached ? "来自攻略缓存" : guide.generatedBy === "deepseek" ? "DeepSeek 生成" : guide.generatedBy === "claude" ? "Claude 生成" : "内置引擎生成"}
+                {cached ? t("guideRoute.guideStudio.fromCache") : guide.generatedBy === "deepseek" ? t("guideRoute.common.generatedDeepSeek") : guide.generatedBy === "claude" ? t("guideRoute.common.generatedClaude") : t("guideRoute.common.generatedBuiltin")}
               </p>
               <h2 className="display mt-2 text-[24px] font-medium sm:text-[26px]">{guide.title}</h2>
             </div>
             <div className="flex gap-2">
               <button type="button" onClick={() => generate.mutate(req)} className="btn-outline btn-sm" disabled={generate.isPending}>
-                <RefreshCw size={13} /> 换一版
+                <RefreshCw size={13} /> {t("guideRoute.guideStudio.refresh")}
               </button>
               <button type="button" onClick={() => save.mutate()} className="btn-primary btn-sm" disabled={save.isPending}>
                 {save.isPending ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
-                保存并分享
+                {t("guideRoute.guideStudio.saveAndShare")}
               </button>
             </div>
           </div>
@@ -389,18 +400,18 @@ export function GuideStudioPage() {
               <div className="surface p-5 sm:p-6">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-stone">
                   <span className="flex items-center gap-1.5">
-                    <MapPin size={13} strokeWidth={1.5} /> {guide.city}
+                    <MapPin size={13} strokeWidth={1.5} /> {locale === "en" ? CITY_OPTIONS_EN[guide.city] ?? guide.city : guide.city}
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <CalendarDays size={13} strokeWidth={1.5} /> {guide.days} 天
+                    <CalendarDays size={13} strokeWidth={1.5} /> {t("guideRoute.common.daysCount", { count: guide.days })}
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <CircleDollarSign size={13} strokeWidth={1.5} /> 预算 ¥
+                    <CircleDollarSign size={13} strokeWidth={1.5} /> {t("guideRoute.common.budgetPrefix")}
                     <span className="tabular-nums">{Math.round(guide.budget).toLocaleString()}</span>
                   </span>
                   {guide.interests.map((i) => (
                     <span key={i} className="text-ink-soft">
-                      {i}
+                      {locale === "en" ? INTEREST_OPTIONS_EN[i] ?? i : i}
                     </span>
                   ))}
                 </div>
@@ -425,7 +436,7 @@ export function GuideStudioPage() {
                       </span>
                       <div>
                         <p className="display text-lg font-medium leading-tight">{day.theme}</p>
-                        <p className="mt-0.5 text-[11px] text-stone">{day.items.length} 个站点</p>
+                        <p className="mt-0.5 text-[11px] text-stone">{t("guideRoute.guideStudio.dayStops", { count: day.items.length })}</p>
                       </div>
                     </div>
                     <ol className="divide-y divide-line/60">
@@ -445,8 +456,8 @@ export function GuideStudioPage() {
                           </div>
                           <p className="mt-1.5 text-xs leading-relaxed text-ink-soft/90">{item.description}</p>
                           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-stone">
-                            {item.cost && <span>花费 · {item.cost}</span>}
-                            {item.tips && <span>提示 · {item.tips}</span>}
+                            {item.cost && <span>{t("guideRoute.common.costLabel", { value: item.cost })}</span>}
+                            {item.tips && <span>{t("guideRoute.common.tipsLabel", { value: item.tips })}</span>}
                           </div>
                         </li>
                       ))}
@@ -464,7 +475,7 @@ export function GuideStudioPage() {
               <div className="surface p-5">
                 <div className="flex items-center justify-between">
                   <p className="flex items-center gap-1.5 text-sm font-medium">
-                    <CircleDollarSign size={15} strokeWidth={1.5} /> 预算拆分
+                    <CircleDollarSign size={15} strokeWidth={1.5} /> {t("guideRoute.guideStudio.budgetBreakdown")}
                   </p>
                   <span className="display text-lg tabular-nums text-ink">¥{Math.round(totalBudget).toLocaleString()}</span>
                 </div>
@@ -490,7 +501,7 @@ export function GuideStudioPage() {
               {guide.content.packing.length > 0 && (
                 <div className="surface p-5">
                   <p className="flex items-center gap-1.5 text-sm font-medium">
-                    <Backpack size={15} strokeWidth={1.5} /> 行前清单
+                    <Backpack size={15} strokeWidth={1.5} /> {t("guideRoute.guideStudio.packing")}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {guide.content.packing.map((item) => (
@@ -503,7 +514,7 @@ export function GuideStudioPage() {
               {guide.content.tips.length > 0 && (
                 <div className="surface p-5">
                   <p className="flex items-center gap-1.5 text-sm font-medium">
-                    <Compass size={14} strokeWidth={1.5} /> 一些在地提醒
+                    <Compass size={14} strokeWidth={1.5} /> {t("guideRoute.guideStudio.localTips")}
                   </p>
                   <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-ink-soft">
                     {guide.content.tips.map((tip) => (
@@ -525,8 +536,8 @@ export function GuideStudioPage() {
         <section className="mt-16">
           <div className="flex items-end justify-between">
             <div>
-              <p className="kicker">社区攻略</p>
-              <h2 className="display mt-2 text-[26px] font-medium">别人已经出发</h2>
+              <p className="kicker">{t("guideRoute.guideStudio.communityKicker")}</p>
+              <h2 className="display mt-2 text-[26px] font-medium">{t("guideRoute.guideStudio.communityTitle")}</h2>
             </div>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -546,14 +557,14 @@ export function GuideStudioPage() {
                 />
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-center gap-2 text-[11px] text-stone">
-                    <span className="text-ink-soft">{g.city}</span>
+                    <span className="text-ink-soft">{locale === "en" ? CITY_OPTIONS_EN[g.city] ?? g.city : g.city}</span>
                     <span>·</span>
-                    <span>{g.days} 天</span>
+                    <span>{t("guideRoute.common.daysCount", { count: g.days })}</span>
                     <span className="ml-auto font-mono tabular-nums">{formatDate(g.createdAt)}</span>
                   </div>
                   <h3 className="display mt-2.5 line-clamp-2 text-lg font-medium leading-snug group-hover:text-ink-soft">{g.title}</h3>
                   <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-stone">{g.content.summary}</p>
-                  <span className="mt-auto pt-3 text-xs text-ink-soft group-hover:text-ink">查看完整行程 →</span>
+                  <span className="mt-auto pt-3 text-xs text-ink-soft group-hover:text-ink">{t("guideRoute.guideStudio.viewGuide")}</span>
                 </div>
               </Link>
             ))}

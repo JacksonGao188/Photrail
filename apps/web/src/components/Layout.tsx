@@ -21,37 +21,39 @@ import {
 import { useAuth } from "@/auth/AuthContext";
 import { AssistantCompletions } from "@/components/AssistantCompletions";
 import { Avatar } from "@/components/Avatar";
+import { useLocale } from "@/i18n/LocaleContext";
+import type { MessageKey } from "@/i18n/LocaleContext";
 import { useUnreadCount } from "@/lib/chatHooks";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
   to: string;
-  label: string;
+  labelKey: MessageKey;
   icon: typeof Home;
   end?: boolean;
 }
 
 // AI 攻略 / 助手 / 路线收进桌面侧栏的「AI」子菜单；发布放在子菜单之后，保持原有顺序。
 const NAV_TOP: NavItem[] = [
-  { to: "/", label: "首页", icon: Home, end: true },
-  { to: "/explore", label: "发现", icon: Compass },
-  { to: "/search", label: "搜索", icon: Search },
-  { to: "/messages", label: "消息", icon: Send },
+  { to: "/", labelKey: "nav.home", icon: Home, end: true },
+  { to: "/explore", labelKey: "nav.explore", icon: Compass },
+  { to: "/search", labelKey: "nav.search", icon: Search },
+  { to: "/messages", labelKey: "nav.messages", icon: Send },
 ];
 
 const AI_NAV: NavItem[] = [
-  { to: "/ai", label: "AI 攻略", icon: MapIcon },
-  { to: "/assistant", label: "AI 助手", icon: Bot },
-  { to: "/routes", label: "AI 路线", icon: RouteIcon },
+  { to: "/ai", labelKey: "nav.aiGuide", icon: MapIcon },
+  { to: "/assistant", labelKey: "nav.aiAssistant", icon: Bot },
+  { to: "/routes", labelKey: "nav.aiRoute", icon: RouteIcon },
 ];
 
-const NAV_BOTTOM: NavItem[] = [{ to: "/create", label: "发布", icon: PlusSquare }];
+const NAV_BOTTOM: NavItem[] = [{ to: "/create", labelKey: "nav.create", icon: PlusSquare }];
 
 const MOBILE_NAV: NavItem[] = [
-  { to: "/", label: "首页", icon: Home, end: true },
-  { to: "/explore", label: "发现", icon: Compass },
-  { to: "/messages", label: "消息", icon: Send },
-  { to: "/create", label: "发布", icon: PlusSquare },
+  { to: "/", labelKey: "nav.home", icon: Home, end: true },
+  { to: "/explore", labelKey: "nav.explore", icon: Compass },
+  { to: "/messages", labelKey: "nav.messages", icon: Send },
+  { to: "/create", labelKey: "nav.create", icon: PlusSquare },
 ];
 
 /** 当前是否位于 AI 分组下的任一页面（含 /assistant/:id、/routes/:id 等子路由）。 */
@@ -62,18 +64,20 @@ function isAiRoute(pathname: string) {
 }
 
 function Wordmark({ compact = false }: { compact?: boolean }) {
+  const { t } = useLocale();
   return (
     <span className="flex items-center gap-2.5">
       <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-paper">
         <Footprints size={16} strokeWidth={1.5} />
       </span>
-      {!compact && <span className="display text-[21px] font-medium">影迹</span>}
+      {!compact && <span className="display text-[21px] font-medium">{t("brand.wordmark")}</span>}
     </span>
   );
 }
 
 export function Layout({ children }: { children: ReactNode }) {
   const { user } = useAuth();
+  const { t } = useLocale();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const unread = useUnreadCount();
@@ -126,7 +130,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {({ isActive }) => (
           <>
             <Icon size={18} strokeWidth={1.5} />
-            <span>{item.label}</span>
+            <span>{t(item.labelKey)}</span>
             {item.to === "/messages" && unread > 0 && (
               <span className="ml-auto min-w-4 rounded-full bg-ink px-1.5 text-center text-[11px] font-medium tabular-nums text-paper">
                 {unread > 9 ? "9+" : unread}
@@ -142,8 +146,8 @@ export function Layout({ children }: { children: ReactNode }) {
   };
 
   const mobileProfile = user
-    ? { to: `/u/${user.username}`, label: "我的", icon: UserRound, end: false }
-    : { to: "/auth", label: "登录", icon: LogIn, end: false };
+    ? { to: `/u/${user.username}`, labelKey: "nav.mine" as MessageKey, icon: UserRound, end: false }
+    : { to: "/auth", labelKey: "nav.login" as MessageKey, icon: LogIn, end: false };
 
   const renderMobileItem = (item: NavItem) => {
     const Icon = item.icon;
@@ -167,7 +171,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-like ring-2 ring-paper" />
               )}
             </span>
-            {item.label}
+            {t(item.labelKey)}
           </>
         )}
       </NavLink>
@@ -235,7 +239,7 @@ export function Layout({ children }: { children: ReactNode }) {
                       {({ isActive }) => (
                         <>
                           <Icon size={16} strokeWidth={1.5} />
-                          <span>{item.label}</span>
+                          <span>{t(item.labelKey)}</span>
                           {isActive && (
                             <span className="ml-auto h-1.5 w-1.5 rounded-full bg-coral" />
                           )}
@@ -264,7 +268,7 @@ export function Layout({ children }: { children: ReactNode }) {
             {({ isActive }) => (
               <>
                 <Footprints size={18} strokeWidth={1.5} />
-                <span>我的足迹</span>
+                <span>{t("nav.footprints")}</span>
                 {isActive && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-coral" />}
               </>
             )}
@@ -284,7 +288,7 @@ export function Layout({ children }: { children: ReactNode }) {
             {({ isActive }) => (
               <>
                 <UserRound size={18} strokeWidth={1.5} />
-                <span>我的主页</span>
+                <span>{t("nav.profile")}</span>
                 {isActive && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-coral" />}
               </>
             )}
@@ -306,7 +310,7 @@ export function Layout({ children }: { children: ReactNode }) {
               </Link>
               <NavLink
                 to="/settings"
-                aria-label="设置"
+                aria-label={t("nav.settingsAria")}
                 className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-mist hover:text-ink"
               >
                 <Settings size={16} strokeWidth={1.5} />
@@ -315,12 +319,12 @@ export function Layout({ children }: { children: ReactNode }) {
           ) : (
             <Link to="/auth" className="btn-primary btn-sm mt-2">
               <LogIn size={14} strokeWidth={1.5} />
-              登录 / 注册
+              {t("nav.loginOrRegister")}
             </Link>
           )}
 
           <p className="px-3 pt-4 text-[11px] leading-relaxed text-stone">
-            关于 · 帮助 · 隐私 · 条款
+            {t("footer.links")}
             <br />© 2026 Photrail
           </p>
         </div>
@@ -328,7 +332,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {/* -------------------------- 移动端顶部栏 -------------------------- */}
       <header className="sticky top-0 z-50 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur lg:hidden">
-        <Link to="/" aria-label="影迹首页">
+        <Link to="/" aria-label={t("nav.homeAria")}>
           <Wordmark />
         </Link>
         <div className="flex items-center gap-1">
@@ -336,7 +340,7 @@ export function Layout({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => navigate("/search")}
             className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-cream"
-            aria-label="搜索"
+            aria-label={t("nav.search")}
           >
             <Search size={18} strokeWidth={1.5} />
           </button>
@@ -349,11 +353,11 @@ export function Layout({ children }: { children: ReactNode }) {
         {!hideFooter && (
           <footer className="border-t border-line px-5 py-8">
             <div className="mx-auto flex w-full max-w-[975px] flex-col gap-3 text-[11px] text-stone sm:flex-row sm:items-center sm:justify-between">
-              <span>影迹 Photrail · AI 旅行攻略 × 路线规划 × 影像社交</span>
+              <span>{t("footer.tagline")}</span>
               <div className="flex flex-wrap gap-x-4 gap-y-1">
-                <Link to="/ai" className="hover:text-ink">AI 攻略</Link>
-                <Link to="/routes" className="hover:text-ink">AI 路线</Link>
-                <Link to="/explore" className="hover:text-ink">目的地</Link>
+                <Link to="/ai" className="hover:text-ink">{t("nav.aiGuide")}</Link>
+                <Link to="/routes" className="hover:text-ink">{t("nav.aiRoute")}</Link>
+                <Link to="/explore" className="hover:text-ink">{t("footer.destinations")}</Link>
                 <span>React · Go · PostgreSQL · Redis</span>
               </div>
             </div>
@@ -390,11 +394,11 @@ export function Layout({ children }: { children: ReactNode }) {
           className="fixed inset-0 z-[60] lg:hidden"
           role="dialog"
           aria-modal="true"
-          aria-label="AI 功能"
+          aria-label={t("layout.aiMenuAria")}
         >
           <button
             type="button"
-            aria-label="关闭 AI 菜单"
+            aria-label={t("layout.closeAiMenu")}
             onClick={() => setMobileAiOpen(false)}
             className="absolute inset-0 h-full w-full cursor-default bg-ink/40 backdrop-blur-sm"
           />
@@ -408,7 +412,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setMobileAiOpen(false)}
-                aria-label="关闭"
+                aria-label={t("layout.close")}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-stone transition-colors duration-150 hover:bg-cream hover:text-ink"
               >
                 <X size={16} strokeWidth={1.5} />
@@ -434,7 +438,7 @@ export function Layout({ children }: { children: ReactNode }) {
                     {({ isActive }) => (
                       <>
                         <Icon size={18} strokeWidth={1.5} />
-                        <span>{item.label}</span>
+                        <span>{t(item.labelKey)}</span>
                         {isActive && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-coral" />}
                       </>
                     )}

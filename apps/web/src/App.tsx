@@ -7,6 +7,7 @@ import {
   useNavigationType,
 } from "react-router-dom";
 import { Compass } from "lucide-react";
+import { useLocale } from "@/i18n/LocaleContext";
 import { Layout } from "@/components/Layout";
 import { SharePostProvider } from "@/components/SharePost";
 import { FeedPage } from "@/pages/FeedPage";
@@ -154,15 +155,16 @@ export function App() {
 }
 
 function NotFound() {
+  const { t } = useLocale();
   return (
     <div className="mx-auto flex max-w-lg flex-col items-center px-5 py-28 text-center">
       <span className="flex h-16 w-16 items-center justify-center rounded-full bg-mist text-ink-soft">
         <Compass size={28} />
       </span>
       <p className="display mt-6 text-5xl font-medium">404</p>
-      <p className="display mt-2 text-xl">这条路，还没有被走到。</p>
-      <p className="mt-2 text-xs text-stone">换一条路，或者回到首页重新出发。</p>
-      <Link to="/" className="btn-primary btn-sm mt-6">回到首页</Link>
+      <p className="display mt-2 text-xl">{t("shell.notFound.title")}</p>
+      <p className="mt-2 text-xs text-stone">{t("shell.notFound.description")}</p>
+      <Link to="/" className="btn-primary btn-sm mt-6">{t("shell.notFound.backHome")}</Link>
     </div>
   );
 }

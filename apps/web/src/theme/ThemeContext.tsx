@@ -10,16 +10,18 @@ import {
 import type { ReactNode } from "react";
 import { THEMES, isThemeId } from "@photrail/shared";
 import type { ThemeId } from "@photrail/shared";
+import { getStoredLocale, translate } from "@/i18n/LocaleContext";
 
 export type Theme = ThemeId;
 
 /** 用户可选的三档：白日 / 暗黑 / 跟随系统 */
 export type ThemeMode = Theme | "system";
 
+const INITIAL_LOCALE = getStoredLocale();
 export const THEME_MODES: readonly { value: ThemeMode; label: string }[] = [
-  { value: "light", label: "白日" },
-  { value: "dark", label: "暗黑" },
-  { value: "system", label: "跟随系统" },
+  { value: "light", label: translate(INITIAL_LOCALE, "theme.light") },
+  { value: "dark", label: translate(INITIAL_LOCALE, "theme.dark") },
+  { value: "system", label: translate(INITIAL_LOCALE, "theme.system") },
 ];
 
 const STORAGE_KEY = "photrail.theme";
@@ -129,7 +131,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
-  if (!ctx) throw new Error("useTheme 必须在 ThemeProvider 内使用");
+  if (!ctx) throw new Error(translate(getStoredLocale(), "shell.theme.providerError"));
   return ctx;
 }
 

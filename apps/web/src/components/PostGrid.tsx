@@ -14,6 +14,7 @@ import {
   PostManageActions,
   PostVisual,
 } from "@/components/PostVisual";
+import { useLocale } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 
 interface PostGridProps {
@@ -56,6 +57,7 @@ export function PostTile({
   onEdit,
   onDelete,
 }: PostTileProps) {
+  const { t } = useLocale();
   const isRoute = isRoutePost(post);
   // 带逐日坐标的 AI 攻略，封面 GuideArtwork 左上角已自带「AI 攻略」角标，
   // 外层再叠一次会重复。
@@ -68,7 +70,7 @@ export function PostTile({
       <Link
         to={postHref(post)}
         className="absolute inset-0 block"
-        aria-label={post.title || post.content.slice(0, 30) || "查看旅记"}
+        aria-label={post.title || post.content.slice(0, 30) || t("feed.viewPost")}
       >
         <PostVisual
           post={post}
@@ -91,9 +93,9 @@ export function PostTile({
       </Link>
 
       <div className="pointer-events-none absolute left-2 top-2 z-10 flex flex-wrap gap-1">
-        {isRoute && <TileBadge icon={RouteIcon} label="路线" />}
-        {isGuide && <TileBadge icon={Sparkles} label="AI 攻略" />}
-        {post.type === "video" && <TileBadge icon={Play} label="视频" />}
+        {isRoute && <TileBadge icon={RouteIcon} label={t("feed.route")} />}
+        {isGuide && <TileBadge icon={Sparkles} label={t("feed.typeLabel.guide")} />}
+        {post.type === "video" && <TileBadge icon={Play} label={t("feed.videoBadge")} filled />}
         {post.media.length > 1 && (
           <span className="rounded bg-black/55 px-1.5 py-0.5 text-[9px] font-medium text-white backdrop-blur">
             +{post.media.length - 1}
@@ -105,18 +107,24 @@ export function PostTile({
         <PostManageActions
           onEdit={onEdit ? () => onEdit(post) : undefined}
           onDelete={onDelete ? () => onDelete(post) : undefined}
-          editLabel="编辑"
-          deleteLabel="删除"
         />
       )}
     </div>
   );
 }
 
-function TileBadge({ icon: Icon, label }: { icon: typeof Play; label: string }) {
+function TileBadge({
+  icon: Icon,
+  label,
+  filled = false,
+}: {
+  icon: typeof Play;
+  label: string;
+  filled?: boolean;
+}) {
   return (
     <span className="flex items-center gap-0.5 rounded bg-black/55 px-1.5 py-0.5 text-[9px] font-medium text-white backdrop-blur">
-      <Icon size={8} fill={label === "视频" ? "currentColor" : "none"} />
+      <Icon size={8} fill={filled ? "currentColor" : "none"} />
       {label}
     </span>
   );

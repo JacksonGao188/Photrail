@@ -1,4 +1,5 @@
 import { API_BASE, ApiError, getToken } from "@/api/client";
+import { getStoredLocale, translate } from "@/i18n/LocaleContext";
 
 export interface UploadedMedia {
   kind: "image" | "video";
@@ -63,10 +64,17 @@ export function uploadMedia(file: File, opts: UploadOptions): Promise<UploadedMe
         resolve((data as { media: UploadedMedia }).media);
       } else {
         const err = (data as { error?: { message?: string; code?: string } } | null)?.error;
-        reject(new ApiError(err?.message || "上传失败", xhr.status, err?.code));
+        reject(
+          new ApiError(
+            err?.message || translate(getStoredLocale(), "shell.upload.failed"),
+            xhr.status,
+            err?.code,
+          ),
+        );
       }
     };
-    xhr.onerror = () => reject(new ApiError("网络错误，上传失败", 0));
+    xhr.onerror = () =>
+      reject(new ApiError(translate(getStoredLocale(), "shell.upload.networkError"), 0));
     xhr.send(form);
   });
 }

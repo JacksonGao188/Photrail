@@ -13,6 +13,30 @@ Monorepo architecture: React frontend, Go backend, PostgreSQL + Redis for data, 
 
 ---
 
+## Screenshots
+
+<img src="docs/screenshots/home-feed-en.webp" alt="Photrail home feed with story circles, posts, and recommendations" width="100%" />
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/explore-en.webp" alt="Explore page browsing posts and attractions by city" /><br /><b>Explore</b> — browse travel posts and attractions by city</td>
+    <td width="50%"><img src="docs/screenshots/ai-guide-en.webp" alt="AI travel guide detail page with day-by-day itinerary and map" /><br /><b>AI travel guide</b> — day-by-day itinerary, budget breakdown, and map</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/route-plan-en.webp" alt="Route detail page with numbered waypoints, distance, and duration" /><br /><b>AI route planning</b> — numbered waypoints, distance, duration, and transport modes</td>
+    <td width="50%"><img src="docs/screenshots/footprints-en.webp" alt="Footprints map lighting up every place the traveler has visited" /><br /><b>Footprints</b> — every geotagged post lights up a point on the world map</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/photo-post-en.webp" alt="Photo post detail page with watermark and parsed EXIF metadata" /><br /><b>Photo post</b> — watermarks, filters, and parsed camera EXIF</td>
+    <td width="50%"><img src="docs/screenshots/watermark-settings-en.webp" alt="English settings page with live watermark template preview" /><br /><b>Watermark settings</b> — 20 Leica- and Hasselblad-style templates with live preview, plus Simplified Chinese / English interface language</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/create-post-en.webp" alt="Create page for publishing a photo-text travel journal" /><br /><b>Create post</b> — publish photo, video, or photo-text journals with cover templates</td>
+  </tr>
+</table>
+
+---
+
 ## Features
 
 ### AI travel guides
@@ -58,6 +82,7 @@ Monorepo architecture: React frontend, Go backend, PostgreSQL + Redis for data, 
 - Theme definitions (ID / class name / status bar color) are maintained in `THEMES` in `packages/shared`, and the backend `GET /api/themes` serves the same list
 - Values read from `localStorage` are validated; invalid values fall back to the system theme, and when unset the app follows `prefers-color-scheme`
 - The theme (including `theme-color`) is applied before first paint to avoid flashing
+- Full interface internationalization: Simplified Chinese / English switch in Settings → Appearance, stored in `localStorage` (`photrail.locale`), covering all pages, dialogs, toasts, and navigation; demo / user content keeps its original language
 
 ---
 

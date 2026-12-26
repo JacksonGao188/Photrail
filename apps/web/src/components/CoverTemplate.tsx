@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Check } from "lucide-react";
+import { useLocale } from "@/i18n/LocaleContext";
+import type { MessageKey } from "@/i18n/LocaleContext";
 import { cn, filterClass, gradientFor } from "@/lib/utils";
 import { useWheelScroll } from "@/lib/useWheelScroll";
 
@@ -7,23 +9,23 @@ export type CoverVariant = "mini" | "tile" | "feed" | "wide";
 
 export interface CoverTemplateDef {
   id: string;
-  name: string;
-  hint: string;
+  nameKey: MessageKey;
+  hintKey: MessageKey;
 }
 
 /** 发布图文时可选的封面排版，类似小红书的「图文模版」。 */
 export const COVER_TEMPLATES: CoverTemplateDef[] = [
-  { id: "none", name: "原图", hint: "保留照片原样" },
-  { id: "journal", name: "手记", hint: "左上标题与地点" },
-  { id: "postcard", name: "明信片", hint: "白边与邮戳" },
-  { id: "film", name: "胶片", hint: "黑色片头信息条" },
-  { id: "headline", name: "大字", hint: "居中大标题" },
-  { id: "magazine", name: "杂志", hint: "刊头与期号" },
-  { id: "ticket", name: "车票", hint: "倾斜票根卡片" },
-  { id: "tape", name: "胶带", hint: "和纸胶带标题" },
-  { id: "quote", name: "引语", hint: "居中的一句话" },
-  { id: "note", name: "便签", hint: "贴在封面上的纸条" },
-  { id: "minimal", name: "留白", hint: "克制的细字排版" },
+  { id: "none", nameKey: "create.cover.name.none", hintKey: "create.cover.hint.none" },
+  { id: "journal", nameKey: "create.cover.name.journal", hintKey: "create.cover.hint.journal" },
+  { id: "postcard", nameKey: "create.cover.name.postcard", hintKey: "create.cover.hint.postcard" },
+  { id: "film", nameKey: "create.cover.name.film", hintKey: "create.cover.hint.film" },
+  { id: "headline", nameKey: "create.cover.name.headline", hintKey: "create.cover.hint.headline" },
+  { id: "magazine", nameKey: "create.cover.name.magazine", hintKey: "create.cover.hint.magazine" },
+  { id: "ticket", nameKey: "create.cover.name.ticket", hintKey: "create.cover.hint.ticket" },
+  { id: "tape", nameKey: "create.cover.name.tape", hintKey: "create.cover.hint.tape" },
+  { id: "quote", nameKey: "create.cover.name.quote", hintKey: "create.cover.hint.quote" },
+  { id: "note", nameKey: "create.cover.name.note", hintKey: "create.cover.hint.note" },
+  { id: "minimal", nameKey: "create.cover.name.minimal", hintKey: "create.cover.hint.minimal" },
 ];
 
 export function isCoverTemplate(id: unknown): id is string {
@@ -57,6 +59,7 @@ export function CoverOverlay({
   compact = false,
   className,
 }: CoverOverlayProps) {
+  const { t } = useLocale();
   const text = title?.trim();
   if (!text || !isCoverTemplate(template) || template === "none") return null;
 
@@ -178,7 +181,7 @@ export function CoverOverlay({
               )}
             >
               <span className={cn("display font-semibold leading-none", large ? "text-[14px]" : "text-[9px]")}>
-                影迹
+                {t("create.cover.stampBrand")}
               </span>
               <span
                 className={cn(
@@ -437,7 +440,7 @@ export function CoverOverlay({
                 )}
                 style={{ writingMode: "vertical-rl" }}
               >
-                影迹
+                {t("create.cover.stampBrand")}
               </span>
             )}
           </div>
@@ -676,8 +679,9 @@ export function TextCoverArtwork({
   reserveActions = false,
   className,
 }: TextCoverArtworkProps) {
+  const { t } = useLocale();
   const large = !compact && (variant === "feed" || variant === "wide");
-  const display = title?.trim() || "文字也有自己的形状。";
+  const display = title?.trim() || t("create.textFallback");
   const excerpt = body?.trim();
   const location = city?.trim();
   const lift = reserveActions && !compact ? "mb-6" : undefined;
@@ -779,7 +783,9 @@ export function TextCoverArtwork({
               large ? "h-16 w-16" : "h-10 w-10",
             )}
           >
-            <span className={cn("display font-semibold leading-none", large ? "text-[14px]" : "text-[9px]")}>影迹</span>
+            <span className={cn("display font-semibold leading-none", large ? "text-[14px]" : "text-[9px]")}>
+              {t("create.cover.stampBrand")}
+            </span>
             <span className={cn("mt-0.5 uppercase tracking-[0.16em] text-white/60", large ? "text-[5px]" : "text-[3px]")}>
               PHOTRAIL
             </span>
@@ -863,7 +869,9 @@ export function TextCoverArtwork({
             {excerpt}
           </p>
         )}
-        <p className={cn("relative mt-auto uppercase tracking-[0.24em] text-white/35", metaSize, lift)}>Photrail · 影迹</p>
+        <p className={cn("relative mt-auto uppercase tracking-[0.24em] text-white/35", metaSize, lift)}>
+          {t("create.cover.wordmarkPhotrail")}
+        </p>
       </div>
     );
   }
@@ -897,7 +905,9 @@ export function TextCoverArtwork({
           </div>
           <div className={cn("flex items-center justify-center border-t border-dashed border-white/40 bg-[#ece8df]", compact ? "h-1.5" : large ? "h-5" : "h-3")}>
             {!compact && (
-              <span className={cn("font-semibold tracking-[0.3em] text-[#171614]", large ? "text-[7px]" : "text-[4px]")}>影迹</span>
+              <span className={cn("font-semibold tracking-[0.3em] text-[#171614]", large ? "text-[7px]" : "text-[4px]")}>
+                {t("create.cover.stampBrand")}
+              </span>
             )}
           </div>
         </div>
@@ -966,7 +976,9 @@ export function TextCoverArtwork({
             compact ? "h-1 w-5" : large ? "h-3 w-12" : "h-2 w-8",
           )}
         />
-        <p className={cn("relative uppercase tracking-[0.24em] text-black/35", metaSize)}>Note · 影迹</p>
+        <p className={cn("relative uppercase tracking-[0.24em] text-black/35", metaSize)}>
+          {t("create.cover.noteBrand")}
+        </p>
         <p className={cn("display relative mt-2 line-clamp-3 font-semibold leading-snug", compact ? "text-[8px]" : large ? "text-[22px]" : "text-[12px]")}>
           {display}
         </p>
@@ -1057,6 +1069,7 @@ export function CoverTemplatePicker({
   seed,
   className,
 }: CoverTemplatePickerProps) {
+  const { t } = useLocale();
   const active = COVER_TEMPLATES.find((tpl) => tpl.id === value);
   const scrollerRef = useRef<HTMLDivElement>(null);
 
@@ -1077,15 +1090,19 @@ export function CoverTemplatePicker({
   return (
     <div className={cn("surface p-4", className)}>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <span className="label mb-0">封面模版</span>
+        <span className="label mb-0">{t("create.cover.templateLabel")}</span>
         <span className="truncate text-[11px] text-stone">
-          {active?.id === "none" && textMode ? "只保留文字渐变底" : active?.hint || "给缩略图排个版"}
+          {active?.id === "none" && textMode
+            ? t("create.cover.textOnlyGradient")
+            : active
+              ? t(active.hintKey)
+              : t("create.cover.defaultHint")}
         </span>
       </div>
       <div
         ref={scrollerRef}
         role="group"
-        aria-label="封面模版"
+        aria-label={t("create.cover.templateLabel")}
         className="hide-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1"
       >
         {COVER_TEMPLATES.map((tpl) => {
@@ -1096,7 +1113,7 @@ export function CoverTemplatePicker({
               type="button"
               data-template={tpl.id}
               onClick={() => onChange(tpl.id)}
-              title={tpl.hint}
+              title={t(tpl.hintKey)}
               className="group flex w-[92px] shrink-0 flex-col items-center gap-1.5"
               aria-pressed={selected}
             >
@@ -1147,7 +1164,7 @@ export function CoverTemplatePicker({
                   selected ? "font-medium text-ink-soft" : "text-stone",
                 )}
               >
-                {tpl.id === "none" && textMode ? "无模版" : tpl.name}
+                {tpl.id === "none" && textMode ? t("create.cover.noTemplate") : t(tpl.nameKey)}
               </span>
             </button>
           );

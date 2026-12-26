@@ -11,6 +11,7 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
 import { useChatEvents, useOnlineUsers } from "@/lib/chatHooks";
 import { conversationName, conversationPreview } from "@/lib/chat";
+import { useLocale } from "@/i18n/LocaleContext";
 import { cn, timeAgo } from "@/lib/utils";
 import * as api from "@/api";
 
@@ -18,6 +19,7 @@ export function MessagesPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const { confirm } = useConfirm();
+  const { t } = useLocale();
   const { conversationId = "" } = useParams();
   const navigate = useNavigate();
   const online = useOnlineUsers();
@@ -34,7 +36,7 @@ export function MessagesPage() {
     if (event.type === "conversation_deleted") {
       void conversations.refetch();
       if (event.conversationId === conversationId) {
-        if (event.userId !== user?.id) toast("该会话已被对方删除", "info");
+        if (event.userId !== user?.id) toast(t("assistant.chat.deletedByPeerToast"), "info");
         navigate("/messages");
       }
       return;
@@ -52,9 +54,9 @@ export function MessagesPage() {
   async function removeConversation(conversation: Conversation) {
     const name = conversationName(conversation, user?.id);
     const ok = await confirm({
-      title: "删除会话？",
-      description: `与「${name}」的聊天记录将被删除，双方都将看不到，且无法恢复。`,
-      confirmText: "删除会话",
+      title: t("assistant.chat.confirmDelete.title"),
+      description: t("assistant.chat.confirmDelete.description", { name }),
+      confirmText: t("assistant.chat.confirmDelete.confirm"),
       tone: "danger",
     });
     if (!ok) return;
@@ -62,9 +64,9 @@ export function MessagesPage() {
       await api.deleteConversation(conversation.id);
       if (conversation.id === conversationId) navigate("/messages");
       await conversations.refetch();
-      toast("会话已删除");
+      toast(t("assistant.chat.deletedToast"));
     } catch (err) {
-      toast(err instanceof Error ? err.message : "删除会话失败", "error");
+      toast(err instanceof Error ? err.message : t("assistant.chat.deleteFailed"), "error");
     }
   }
 
@@ -87,12 +89,12 @@ export function MessagesPage() {
         <span className="flex h-16 w-16 items-center justify-center rounded-full bg-mist text-ink-soft">
           <MessageCircle size={28} />
         </span>
-        <h1 className="display mt-5 text-2xl font-medium">登录后查看消息</h1>
+        <h1 className="display mt-5 text-2xl font-medium">{t("assistant.chat.loginTitle")}</h1>
         <p className="mt-2 text-xs leading-relaxed text-stone">
-          和旅行者实时聊天，把喜欢的旅记、攻略或路线转发给对方。
+          {t("assistant.chat.loginDescription")}
         </p>
         <Link to="/auth" className="btn-primary btn-sm mt-5">
-          登录 / 注册
+          {t("nav.loginOrRegister")}
         </Link>
       </div>
     );
@@ -107,12 +109,12 @@ export function MessagesPage() {
         )}
       >
         <div className="flex items-center justify-between px-5 pb-3 pt-5">
-          <h1 className="display text-xl font-medium">消息</h1>
+          <h1 className="display text-xl font-medium">{t("nav.messages")}</h1>
           <button
             type="button"
             onClick={() => setNewChatOpen(true)}
             className="flex h-9 w-9 items-center justify-center rounded-full text-ink transition hover:bg-cream"
-            aria-label="发起新聊天"
+            aria-label={t("assistant.chat.newChatAria")}
           >
             <Plus size={21} />
           </button>
@@ -124,7 +126,7 @@ export function MessagesPage() {
             <input
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
-              placeholder="搜索会话"
+              placeholder={t("assistant.chat.searchPlaceholder")}
               className="w-full bg-transparent py-2 text-[13px] outline-none placeholder:text-stone/70"
             />
           </label>
@@ -140,13 +142,15 @@ export function MessagesPage() {
               <span className="flex h-14 w-14 items-center justify-center rounded-full border border-line text-stone">
                 <MessageCircle size={24} strokeWidth={1.5} />
               </span>
-              <p className="text-sm font-medium">{filter.trim() ? "没有匹配的会话" : "还没有消息"}</p>
+              <p className="text-sm font-medium">
+                {filter.trim() ? t("assistant.chat.noMatch") : t("assistant.chat.noMessages")}
+              </p>
               <p className="text-xs leading-relaxed text-stone">
-                {filter.trim() ? "换个关键词试试" : "搜索朋友，开始第一段对话"}
+                {filter.trim() ? t("assistant.chat.noMatchHint") : t("assistant.chat.noMessagesHint")}
               </p>
               {!filter.trim() && (
                 <button type="button" className="btn-primary btn-sm mt-1" onClick={() => setNewChatOpen(true)}>
-                  发起新聊天
+                  {t("assistant.chat.startNewChat")}
                 </button>
               )}
             </div>
@@ -202,8 +206,8 @@ export function MessagesPage() {
                       type="button"
                       onClick={() => void removeConversation(conversation)}
                       className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-paper/90 text-stone shadow-sm transition hover:text-ink-soft focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
-                      aria-label={`删除与 ${name} 的会话`}
-                      title="删除会话"
+                      aria-label={t("assistant.chat.deleteAria", { name })}
+                      title={t("assistant.chat.deleteTitle")}
                     >
                       <Trash2 size={14} />
                     </button>
@@ -227,12 +231,12 @@ export function MessagesPage() {
             <span className="flex h-16 w-16 items-center justify-center rounded-full border border-line text-stone">
               <MessageCircle size={28} strokeWidth={1.5} />
             </span>
-            <p className="display text-lg font-medium">选择一条对话</p>
+            <p className="display text-lg font-medium">{t("assistant.chat.selectConversation")}</p>
             <p className="max-w-[260px] text-xs leading-relaxed text-stone">
-              和朋友实时聊天，把旅记、攻略或路线直接转发到聊天框。
+              {t("assistant.chat.selectHint")}
             </p>
             <button type="button" className="btn-primary btn-sm mt-1" onClick={() => setNewChatOpen(true)}>
-              发起新聊天
+              {t("assistant.chat.startNewChat")}
             </button>
           </div>
         )}

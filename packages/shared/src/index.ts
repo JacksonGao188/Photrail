@@ -886,8 +886,12 @@ export interface ThemeOption {
   id: ThemeId;
   /** 开关上的短文案 */
   label: string;
+  /** English short label */
+  labelEn: string;
   /** 完整名称，用于无障碍文案 */
   name: string;
+  /** English full name */
+  nameEn: string;
   /** <html> 上的类名，样式表据此覆盖 CSS 变量 */
   className: string;
   /** 浏览器地址栏 / 状态栏颜色 */
@@ -895,8 +899,8 @@ export interface ThemeOption {
 }
 
 export const THEMES: ThemeOption[] = [
-  { id: "light", label: "白日", name: "白日模式", className: "theme-light", color: "#fafafa" },
-  { id: "dark", label: "暗黑", name: "暗黑模式", className: "dark", color: "#000000" },
+  { id: "light", label: "白日", labelEn: "Day", name: "白日模式", nameEn: "Day mode", className: "theme-light", color: "#fafafa" },
+  { id: "dark", label: "暗黑", labelEn: "Dark", name: "暗黑模式", nameEn: "Dark mode", className: "dark", color: "#000000" },
 ];
 
 export const THEME_IDS: ThemeId[] = THEMES.map((theme) => theme.id);
@@ -921,6 +925,8 @@ export type PhotoFilterId =
 export interface PhotoFilter {
   id: PhotoFilterId;
   name: string;
+  /** English display name */
+  nameEn: string;
   /** CSS/canvas filter 字符串 */
   css: string;
   /** 叠加色，用于 canvas 着色层 */
@@ -930,16 +936,16 @@ export interface PhotoFilter {
 
 // 仿 Instagram 的滤镜预设（自研实现）
 export const PHOTO_FILTERS: PhotoFilter[] = [
-  { id: "original", name: "原图", css: "none" },
-  { id: "sunset", name: "落日", css: "saturate(1.25) contrast(1.08) brightness(1.05) sepia(0.12)", overlay: "#ff7a45", overlayAlpha: 0.08 },
-  { id: "film", name: "胶片", css: "contrast(1.12) saturate(0.82) sepia(0.18) brightness(1.02)", overlay: "#d9a066", overlayAlpha: 0.1 },
-  { id: "mono", name: "黑白", css: "grayscale(1) contrast(1.15) brightness(1.02)" },
-  { id: "fade", name: "褪色", css: "saturate(0.72) contrast(0.92) brightness(1.08)" },
-  { id: "cool", name: "冷调", css: "saturate(1.1) contrast(1.05) brightness(1.02) hue-rotate(-8deg)", overlay: "#4a90d9", overlayAlpha: 0.07 },
-  { id: "forest", name: "森林", css: "saturate(1.15) contrast(1.06) hue-rotate(8deg) brightness(0.98)", overlay: "#2f5d3a", overlayAlpha: 0.08 },
-  { id: "tealorange", name: "青橙", css: "saturate(1.35) contrast(1.12) hue-rotate(-4deg)", overlay: "#0f766e", overlayAlpha: 0.08 },
-  { id: "warm", name: "暖阳", css: "sepia(0.22) saturate(1.2) contrast(1.04) brightness(1.04)" },
-  { id: "crisp", name: "清透", css: "saturate(1.08) contrast(1.1) brightness(1.06)" },
+  { id: "original", name: "原图", nameEn: "Original", css: "none" },
+  { id: "sunset", name: "落日", nameEn: "Sunset", css: "saturate(1.25) contrast(1.08) brightness(1.05) sepia(0.12)", overlay: "#ff7a45", overlayAlpha: 0.08 },
+  { id: "film", name: "胶片", nameEn: "Film", css: "contrast(1.12) saturate(0.82) sepia(0.18) brightness(1.02)", overlay: "#d9a066", overlayAlpha: 0.1 },
+  { id: "mono", name: "黑白", nameEn: "B&W", css: "grayscale(1) contrast(1.15) brightness(1.02)" },
+  { id: "fade", name: "褪色", nameEn: "Fade", css: "saturate(0.72) contrast(0.92) brightness(1.08)" },
+  { id: "cool", name: "冷调", nameEn: "Cool", css: "saturate(1.1) contrast(1.05) brightness(1.02) hue-rotate(-8deg)", overlay: "#4a90d9", overlayAlpha: 0.07 },
+  { id: "forest", name: "森林", nameEn: "Forest", css: "saturate(1.15) contrast(1.06) hue-rotate(8deg) brightness(0.98)", overlay: "#2f5d3a", overlayAlpha: 0.08 },
+  { id: "tealorange", name: "青橙", nameEn: "Teal & Orange", css: "saturate(1.35) contrast(1.12) hue-rotate(-4deg)", overlay: "#0f766e", overlayAlpha: 0.08 },
+  { id: "warm", name: "暖阳", nameEn: "Warm", css: "sepia(0.22) saturate(1.2) contrast(1.04) brightness(1.04)" },
+  { id: "crisp", name: "清透", nameEn: "Crisp", css: "saturate(1.08) contrast(1.1) brightness(1.06)" },
 ];
 
 export const INTEREST_OPTIONS = [
@@ -955,28 +961,52 @@ export const INTEREST_OPTIONS = [
   "亲子",
 ];
 
-export const PACE_OPTIONS: { id: Pace; label: string; hint: string }[] = [
-  { id: "relaxed", label: "松弛", hint: "每天 2 个点，留足发呆时间" },
-  { id: "balanced", label: "均衡", hint: "每天 3 个点，经典节奏" },
-  { id: "intense", label: "暴走", hint: "每天 4 个点，尽可能多打卡" },
+/** English display labels keyed by the canonical (Chinese) interest value sent to the API */
+export const INTEREST_OPTIONS_EN: Record<string, string> = {
+  "人文古迹": "History & Culture",
+  "自然风光": "Nature",
+  "城市地标": "City Landmarks",
+  "艺术街区": "Art Districts",
+  "美食街区": "Food Streets",
+  "博物馆": "Museums",
+  "海岛": "Islands",
+  "宗教": "Religious Sites",
+  "摄影": "Photography",
+  "亲子": "Family",
+};
+
+export const PACE_OPTIONS: { id: Pace; label: string; labelEn: string; hint: string; hintEn: string }[] = [
+  { id: "relaxed", label: "松弛", labelEn: "Relaxed", hint: "每天 2 个点，留足发呆时间", hintEn: "2 stops a day, plenty of time to linger" },
+  { id: "balanced", label: "均衡", labelEn: "Balanced", hint: "每天 3 个点，经典节奏", hintEn: "3 stops a day, a classic pace" },
+  { id: "intense", label: "暴走", labelEn: "Intense", hint: "每天 4 个点，尽可能多打卡", hintEn: "4 stops a day, see as much as possible" },
 ];
 
 export const TRAVELER_TYPES = [
-  { id: "solo", label: "独自旅行" },
-  { id: "couple", label: "情侣出行" },
-  { id: "family", label: "亲子家庭" },
-  { id: "friends", label: "朋友结伴" },
+  { id: "solo", label: "独自旅行", labelEn: "Solo" },
+  { id: "couple", label: "情侣出行", labelEn: "Couple" },
+  { id: "family", label: "亲子家庭", labelEn: "Family" },
+  { id: "friends", label: "朋友结伴", labelEn: "Friends" },
 ];
 
 export const CITY_OPTIONS = ["北京", "上海", "杭州", "成都", "西安", "厦门"];
 
-export const ROUTE_PREFERENCES: { id: RoutePreference; label: string; hint: string }[] = [
-  { id: "time", label: "省时间", hint: "优先减少通勤与折返" },
-  { id: "budget", label: "省钱", hint: "多用步行与公共交通" },
-  { id: "less-walk", label: "少走路", hint: "优先接驳与直达" },
-  { id: "photo", label: "拍照出片", hint: "把光线好的时段留给机位" },
-  { id: "family", label: "亲子友好", hint: "减少换乘与长距离步行" },
-  { id: "relaxed", label: "轻松慢游", hint: "留出休息与吃饭时间" },
+/** English display names keyed by the canonical city value */
+export const CITY_OPTIONS_EN: Record<string, string> = {
+  "北京": "Beijing",
+  "上海": "Shanghai",
+  "杭州": "Hangzhou",
+  "成都": "Chengdu",
+  "西安": "Xi'an",
+  "厦门": "Xiamen",
+};
+
+export const ROUTE_PREFERENCES: { id: RoutePreference; label: string; labelEn: string; hint: string; hintEn: string }[] = [
+  { id: "time", label: "省时间", labelEn: "Save time", hint: "优先减少通勤与折返", hintEn: "Minimize transfers and backtracking" },
+  { id: "budget", label: "省钱", labelEn: "Save money", hint: "多用步行与公共交通", hintEn: "Prefer walking and public transit" },
+  { id: "less-walk", label: "少走路", labelEn: "Less walking", hint: "优先接驳与直达", hintEn: "Prefer short transfers and direct routes" },
+  { id: "photo", label: "拍照出片", labelEn: "Photogenic", hint: "把光线好的时段留给机位", hintEn: "Reserve good light for the best viewpoints" },
+  { id: "family", label: "亲子友好", labelEn: "Family-friendly", hint: "减少换乘与长距离步行", hintEn: "Fewer transfers and long walks" },
+  { id: "relaxed", label: "轻松慢游", labelEn: "Slow travel", hint: "留出休息与吃饭时间", hintEn: "Leave time to rest and eat" },
 ];
 
 export function formatDistance(meters: number): string {
@@ -984,9 +1014,18 @@ export function formatDistance(meters: number): string {
   return `${(meters / 1000).toFixed(1)} km`;
 }
 
-export function formatDuration(seconds: number): string {
+export function formatDuration(seconds: number, locale?: string): string {
   const h = Math.floor(seconds / 3600);
   const m = Math.round((seconds % 3600) / 60);
+  const lang =
+    locale ??
+    (typeof document !== "undefined" && document.documentElement.lang
+      ? document.documentElement.lang
+      : "zh-CN");
+  if (lang.startsWith("en")) {
+    if (h <= 0) return `${m} min`;
+    return m > 0 ? `${h} h ${m} min` : `${h} h`;
+  }
   if (h <= 0) return `${m} 分钟`;
   return `${h} 小时 ${m} 分`;
 }

@@ -4,6 +4,7 @@ import { Check, Copy, Loader2, Navigation, QrCode, Smartphone, X } from "lucide-
 import type { Waypoint } from "@photrail/shared";
 import { amapNavigationUrl, copyText, waypointAddress } from "@/lib/route";
 import { useToast } from "@/components/Toast";
+import { useLocale } from "@/i18n/LocaleContext";
 
 interface AmapSendDialogProps {
   point: Waypoint | null;
@@ -15,6 +16,7 @@ interface AmapSendDialogProps {
 /** 生成高德导航二维码，手机扫码即可在 App 中打开并开始导航。 */
 export function AmapSendDialog({ point, city, mode, onClose }: AmapSendDialogProps) {
   const { toast } = useToast();
+  const { t } = useLocale();
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -58,10 +60,10 @@ export function AmapSendDialog({ point, city, mode, onClose }: AmapSendDialogPro
     try {
       await copyText(url);
       setCopied(true);
-      toast("导航链接已复制，可在手机浏览器打开", "success");
+      toast(t("guideRoute.amapDialog.copiedToast"), "success");
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      toast("复制失败，请手动选择链接", "error");
+      toast(t("guideRoute.amapDialog.copyFailedToast"), "error");
     }
   }
 
@@ -84,10 +86,10 @@ export function AmapSendDialog({ point, city, mode, onClose }: AmapSendDialogPro
               <Smartphone size={11} /> Send to phone
             </p>
             <h2 id="amap-send-title" className="display mt-2 text-lg font-medium">
-              发送到手机高德
+              {t("guideRoute.amapDialog.title")}
             </h2>
           </div>
-          <button type="button" onClick={onClose} className="btn-ghost -mr-2 -mt-1 p-2" aria-label="关闭">
+          <button type="button" onClick={onClose} className="btn-ghost -mr-2 -mt-1 p-2" aria-label={t("guideRoute.amapDialog.closeAria")}>
             <X size={16} />
           </button>
         </div>
@@ -103,10 +105,10 @@ export function AmapSendDialog({ point, city, mode, onClose }: AmapSendDialogPro
           {failed ? (
             <div className="flex h-[210px] flex-col items-center justify-center text-center">
               <QrCode size={28} className="text-stone" />
-              <p className="mt-2 text-xs text-stone">二维码生成失败，可复制链接发送到手机</p>
+              <p className="mt-2 text-xs text-stone">{t("guideRoute.amapDialog.qrFailed")}</p>
             </div>
           ) : qr ? (
-            <img src={qr} alt={`${point.name} 的高德导航二维码`} className="h-[210px] w-[210px]" />
+            <img src={qr} alt={t("guideRoute.amapDialog.qrAlt", { name: point.name })} className="h-[210px] w-[210px]" />
           ) : (
             <div className="flex h-[210px] items-center justify-center">
               <Loader2 size={20} className="animate-spin text-stone" />
@@ -115,17 +117,17 @@ export function AmapSendDialog({ point, city, mode, onClose }: AmapSendDialogPro
         </div>
 
         <p className="mt-3 text-center text-[10px] leading-relaxed text-stone">
-          用手机相机或高德「扫一扫」扫描，点击打开即可唤起高德并开始导航。
+          {t("guideRoute.amapDialog.scanHint")}
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button type="button" onClick={handleCopy} className="btn-outline btn-sm">
             {copied ? <Check size={13} className="text-ink-soft" /> : <Copy size={13} />}
-            {copied ? "已复制" : "复制链接"}
+            {copied ? t("guideRoute.common.copied") : t("guideRoute.amapDialog.copyLink")}
           </button>
           <a href={url} target="_blank" rel="noreferrer" className="btn-coral btn-sm justify-center">
             <Navigation size={13} />
-            网页打开
+            {t("guideRoute.amapDialog.openWeb")}
           </a>
         </div>
       </div>

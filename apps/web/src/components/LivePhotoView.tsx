@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { VolumeX } from "lucide-react";
+import { useLocale } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 
 interface LivePhotoViewProps {
@@ -25,6 +26,7 @@ export function LivePhotoView({
   compact = false,
   fit = "cover",
 }: LivePhotoViewProps) {
+  const { t } = useLocale();
   const [playing, setPlaying] = useState(false);
   const [silent, setSilent] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -106,9 +108,21 @@ export function LivePhotoView({
           }
           setPlaying(false);
         }}
-        aria-label={playing ? (silent ? "开启实况声音" : "暂停实况照片") : "播放实况照片"}
+        aria-label={
+          playing
+            ? silent
+              ? t("feed.live.enableSound")
+              : t("feed.live.pause")
+            : t("feed.live.play")
+        }
         aria-pressed={playing}
-        title={playing ? (silent ? "点击开启声音" : "暂停实况") : "播放实况"}
+        title={
+          playing
+            ? silent
+              ? t("feed.live.enableSoundTitle")
+              : t("feed.live.pauseShort")
+            : t("feed.live.playShort")
+        }
         className={cn(
           "absolute left-2 top-2 z-20 flex items-center gap-1 rounded-full border border-white/30 bg-black/45 font-semibold uppercase tracking-[0.14em] text-white backdrop-blur transition hover:bg-black/65",
           compact ? "px-1.5 py-0.5 text-[8px]" : "px-2 py-1 text-[9px]",

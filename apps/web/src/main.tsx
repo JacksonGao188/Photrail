@@ -6,6 +6,7 @@ import { App } from "@/App";
 import { AuthProvider } from "@/auth/AuthContext";
 import { ConfirmProvider } from "@/components/ConfirmDialog";
 import { ToastProvider } from "@/components/Toast";
+import { LocaleProvider } from "@/i18n/LocaleContext";
 import { ThemeProvider } from "@/theme/ThemeContext";
 import "@/styles.css";
 
@@ -23,15 +24,17 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <ThemeProvider>
-          <ToastProvider>
-            <ConfirmProvider>
-              <AuthProvider>
-                <App />
-              </AuthProvider>
-            </ConfirmProvider>
-          </ToastProvider>
-        </ThemeProvider>
+        <LocaleProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <ConfirmProvider>
+                <AuthProvider>
+                  <App />
+                </AuthProvider>
+              </ConfirmProvider>
+            </ToastProvider>
+          </ThemeProvider>
+        </LocaleProvider>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

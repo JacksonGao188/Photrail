@@ -6,6 +6,7 @@ import type { Post } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { useSharePost } from "@/components/SharePost";
 import { useToast } from "@/components/Toast";
+import { useLocale } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 import * as api from "@/api";
 
@@ -28,6 +29,7 @@ interface ContentActionsProps {
  */
 export function ContentActions({ post, shareHref, className, showSave = true }: ContentActionsProps) {
   const { user } = useAuth();
+  const { t } = useLocale();
   const { toast } = useToast();
   const { openShare } = useSharePost();
   const navigate = useNavigate();
@@ -45,7 +47,7 @@ export function ContentActions({ post, shareHref, className, showSave = true }: 
 
   async function act(kind: "like" | "save") {
     if (!user) {
-      toast("登录后就可以互动啦", "info");
+      toast(t("feed.loginToEngage"), "info");
       navigate("/auth");
       return;
     }
@@ -59,13 +61,13 @@ export function ContentActions({ post, shareHref, className, showSave = true }: 
       } else {
         const res = await api.toggleSave(post.id);
         setSaved(res.saved);
-        toast(res.saved ? "已收进行囊" : "已取消收藏");
+        toast(res.saved ? t("feed.saved") : t("feed.unsaved"));
       }
       void queryClient.invalidateQueries({ queryKey: ["posts"] });
       void queryClient.invalidateQueries({ queryKey: ["post", post.id] });
       void queryClient.invalidateQueries({ queryKey: ["guide"] });
     } catch (err) {
-      toast(err instanceof Error ? err.message : "操作失败", "error");
+      toast(err instanceof Error ? err.message : t("feed.actionFailed"), "error");
     } finally {
       setBusy(false);
     }
@@ -85,15 +87,15 @@ export function ContentActions({ post, shareHref, className, showSave = true }: 
         type="button"
         onClick={() => void act("like")}
         className={cn("btn-ghost btn-sm", liked && "text-like")}
-        aria-label={liked ? "取消点赞" : "点赞"}
+        aria-label={liked ? t("feed.action.unlike") : t("feed.action.like")}
       >
         <Heart size={17} fill={liked ? "currentColor" : "none"} />
-        {likeCount || 0} 喜欢
+        {t("feed.likeCountLabel", { count: likeCount || 0 })}
       </button>
       <Link
         to={`/posts/${post.id}#comments`}
         className="btn-ghost btn-sm"
-        aria-label="查看评论"
+        aria-label={t("feed.viewComments")}
         onClick={(event) => {
           if (window.location.pathname !== `/posts/${post.id}`) return;
           event.preventDefault();
@@ -101,21 +103,26 @@ export function ContentActions({ post, shareHref, className, showSave = true }: 
         }}
       >
         <MessageCircle size={16} />
-        {post.commentCount || 0} 评论
+        {t("feed.commentCountLabel", { count: post.commentCount || 0 })}
       </Link>
-      <button type="button" onClick={() => void share()} className="btn-ghost btn-sm" aria-label="转发">
+      <button
+        type="button"
+        onClick={() => void share()}
+        className="btn-ghost btn-sm"
+        aria-label={t("feed.action.forward")}
+      >
         <Share2 size={16} />
-        转发
+        {t("feed.action.forward")}
       </button>
       {showSave && (
         <button
           type="button"
           onClick={() => void act("save")}
           className={cn("btn-ghost btn-sm ml-auto", saved && "text-ink")}
-          aria-label={saved ? "取消收藏" : "收藏"}
+          aria-label={saved ? t("feed.action.unsave") : t("feed.action.save")}
         >
           <Bookmark size={16} fill={saved ? "currentColor" : "none"} />
-          {saved ? "已收藏" : "收藏"}
+          {saved ? t("feed.savedState") : t("feed.action.save")}
         </button>
       )}
     </div>

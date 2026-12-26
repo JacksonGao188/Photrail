@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Search, X } from "lucide-react";
-import { genderLabel, type PublicUser } from "@photrail/shared";
+import type { PublicUser } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { useToast } from "@/components/Toast";
+import { useLocale } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 import * as api from "@/api";
 
@@ -20,6 +21,7 @@ interface FollowListDialogProps {
 
 /** IG 风格的关注者 / 正在关注列表弹框。 */
 export function FollowListDialog({ open, mode, username, onClose }: FollowListDialogProps) {
+  const { t } = useLocale();
   const { user: me } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -53,7 +55,7 @@ export function FollowListDialog({ open, mode, username, onClose }: FollowListDi
       void queryClient.invalidateQueries({ queryKey: ["profile", target] });
       void queryClient.invalidateQueries({ queryKey: ["profile", username] });
     },
-    onError: (err) => toast(err instanceof Error ? err.message : "操作失败", "error"),
+    onError: (err) => toast(err instanceof Error ? err.message : t("profile.actionFailed"), "error"),
   });
 
   useEffect(() => {
@@ -79,13 +81,14 @@ export function FollowListDialog({ open, mode, username, onClose }: FollowListDi
         : items,
     [items, keyword],
   );
-  const title = mode === "followers" ? "粉丝" : "关注";
+  const title =
+    mode === "followers" ? t("profile.stats.followers") : t("profile.stats.following");
 
   if (!open) return null;
 
   function onFollow(user: PublicUser) {
     if (!me) {
-      toast("登录后才能关注", "info");
+      toast(t("profile.follow.loginRequired"), "info");
       return;
     }
     toggle.mutate(user.username);
@@ -113,7 +116,7 @@ export function FollowListDialog({ open, mode, username, onClose }: FollowListDi
             type="button"
             onClick={onClose}
             className="flex h-8 w-8 items-center justify-center rounded-full text-stone transition hover:bg-cream hover:text-ink"
-            aria-label="关闭"
+            aria-label={t("profile.close")}
           >
             <X size={17} />
           </button>
@@ -124,15 +127,15 @@ export function FollowListDialog({ open, mode, username, onClose }: FollowListDi
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索用户名或昵称"
-            aria-label="搜索用户"
+            placeholder={t("profile.followList.searchPlaceholder")}
+            aria-label={t("profile.followList.searchAria")}
             className="w-full bg-transparent py-2 text-sm outline-none placeholder:text-stone/70"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              aria-label="清空搜索"
+              aria-label={t("profile.followList.clearSearch")}
               className="shrink-0 text-stone transition hover:text-ink"
             >
               <X size={14} />
@@ -148,20 +151,28 @@ export function FollowListDialog({ open, mode, username, onClose }: FollowListDi
           ) : list.isError ? (
             <p className="py-16 text-center text-xs text-stone">
               {list.error instanceof api.ApiError && list.error.status === 403
-                ? "对方没有公开粉丝与关注列表"
-                : "列表加载失败，请稍后再试"}
+                ? t("profile.followListsPrivate")
+                : t("profile.followList.loadFailed")}
             </p>
           ) : items.length === 0 ? (
             <p className="py-16 text-center text-xs text-stone">
-              {mode === "followers" ? "还没有粉丝" : "还没有关注任何人"}
+              {mode === "followers"
+                ? t("profile.followList.emptyFollowers")
+                : t("profile.followList.emptyFollowing")}
             </p>
           ) : filtered.length === 0 ? (
-            <p className="py-16 text-center text-xs text-stone">没有找到匹配的用户</p>
+            <p className="py-16 text-center text-xs text-stone">{t("profile.followList.noMatches")}</p>
           ) : (
             <ul className="py-1">
               {filtered.map((user) => {
                 const isSelf = me?.username === user.username;
                 const pending = toggle.isPending && toggle.variables === user.username;
+                const genderText =
+                  user.gender === "male"
+                    ? t("gender.male")
+                    : user.gender === "female"
+                      ? t("gender.female")
+                      : "";
                 return (
                   <li key={user.id} className="flex items-center gap-3 px-3 py-2">
                     <Link
@@ -175,9 +186,9 @@ export function FollowListDialog({ open, mode, username, onClose }: FollowListDi
                         <span className="flex items-center gap-1 truncate text-[11px] text-stone">
                           {user.displayName}
                           {/* 名片展示性别；未设置时不占位。 */}
-                          {genderLabel(user.gender) && (
+                          {genderText && (
                             <span className="shrink-0 rounded-full border border-line px-1.5 py-px text-[10px] text-ink-soft">
-                              {genderLabel(user.gender)}
+                              {genderText}
                             </span>
                           )}
                           {user.homeCity ? <span className="truncate"> · {user.homeCity}</span> : null}
@@ -196,7 +207,9 @@ export function FollowListDialog({ open, mode, username, onClose }: FollowListDi
                           pending && "opacity-60",
                         )}
                       >
-                        {user.isFollowing ? "已关注" : "关注"}
+                        {user.isFollowing
+                          ? t("profile.follow.following")
+                          : t("profile.follow.follow")}
                       </button>
                     )}
                   </li>

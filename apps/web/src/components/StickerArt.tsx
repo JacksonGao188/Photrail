@@ -1,3 +1,5 @@
+import { useLocale } from "@/i18n/LocaleContext";
+import { stickerLabel } from "@/lib/stickers";
 import type { Sticker } from "@/lib/stickers";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +18,7 @@ export function StickerArt({
   size?: keyof typeof SIZES;
   className?: string;
 }) {
+  const { locale } = useLocale();
   const scale = SIZES[size];
   return (
     <span
@@ -35,7 +38,7 @@ export function StickerArt({
           scale.label,
         )}
       >
-        {sticker.label}
+        {stickerLabel(sticker, locale)}
       </span>
     </span>
   );

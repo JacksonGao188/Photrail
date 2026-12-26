@@ -12,29 +12,31 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { TravelMode, Waypoint } from "@photrail/shared";
+import { getStoredLocale, translate } from "@/i18n/LocaleContext";
+import type { Locale, MessageKey } from "@/i18n/LocaleContext";
 
 export interface ModeMeta {
   id: TravelMode;
-  label: string;
-  hint: string;
+  labelKey: MessageKey;
+  hintKey: MessageKey;
   icon: LucideIcon;
   /** 高德 URI 导航参数 */
   navMode: "car" | "bus" | "walk" | "ride";
 }
 
 export const TRAVEL_MODES: ModeMeta[] = [
-  { id: "auto", label: "AI 决策", hint: "按地点间距自动选择步行、骑行、打车或自驾", icon: Sparkles, navMode: "car" },
-  { id: "walking", label: "步行", hint: "老城与湖畔最自在", icon: Footprints, navMode: "walk" },
-  { id: "cycling", label: "骑自行车", hint: "中短距离灵活省力", icon: Bike, navMode: "ride" },
-  { id: "motorcycle", label: "摩托车", hint: "避开拥堵，注意限行", icon: CircleGauge, navMode: "car" },
-  { id: "taxi", label: "打车", hint: "点对点，最省心", icon: CarTaxiFront, navMode: "car" },
-  { id: "car", label: "自己开车", hint: "跨区与郊区更自由", icon: CarFront, navMode: "car" },
-  { id: "bus", label: "坐公交车", hint: "地铁 + 公交更省钱", icon: BusFront, navMode: "bus" },
-  { id: "boat", label: "坐船", hint: "跨水与海岛线路", icon: Ship, navMode: "car" },
-  { id: "flight", label: "坐飞机", hint: "跨城长途最快", icon: Plane, navMode: "car" },
+  { id: "auto", labelKey: "guideRoute.mode.auto.label", hintKey: "guideRoute.mode.auto.hint", icon: Sparkles, navMode: "car" },
+  { id: "walking", labelKey: "guideRoute.mode.walking.label", hintKey: "guideRoute.mode.walking.hint", icon: Footprints, navMode: "walk" },
+  { id: "cycling", labelKey: "guideRoute.mode.cycling.label", hintKey: "guideRoute.mode.cycling.hint", icon: Bike, navMode: "ride" },
+  { id: "motorcycle", labelKey: "guideRoute.mode.motorcycle.label", hintKey: "guideRoute.mode.motorcycle.hint", icon: CircleGauge, navMode: "car" },
+  { id: "taxi", labelKey: "guideRoute.mode.taxi.label", hintKey: "guideRoute.mode.taxi.hint", icon: CarTaxiFront, navMode: "car" },
+  { id: "car", labelKey: "guideRoute.mode.car.label", hintKey: "guideRoute.mode.car.hint", icon: CarFront, navMode: "car" },
+  { id: "bus", labelKey: "guideRoute.mode.bus.label", hintKey: "guideRoute.mode.bus.hint", icon: BusFront, navMode: "bus" },
+  { id: "boat", labelKey: "guideRoute.mode.boat.label", hintKey: "guideRoute.mode.boat.hint", icon: Ship, navMode: "car" },
+  { id: "flight", labelKey: "guideRoute.mode.flight.label", hintKey: "guideRoute.mode.flight.hint", icon: Plane, navMode: "car" },
   // 兼容旧数据
-  { id: "driving", label: "自驾", hint: "旧路线数据", icon: CarFront, navMode: "car" },
-  { id: "transit", label: "公共交通", hint: "旧路线数据", icon: TrainFront, navMode: "bus" },
+  { id: "driving", labelKey: "guideRoute.mode.driving.label", hintKey: "guideRoute.mode.driving.hint", icon: CarFront, navMode: "car" },
+  { id: "transit", labelKey: "guideRoute.mode.transit.label", hintKey: "guideRoute.mode.transit.hint", icon: TrainFront, navMode: "bus" },
 ];
 
 const MODE_MAP = new Map<string, ModeMeta>(TRAVEL_MODES.map((mode) => [mode.id, mode]));
@@ -43,8 +45,12 @@ export function modeMeta(mode?: string): ModeMeta {
   return (mode && MODE_MAP.get(mode)) || MODE_MAP.get("car")!;
 }
 
-export function modeLabel(mode?: string): string {
-  return modeMeta(mode).label;
+export function modeLabel(mode?: string, locale: Locale = getStoredLocale()): string {
+  return translate(locale, modeMeta(mode).labelKey);
+}
+
+export function modeHint(mode?: string, locale: Locale = getStoredLocale()): string {
+  return translate(locale, modeMeta(mode).hintKey);
 }
 
 /** POI 数据没有门牌地址，用城市 + 行政区 + 名称拼出可复制、可搜索的地址。 */

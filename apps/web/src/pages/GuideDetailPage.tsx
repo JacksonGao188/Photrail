@@ -11,16 +11,19 @@ import {
   MessageCircle,
   Sparkles,
 } from "lucide-react";
+import { CITY_OPTIONS_EN } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { ContentActions } from "@/components/ContentActions";
 import { MapView } from "@/components/MapView";
 import { SmartImage } from "@/components/SmartImage";
 import { formatDate } from "@/lib/utils";
+import { useLocale } from "@/i18n/LocaleContext";
 import * as api from "@/api";
 
 export function GuideDetailPage() {
   const { id = "" } = useParams();
+  const { locale, t } = useLocale();
   const { user } = useAuth();
   const guideQuery = useQuery({ queryKey: ["guide", id], queryFn: () => api.fetchGuide(id), enabled: Boolean(id) });
   const guide = guideQuery.data?.guide;
@@ -46,8 +49,8 @@ export function GuideDetailPage() {
   if (guideQuery.isError || !guide) {
     return (
       <div className="mx-auto max-w-lg px-5 py-24 text-center">
-        <p className="display text-3xl">攻略不存在</p>
-        <Link to="/ai" className="btn-primary btn-sm mt-6">去生成一份</Link>
+        <p className="display text-3xl">{t("guideRoute.guideDetail.notFound")}</p>
+        <Link to="/ai" className="btn-primary btn-sm mt-6">{t("guideRoute.guideDetail.createOne")}</Link>
       </div>
     );
   }
@@ -65,22 +68,22 @@ export function GuideDetailPage() {
         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-cream to-transparent" />
         <div className="relative mx-auto w-full max-w-[935px] px-4 pb-10 pt-4 sm:px-6">
           <button type="button" onClick={() => history.back()} className="btn-ghost btn-sm -ml-2 bg-paper/70 backdrop-blur">
-            <ArrowLeft size={14} /> 返回
+            <ArrowLeft size={14} /> {t("guideRoute.common.back")}
           </button>
 
           <div className="mt-8 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
               <span className="flex items-center gap-1 rounded-full bg-ink px-3 py-1.5 font-medium text-paper">
-                <Sparkles size={11} /> {guide.generatedBy === "deepseek" ? "DeepSeek 生成" : guide.generatedBy === "claude" ? "Claude 生成" : "AI 行程"}
+                <Sparkles size={11} /> {guide.generatedBy === "deepseek" ? t("guideRoute.common.generatedDeepSeek") : guide.generatedBy === "claude" ? t("guideRoute.common.generatedClaude") : t("guideRoute.guideDetail.aiItinerary")}
               </span>
               <span className="flex items-center gap-1 rounded-full bg-paper/80 px-3 py-1.5 backdrop-blur">
-                <MapPin size={11} /> {guide.city}
+                <MapPin size={11} /> {locale === "en" ? CITY_OPTIONS_EN[guide.city] ?? guide.city : guide.city}
               </span>
               <span className="flex items-center gap-1 rounded-full bg-paper/80 px-3 py-1.5 backdrop-blur">
-                <CalendarDays size={11} /> {guide.days} 天
+                <CalendarDays size={11} /> {t("guideRoute.common.daysCount", { count: guide.days })}
               </span>
               <span className="rounded-full bg-paper/80 px-3 py-1.5 backdrop-blur">
-                预算 ¥{Math.round(guide.budget).toLocaleString()}
+                {t("guideRoute.guideDetail.budget", { amount: Math.round(guide.budget).toLocaleString() })}
               </span>
             </div>
             <h1 className="display mt-5 text-3xl font-medium leading-[1.15] sm:text-4xl">{guide.title}</h1>
@@ -127,7 +130,7 @@ export function GuideDetailPage() {
                       </span>
                       <div>
                         <p className="display text-xl font-medium leading-tight">{day.theme}</p>
-                        <p className="text-[10px] text-stone">DAY {day.day} · {day.items.length} 站</p>
+                        <p className="text-[10px] text-stone">{t("guideRoute.guideDetail.dayHeader", { day: day.day, count: day.items.length })}</p>
                       </div>
                     </div>
                   </div>
@@ -147,8 +150,8 @@ export function GuideDetailPage() {
                         )}
                         <p className="mt-1.5 text-xs leading-relaxed text-ink-soft/80">{item.description}</p>
                         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-stone">
-                          {item.cost && <span>花费 · {item.cost}</span>}
-                          {item.tips && <span className="text-ink-soft">提示 · {item.tips}</span>}
+                          {item.cost && <span>{t("guideRoute.common.costLabel", { value: item.cost })}</span>}
+                          {item.tips && <span className="text-ink-soft">{t("guideRoute.common.tipsLabel", { value: item.tips })}</span>}
                         </div>
                       </li>
                     ))}
@@ -164,7 +167,7 @@ export function GuideDetailPage() {
               >
                 <span className="flex items-center gap-2 text-sm">
                   <MessageCircle size={15} />
-                  在动态里查看这篇攻略 · {post.likeCount} 喜欢 · {post.commentCount} 评论
+                  {t("guideRoute.guideDetail.viewInPost", { likes: post.likeCount, comments: post.commentCount })}
                 </span>
                 <span className="text-xs text-stone">→</span>
               </Link>
@@ -176,7 +179,7 @@ export function GuideDetailPage() {
 
             <div className="surface p-5">
               <div className="flex items-center justify-between">
-                <p className="flex items-center gap-1.5 text-sm font-medium"><CircleDollarSign size={14} /> 预算</p>
+                <p className="flex items-center gap-1.5 text-sm font-medium"><CircleDollarSign size={14} /> {t("guideRoute.common.budgetTitle")}</p>
                 <span className="display text-xl text-ink-soft">¥{Math.round(totalBudget || guide.budget).toLocaleString()}</span>
               </div>
               <div className="mt-4 space-y-3">
@@ -200,7 +203,7 @@ export function GuideDetailPage() {
 
             {guide.content.packing.length > 0 && (
               <div className="surface p-5">
-                <p className="flex items-center gap-1.5 text-sm font-medium"><Backpack size={14} /> 行前清单</p>
+                <p className="flex items-center gap-1.5 text-sm font-medium"><Backpack size={14} /> {t("guideRoute.guideDetail.packing")}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {guide.content.packing.map((item) => <span key={item} className="tag">{item}</span>)}
                 </div>
@@ -209,7 +212,7 @@ export function GuideDetailPage() {
 
             {guide.content.tips.length > 0 && (
               <div className="rounded-lg bg-ink p-5 text-paper">
-                <p className="flex items-center gap-1.5 text-sm font-medium"><Compass size={14} /> 在地提醒</p>
+                <p className="flex items-center gap-1.5 text-sm font-medium"><Compass size={14} /> {t("guideRoute.guideDetail.localTips")}</p>
                 <ul className="mt-3 space-y-2.5 text-[11px] leading-relaxed text-paper/80">
                   {guide.content.tips.map((tip) => (
                     <li key={tip} className="flex gap-2">
@@ -222,11 +225,11 @@ export function GuideDetailPage() {
             )}
 
             <Link to={`/ai?city=${encodeURIComponent(guide.city)}`} className="btn-primary w-full">
-              <Sparkles size={15} /> 基于此城市生成我的版本
+              <Sparkles size={15} /> {t("guideRoute.guideDetail.generateMine")}
             </Link>
             {user?.username === guide.user?.username && post && (
               <Link to={`/posts/${post.id}`} className="btn-outline w-full">
-                查看对应的动态
+                {t("guideRoute.guideDetail.viewPost")}
               </Link>
             )}
           </aside>

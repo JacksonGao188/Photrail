@@ -12,22 +12,25 @@ import {
   Wand2,
   Waypoints,
 } from "lucide-react";
-import { formatDistance, formatDuration } from "@photrail/shared";
+import { CITY_OPTIONS_EN, formatDistance, formatDuration } from "@photrail/shared";
 import { ContentActions } from "@/components/ContentActions";
 import { RouteMap } from "@/components/RouteMap";
 import { useToast } from "@/components/Toast";
 import { formatDate } from "@/lib/utils";
-import { amapNavigationUrl, copyText, modeMeta, waypointAddress } from "@/lib/route";
+import { amapNavigationUrl, copyText, modeLabel, modeMeta, waypointAddress } from "@/lib/route";
+import { useLocale } from "@/i18n/LocaleContext";
+import type { MessageKey } from "@/i18n/LocaleContext";
 import * as api from "@/api";
 
-const GENERATED_LABEL: Record<string, string> = {
-  deepseek: "DeepSeek 规划",
-  claude: "Claude 规划",
-  builtin: "离线规则规划",
+const GENERATED_LABEL_KEYS: Record<string, MessageKey> = {
+  deepseek: "guideRoute.common.planningDeepSeek",
+  claude: "guideRoute.common.planningClaude",
+  builtin: "guideRoute.common.planningBuiltin",
 };
 
 export function RouteDetailPage() {
   const { id = "" } = useParams();
+  const { locale, t } = useLocale();
   const { toast } = useToast();
   const routeQuery = useQuery({ queryKey: ["route", id], queryFn: () => api.fetchRoute(id), enabled: Boolean(id) });
   const postId = routeQuery.data?.route.postId;
@@ -43,8 +46,8 @@ export function RouteDetailPage() {
   if (routeQuery.isError || !routeQuery.data) {
     return (
       <div className="mx-auto max-w-lg px-5 py-24 text-center">
-        <p className="display text-3xl">这条路线不存在</p>
-        <Link to="/routes" className="btn-primary btn-sm mt-6">去规划一条</Link>
+        <p className="display text-3xl">{t("guideRoute.routeDetail.notFound")}</p>
+        <Link to="/routes" className="btn-primary btn-sm mt-6">{t("guideRoute.routeDetail.createOne")}</Link>
       </div>
     );
   }
@@ -57,35 +60,35 @@ export function RouteDetailPage() {
   async function copyAddress(point: (typeof route.waypoints)[number]) {
     try {
       await copyText(waypointAddress(point, route.city));
-      toast("地址已复制，可粘贴到高德地图搜索", "success");
+      toast(t("guideRoute.common.addressCopiedAmap"), "success");
     } catch {
-      toast("复制失败，请手动选择地址", "error");
+      toast(t("guideRoute.common.copyFailedAddress"), "error");
     }
   }
 
   return (
     <div className="mx-auto w-full max-w-[960px] px-4 py-5 sm:px-6 sm:py-7">
       <button type="button" onClick={() => history.back()} className="btn-ghost btn-sm -ml-2">
-        <ArrowLeft size={14} /> 返回
+        <ArrowLeft size={14} /> {t("guideRoute.common.back")}
       </button>
 
       <div className="mt-4 grid gap-6 lg:grid-cols-[1.12fr_0.88fr] lg:items-start">
         <div>
           <p className="kicker flex flex-wrap items-center gap-2">
-            <RouteIcon size={12} /> {route.city || "一日"} · {modeMeta(route.mode).label}
+            <RouteIcon size={12} /> {route.city ? (locale === "en" ? CITY_OPTIONS_EN[route.city] ?? route.city : route.city) : t("guideRoute.routeDetail.fallbackDay")} · {modeLabel(route.mode, locale)}
             {route.generatedBy && (
               <span className="rounded-full bg-mist px-2 py-0.5 text-[9px] text-ink-soft">
-                {GENERATED_LABEL[route.generatedBy] || "AI 规划"}
+                {GENERATED_LABEL_KEYS[route.generatedBy] ? t(GENERATED_LABEL_KEYS[route.generatedBy]) : t("guideRoute.common.aiPlanFallback")}
               </span>
             )}
             {route.aiMode && (
               <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[9px] text-ink-soft">
-                AI 决策 · {modeMeta(route.mode).label}
+                {t("guideRoute.routeDetail.aiDecisionMode", { mode: modeLabel(route.mode, locale) })}
               </span>
             )}
           </p>
           <h1 className="display mt-3 text-2xl font-medium leading-tight sm:text-3xl">{route.title}</h1>
-          <p className="mt-3 text-xs leading-relaxed text-stone">{route.summary || "一条被认真排过的路线。"}</p>
+          <p className="mt-3 text-xs leading-relaxed text-stone">{route.summary || t("guideRoute.routeDetail.defaultSummary")}</p>
           {route.strategy && (
             <p className="mt-2 flex items-start gap-1.5 text-[10px] leading-relaxed text-stone/80">
               <Wand2 size={11} className="mt-0.5 shrink-0 text-ink-soft" />
@@ -103,9 +106,9 @@ export function RouteDetailPage() {
 
           <div className="mt-6 grid grid-cols-3 gap-3">
             {[
-              { label: "站点", value: String(route.waypoints.length), icon: Waypoints },
-              { label: "距离", value: formatDistance(route.distanceMeters), icon: MapPin },
-              { label: "预计耗时", value: formatDuration(route.durationSeconds), icon: Clock },
+              { label: t("guideRoute.common.stopsStat"), value: String(route.waypoints.length), icon: Waypoints },
+              { label: t("guideRoute.common.distanceStat"), value: formatDistance(route.distanceMeters), icon: MapPin },
+              { label: t("guideRoute.common.durationStat"), value: formatDuration(route.durationSeconds), icon: Clock },
             ].map((stat) => {
               const Icon = stat.icon;
               return (
@@ -128,9 +131,9 @@ export function RouteDetailPage() {
 
           <div className="surface mt-5 p-5 sm:p-6">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-medium">沿途站点</p>
+              <p className="text-sm font-medium">{t("guideRoute.routeDetail.stopsTitle")}</p>
               <span className="flex items-center gap-1 text-[10px] text-stone">
-                <ModeIcon size={11} /> {modeMeta(route.mode).label}
+                <ModeIcon size={11} /> {modeLabel(route.mode, locale)}
               </span>
             </div>
             <ol className="mt-4">
@@ -160,8 +163,8 @@ export function RouteDetailPage() {
                           type="button"
                           onClick={() => copyAddress(w)}
                           className="rounded p-1.5 text-stone transition hover:text-ink-soft"
-                          title="复制地址"
-                          aria-label={`复制 ${w.name} 的地址`}
+                          title={t("guideRoute.common.copyAddressTitle")}
+                          aria-label={t("guideRoute.common.copyAddressAria", { name: w.name })}
                         >
                           <Copy size={12} />
                         </button>
@@ -170,8 +173,8 @@ export function RouteDetailPage() {
                           target="_blank"
                           rel="noreferrer"
                           className="rounded p-1.5 text-stone transition hover:text-ink-soft"
-                          title="在高德中导航"
-                          aria-label={`导航到 ${w.name}`}
+                          title={t("guideRoute.common.navigateAmapTitle")}
+                          aria-label={t("guideRoute.common.navigateToAria", { name: w.name })}
                         >
                           <Navigation size={12} />
                         </a>
@@ -181,7 +184,7 @@ export function RouteDetailPage() {
                       <div className="mb-3 ml-12 flex items-center gap-1.5 text-[9px] text-stone">
                         <SegmentIcon size={11} className="text-ink-soft" />
                         <span>
-                          {modeMeta(segment.mode).label} {formatDistance(segment.distanceMeters)} ·{" "}
+                          {modeLabel(segment.mode, locale)} {formatDistance(segment.distanceMeters)} ·{" "}
                           {formatDuration(segment.durationSeconds)}
                         </span>
                         {segment.note && <span className="text-stone/60">· {segment.note}</span>}
@@ -202,9 +205,9 @@ export function RouteDetailPage() {
                   <SuggestedIcon size={15} />
                 </span>
                 <div>
-                  <p className="text-xs font-medium">AI 更推荐{modeMeta(suggested).label}</p>
+                  <p className="text-xs font-medium">{t("guideRoute.routeDetail.suggestedTitle", { mode: modeLabel(suggested, locale) })}</p>
                   <p className="mt-1 text-[10px] leading-relaxed text-stone">
-                    这条路线当前按{modeMeta(route.mode).label}计算，回到 AI 路线页可以切换交通方式重新规划。
+                    {t("guideRoute.routeDetail.suggestedDesc", { mode: modeLabel(route.mode, locale) })}
                   </p>
                 </div>
               </div>
@@ -212,17 +215,16 @@ export function RouteDetailPage() {
           )}
 
           <div className="rounded-lg bg-ink p-6 text-paper">
-            <p className="kicker text-white/70">路线备注</p>
-            <p className="display mt-3 text-2xl leading-snug">把这条线，走成自己的记忆。</p>
+            <p className="kicker text-white/70">{t("guideRoute.routeDetail.noteKicker")}</p>
+            <p className="display mt-3 text-2xl leading-snug">{t("guideRoute.routeDetail.noteTitle")}</p>
             <p className="mt-3 text-[11px] leading-relaxed text-white/80">
-              点击地图上的编号标记可以复制地址，或扫码发送到手机高德开始导航。
-              拍下的照片会自动保存 EXIF 元数据，回来后可以按地点整理成手记。
+              {t("guideRoute.routeDetail.noteBody")}
             </p>
             <Link
               to={`/create?city=${encodeURIComponent(route.city)}`}
               className="btn mt-5 w-full bg-paper text-ink hover:bg-ink hover:text-paper"
             >
-              出发后发布照片
+              {t("guideRoute.routeDetail.publishAfter")}
             </Link>
           </div>
 
@@ -230,7 +232,7 @@ export function RouteDetailPage() {
             <div className="surface p-5">
               <div className="flex items-center gap-1.5">
                 <Sparkles size={12} className="text-ink-soft" />
-                <p className="text-xs font-medium">AI 备选方案</p>
+                <p className="text-xs font-medium">{t("guideRoute.routeDetail.alternativesTitle")}</p>
               </div>
               <div className="mt-3 space-y-2.5">
                 {route.suggestions.map((suggestion) => {
@@ -241,12 +243,12 @@ export function RouteDetailPage() {
                         <Icon size={12} className="text-ink-soft" />
                         <p className="text-[11px] font-medium">{suggestion.label}</p>
                         {suggestion.mode && (
-                          <span className="ml-auto text-[9px] text-stone">{modeMeta(suggestion.mode).label}</span>
+                          <span className="ml-auto text-[9px] text-stone">{modeLabel(suggestion.mode, locale)}</span>
                         )}
                       </div>
                       <p className="mt-1 text-[10px] leading-relaxed text-stone">{suggestion.description}</p>
                       {suggestion.tradeoff && (
-                        <p className="mt-1 text-[9px] leading-relaxed text-stone/70">取舍：{suggestion.tradeoff}</p>
+                        <p className="mt-1 text-[9px] leading-relaxed text-stone/70">{t("guideRoute.common.tradeoff", { value: suggestion.tradeoff })}</p>
                       )}
                     </div>
                   );
@@ -259,7 +261,7 @@ export function RouteDetailPage() {
             <div className="surface p-5">
               <div className="flex items-center gap-1.5">
                 <Lightbulb size={12} className="text-gold" />
-                <p className="text-xs font-medium">AI 路上提醒</p>
+                <p className="text-xs font-medium">{t("guideRoute.routeDetail.tipsTitle")}</p>
               </div>
               <ul className="mt-3 space-y-2">
                 {route.tips.map((tip, i) => (
@@ -273,19 +275,19 @@ export function RouteDetailPage() {
           )}
 
           <div className="surface p-5">
-            <p className="text-xs font-medium">想换一种走法？</p>
+            <p className="text-xs font-medium">{t("guideRoute.routeDetail.changeTitle")}</p>
             <p className="mt-1.5 text-[11px] leading-relaxed text-stone">
-              回到 AI 路线页，增减站点、切换交通方式或调整偏好，AI 会重新给出排序与取舍建议。
+              {t("guideRoute.routeDetail.changeDesc")}
             </p>
             <Link to={`/routes?city=${encodeURIComponent(route.city)}`} className="btn-outline btn-sm mt-4 w-full">
-              <RouteIcon size={13} /> 调整这条路线
+              <RouteIcon size={13} /> {t("guideRoute.routeDetail.adjustRoute")}
             </Link>
             <Link to={`/ai?city=${encodeURIComponent(route.city)}`} className="btn-ghost btn-sm mt-2 w-full">
-              <Sparkles size={13} /> 换成 AI 行程
+              <Sparkles size={13} /> {t("guideRoute.routeDetail.switchToGuide")}
             </Link>
           </div>
 
-          <p className="text-center text-[10px] text-stone">创建于 {formatDate(route.createdAt)}</p>
+          <p className="text-center text-[10px] text-stone">{t("guideRoute.routeDetail.createdAt", { date: formatDate(route.createdAt) })}</p>
         </aside>
       </div>
     </div>

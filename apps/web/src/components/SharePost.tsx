@@ -11,13 +11,19 @@ import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link2, Loader2, Search, Send, X } from "lucide-react";
 import type { Conversation } from "@photrail/shared";
+import { CITY_OPTIONS_EN } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { SmartImage } from "@/components/SmartImage";
 import { useToast } from "@/components/Toast";
+import { useLocale, type Locale } from "@/i18n/LocaleContext";
 import { conversationName } from "@/lib/chat";
 import { cn } from "@/lib/utils";
 import * as api from "@/api";
+
+function localizeCity(locale: Locale, name: string): string {
+  return locale === "en" ? CITY_OPTIONS_EN[name] ?? name : name;
+}
 
 export interface ShareTarget {
   id: string;
@@ -44,6 +50,7 @@ export function useSharePost(): ShareContextValue {
 
 export function SharePostProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
+  const { t } = useLocale();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [target, setTarget] = useState<ShareTarget | null>(null);
@@ -51,13 +58,13 @@ export function SharePostProvider({ children }: { children: ReactNode }) {
   const openShare = useCallback(
     (next: ShareTarget) => {
       if (!user) {
-        toast("登录后就可以转发到私信啦", "info");
+        toast(t("feed.loginToShare"), "info");
         navigate("/auth");
         return;
       }
       setTarget(next);
     },
-    [user, toast, navigate],
+    [user, toast, navigate, t],
   );
 
   const value = useMemo(() => ({ openShare }), [openShare]);
@@ -70,15 +77,16 @@ export function SharePostProvider({ children }: { children: ReactNode }) {
   );
 }
 
-const TYPE_LABEL: Record<string, string> = {
-  photo: "旅记",
-  video: "影像",
-  text: "随笔",
-  guide: "AI 攻略",
-};
+const TYPE_LABEL_KEY = {
+  photo: "feed.typeLabel.photo",
+  video: "feed.typeLabel.video",
+  text: "feed.typeLabel.text",
+  guide: "feed.typeLabel.guide",
+} as const;
 
 function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onClose: () => void }) {
   const { user } = useAuth();
+  const { locale, t } = useLocale();
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -142,11 +150,11 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
         };
       });
       void queryClient.invalidateQueries({ queryKey: ["chat"] });
-      toast(`已转发给 ${conversationName(conversation, user?.id)}`);
+      toast(t("feed.share.sent", { name: conversationName(conversation, user?.id) }));
       onClose();
       navigate(`/messages/${conversation.id}`);
     } catch (err) {
-      toast(err instanceof Error ? err.message : "转发失败", "error");
+      toast(err instanceof Error ? err.message : t("feed.share.failed"), "error");
       setBusyId("");
     }
   }
@@ -157,13 +165,15 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
     const url = `${window.location.origin}${href}`;
     try {
       await navigator.clipboard.writeText(url);
-      toast("链接已复制，分享给同行的朋友吧");
+      toast(t("feed.share.copied"));
     } catch {
       toast(url, "info");
     }
   }
 
-  const label = TYPE_LABEL[target.type ?? ""] ?? "动态";
+  const labelKey = TYPE_LABEL_KEY[target.type as keyof typeof TYPE_LABEL_KEY] ?? "feed.typeLabel.generic";
+  const label = t(labelKey);
+  const targetCity = target.city ? localizeCity(locale, target.city) : "";
 
   return (
     <div
@@ -186,7 +196,7 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
               <Send size={11} /> Share to Direct
             </p>
             <h2 id="share-post-title" className="display mt-1.5 text-lg font-medium">
-              转发到消息
+              {t("feed.share.title")}
             </h2>
           </div>
           <button
@@ -194,7 +204,7 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
             onClick={onClose}
             disabled={Boolean(busyId)}
             className="flex h-8 w-8 items-center justify-center rounded-full text-stone transition hover:bg-cream hover:text-ink"
-            aria-label="关闭"
+            aria-label={t("layout.close")}
           >
             <X size={17} />
           </button>
@@ -205,7 +215,7 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
           {target.coverUrl ? (
             <SmartImage
               src={target.coverUrl}
-              alt={target.title || "动态"}
+              alt={target.title || t("feed.typeLabel.generic")}
               seed={target.id}
               className="h-14 w-14 shrink-0 rounded-lg"
             />
@@ -217,10 +227,10 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
           <div className="min-w-0">
             <p className="text-[10px] tracking-[0.02em] text-stone">
               {label}
-              {target.city ? ` · ${target.city}` : ""}
+              {targetCity ? ` · ${targetCity}` : ""}
             </p>
             <p className="mt-0.5 line-clamp-2 text-[13px] font-semibold leading-snug">
-              {target.title || "分享一条动态"}
+              {target.title || t("feed.share.previewFallback")}
             </p>
           </div>
         </div>
@@ -229,7 +239,7 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
           value={note}
           onChange={(event) => setNote(event.target.value)}
           maxLength={500}
-          placeholder="说点什么…（可选）"
+          placeholder={t("feed.share.notePlaceholder")}
           className="field mt-3"
         />
 
@@ -238,7 +248,7 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="搜索会话"
+            placeholder={t("feed.share.searchPlaceholder")}
             className="w-full bg-transparent py-2.5 text-sm outline-none placeholder:text-stone/70"
           />
         </label>
@@ -251,7 +261,7 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
           ) : items.length === 0 ? (
             <div className="py-8 text-center">
               <p className="text-xs text-stone">
-                {search.trim() ? "没有匹配的会话" : "还没有会话，先去消息页找人聊聊吧"}
+                {search.trim() ? t("feed.share.noMatch") : t("feed.share.noConversations")}
               </p>
               {!search.trim() && (
                 <button
@@ -262,7 +272,7 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
                     navigate("/messages");
                   }}
                 >
-                  去消息页
+                  {t("feed.share.goMessages")}
                 </button>
               )}
             </div>
@@ -285,7 +295,7 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-semibold">{name}</span>
                         <span className="block truncate text-[11px] text-stone">
-                          {peer ? `@${peer.username}` : "会话"}
+                          {peer ? `@${peer.username}` : t("feed.share.conversation")}
                         </span>
                       </span>
                       {busyId === conversation.id ? (
@@ -304,9 +314,9 @@ function SharePostDialog({ target, onClose }: { target: ShareTarget | null; onCl
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
           <button type="button" onClick={() => void copyLink()} className="btn-ghost btn-sm">
             <Link2 size={14} />
-            复制链接
+            {t("feed.share.copyLink")}
           </button>
-          <p className="text-[10px] text-stone">点击会话即可发送</p>
+          <p className="text-[10px] text-stone">{t("feed.share.sendHint")}</p>
         </div>
       </div>
     </div>

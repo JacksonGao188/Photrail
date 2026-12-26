@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Sparkles, X, XCircle } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
+import { useLocale } from "@/i18n/LocaleContext";
 import {
   type AssistantCompletion,
   consumeAssistantCompletion,
@@ -28,6 +29,7 @@ const ASSISTANT_PREFIX = "/assistant/";
  */
 export function AssistantCompletions() {
   const { user } = useAuth();
+  const { t } = useLocale();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -125,7 +127,7 @@ export function AssistantCompletions() {
                 </span>
                 <span className="min-w-0">
                   <span className="block text-[12px] font-semibold text-ink">
-                    {item.ok ? "AI 助手已完成任务" : "AI 助手任务没有完成"}
+                    {item.ok ? t("assistant.completion.ok") : t("assistant.completion.failed")}
                   </span>
                   <span className="mt-0.5 block truncate text-[11px] font-medium text-ink-soft">
                     {item.title}
@@ -134,7 +136,7 @@ export function AssistantCompletions() {
                     {item.preview}
                   </span>
                   <span className="mt-1 block text-[10.5px] font-medium text-ink-soft">
-                    点击查看对话 →
+                    {t("assistant.completion.viewConversation")}
                   </span>
                 </span>
               </button>
@@ -142,7 +144,7 @@ export function AssistantCompletions() {
                 type="button"
                 onClick={() => dismiss(item.id)}
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-stone transition hover:bg-cream hover:text-ink"
-                aria-label="关闭提醒"
+                aria-label={t("assistant.completion.dismissAria")}
               >
                 <X size={14} />
               </button>

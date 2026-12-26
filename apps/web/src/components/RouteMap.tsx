@@ -5,6 +5,7 @@ import { AmapSendDialog } from "@/components/AmapSendDialog";
 import { MapView } from "@/components/MapView";
 import { useToast } from "@/components/Toast";
 import { amapNavigationUrl, copyText, modeLabel, waypointAddress } from "@/lib/route";
+import { useLocale } from "@/i18n/LocaleContext";
 
 interface RouteMapProps {
   waypoints: Waypoint[];
@@ -20,6 +21,7 @@ interface RouteMapProps {
  */
 function RouteMapImpl({ waypoints, polyline, city, mode, className }: RouteMapProps) {
   const { toast } = useToast();
+  const { locale, t } = useLocale();
   const [active, setActive] = useState<number | null>(null);
   const [sendPoint, setSendPoint] = useState<Waypoint | null>(null);
   const [copied, setCopied] = useState(false);
@@ -44,10 +46,10 @@ function RouteMapImpl({ waypoints, polyline, city, mode, className }: RouteMapPr
     try {
       await copyText(address);
       setCopied(true);
-      toast("地址已复制，可粘贴到高德地图搜索", "success");
+      toast(t("guideRoute.common.addressCopiedAmap"), "success");
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      toast("复制失败，请手动选择地址", "error");
+      toast(t("guideRoute.common.copyFailedAddress"), "error");
     }
   }
 
@@ -82,7 +84,7 @@ function RouteMapImpl({ waypoints, polyline, city, mode, className }: RouteMapPr
                   type="button"
                   onClick={() => setActive(null)}
                   className="btn-ghost -mr-1 -mt-1 shrink-0 p-1.5"
-                  aria-label="收起地点详情"
+                  aria-label={t("guideRoute.routeMap.collapseDetailAria")}
                 >
                   <X size={14} />
                 </button>
@@ -91,7 +93,7 @@ function RouteMapImpl({ waypoints, polyline, city, mode, className }: RouteMapPr
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={handleCopy} className="btn-outline btn-sm">
                   {copied ? <Check size={12} className="text-ink-soft" /> : <Copy size={12} />}
-                  {copied ? "已复制" : "复制地址"}
+                  {copied ? t("guideRoute.common.copied") : t("guideRoute.common.copyAddress")}
                 </button>
                 <a
                   href={amapNavigationUrl(point, mode, city)}
@@ -100,16 +102,16 @@ function RouteMapImpl({ waypoints, polyline, city, mode, className }: RouteMapPr
                   className="btn-coral btn-sm"
                 >
                   <Navigation size={12} />
-                  高德导航
+                  {t("guideRoute.routeMap.amapNavigate")}
                 </a>
                 <button type="button" onClick={() => setSendPoint(point)} className="btn-ghost btn-sm">
                   <QrCode size={12} />
-                  发送到手机
+                  {t("guideRoute.routeMap.sendToPhone")}
                 </button>
               </div>
               <p className="mt-2 flex items-center gap-1 text-[10px] text-stone/80">
                 <Smartphone size={10} />
-                {modeLabel(mode)}路线 · 手机扫码可直接唤起高德 App
+                {t("guideRoute.routeMap.modeHint", { mode: modeLabel(mode, locale) })}
               </p>
             </div>
           </div>
@@ -117,7 +119,7 @@ function RouteMapImpl({ waypoints, polyline, city, mode, className }: RouteMapPr
       ) : (
         <div className="mt-3 flex items-start gap-2 rounded-lg border border-dashed border-line bg-cream/35 px-3 py-2.5 text-[10px] leading-relaxed text-stone">
           <MapPin size={13} className="mt-0.5 shrink-0 text-ink-soft" />
-          点击地图上的编号标记，查看详情、复制地址，或发送到手机高德开始导航。
+          {t("guideRoute.routeMap.emptyHint")}
         </div>
       )}
 

@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { Clapperboard, ImagePlus, Loader2, Play, Trash2, UploadCloud } from "lucide-react";
 import { PHOTO_FILTERS } from "@photrail/shared";
 import type { PublicUser } from "@photrail/shared";
+import { useLocale } from "@/i18n/LocaleContext";
 import { LivePhotoView } from "@/components/LivePhotoView";
 import { Watermark } from "@/components/Watermark";
 import { isHeicFile, isLivePhotoVideo } from "@/lib/heic";
@@ -61,11 +62,14 @@ export function PhotoEditor({
   progress = 0,
   processing = false,
 }: PhotoEditorProps) {
+  const { locale, t } = useLocale();
   const inputRef = useRef<HTMLInputElement>(null);
   const liveInputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const selected = items.find((i) => i.id === selectedId) ?? items[0] ?? null;
   const activeFilter = PHOTO_FILTERS.find((f) => f.id === (selected?.filter || "original"));
+  const filterName = (filter: (typeof PHOTO_FILTERS)[number] | undefined) =>
+    filter ? (locale === "en" ? filter.nameEn : filter.name) : t("create.editor.original");
   const maxReached = items.length >= 9;
   // HEIC 静帧还没有实况片段时，给一个补选 MOV 的入口。
   const canAttachLive =
@@ -117,11 +121,11 @@ export function PhotoEditor({
             {processing ? <Loader2 size={22} className="animate-spin" /> : <UploadCloud size={22} />}
           </span>
           <span className="text-sm font-medium text-ink">
-            {processing ? "正在处理 HEIC 照片…" : "把照片拖到这里"}
+            {processing ? t("create.editor.processingHeic") : t("create.editor.dropHere")}
           </span>
-          <span className="text-xs">支持 JPG / PNG / WebP / HEIC / MP4 / MOV，一次最多 9 个</span>
+          <span className="text-xs">{t("create.editor.supportedFormats")}</span>
           <span className="mt-1 max-w-xs text-center text-[11px] text-stone/80">
-            同名 HEIC / JPG + MOV 会自动识别为实况照片 · 原图 EXIF 会一并保存
+            {t("create.editor.liveHint")}
           </span>
         </button>
       ) : (
@@ -131,7 +135,7 @@ export function PhotoEditor({
               {missingLive && (
                 <span className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-ink/80 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-paper backdrop-blur">
                   <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                  LIVE · 待补 MOV
+                  {t("create.editor.liveMissingBadge")}
                 </span>
               )}
               {selected &&
@@ -153,7 +157,7 @@ export function PhotoEditor({
                       >
                         <img
                           src={selected.preview}
-                          alt="选中的照片"
+                          alt={t("create.editor.selectedPhotoAlt")}
                           className={cn(
                             "max-h-[560px] w-full object-contain",
                             filterClass(selected.filter),
@@ -163,7 +167,7 @@ export function PhotoEditor({
                     ) : (
                       <img
                         src={selected.preview}
-                        alt="选中的照片"
+                        alt={t("create.editor.selectedPhotoAlt")}
                         className={cn(
                           "max-h-[560px] w-full object-contain",
                           filterClass(selected.filter),
@@ -197,14 +201,14 @@ export function PhotoEditor({
                 <div className="absolute right-3 top-3 flex items-center gap-2">
                   <span className="rounded-full bg-black/45 px-2.5 py-1 text-[10px] text-white backdrop-blur">
                     {selected.kind === "video"
-                      ? "视频"
-                      : `${selected.isLive ? "实况 · " : ""}${activeFilter?.name || "原图"}`}
+                      ? t("create.editor.video")
+                      : `${selected.isLive ? t("create.editor.livePrefix") : ""}${filterName(activeFilter)}`}
                   </span>
                   <button
                     type="button"
                     onClick={() => onRemove(selected.id)}
                     className="flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition hover:bg-like hover:text-paper"
-                    aria-label="移除"
+                    aria-label={t("create.editor.remove")}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -215,7 +219,7 @@ export function PhotoEditor({
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 text-white backdrop-blur-sm">
                   <Loader2 size={26} className="animate-spin" />
                   <span className="text-sm">
-                    {processing ? "正在处理 HEIC 照片…" : `正在上传 ${progress}%`}
+                    {processing ? t("create.editor.processingHeic") : t("create.uploading", { progress })}
                   </span>
                   {!processing && (
                     <div className="h-1 w-40 overflow-hidden rounded-full bg-white/20">
@@ -229,12 +233,12 @@ export function PhotoEditor({
             <div className="flex items-center justify-between gap-3 border-t border-line/80 px-4 py-3">
               <span className="text-[11px] text-stone">
                 {selected?.kind === "video"
-                  ? "视频不套用照片滤镜"
+                  ? t("create.editor.videoNoFilter")
                   : selected?.isLive
-                    ? "实况照片会保留静帧、动态片段与原图"
+                    ? t("create.editor.liveKept")
                     : canAttachLive
-                      ? "这是一张 HEIC 静帧；补选同名的 .MOV 才能播放实况"
-                      : "滤镜仅在发布时烘焙进图片，原图与 EXIF 单独留存"}
+                      ? t("create.editor.heicStillHint")
+                      : t("create.editor.filterHint")}
               </span>
               <div className="flex shrink-0 items-center gap-2">
                 {canAttachLive && (
@@ -244,7 +248,7 @@ export function PhotoEditor({
                     className="btn-ghost btn-sm"
                   >
                     <Clapperboard size={14} />
-                    补充实况 MOV
+                    {t("create.editor.addLiveMov")}
                   </button>
                 )}
                 <button
@@ -254,7 +258,7 @@ export function PhotoEditor({
                   className="btn-ghost btn-sm shrink-0"
                 >
                   <ImagePlus size={14} />
-                  添加
+                  {t("create.editor.add")}
                 </button>
               </div>
             </div>
@@ -262,10 +266,9 @@ export function PhotoEditor({
 
           {missingLive && (
             <div className="rounded-lg border border-line bg-gold-soft px-4 py-3 text-[11px] leading-relaxed text-ink">
-              <p className="font-medium">检测到实况照片的静帧</p>
+              <p className="font-medium">{t("create.editor.liveDetectedTitle")}</p>
               <p className="mt-1 text-ink-soft">
-                Apple 把实况的动态和声音放在同名的 .MOV 文件里。只选 HEIC 时这里不会有 LIVE
-                角标，也无法播放。请补选配套的 MOV；如果是通过“照片”App 导出，请选择“导出未修改的原片”。
+                {t("create.editor.liveDetectedBody")}
               </p>
               <button
                 type="button"
@@ -273,7 +276,7 @@ export function PhotoEditor({
                 className="btn-ghost btn-sm mt-2 border-line text-ink hover:bg-mist"
               >
                 <Clapperboard size={14} />
-                选择配套 .MOV
+                {t("create.editor.chooseMov")}
               </button>
             </div>
           )}
@@ -281,8 +284,10 @@ export function PhotoEditor({
           {selected?.kind === "image" && (
             <div className="surface p-4">
               <div className="mb-3 flex items-center justify-between">
-                <span className="label mb-0">滤镜</span>
-                <span className="text-[11px] text-stone">仿 Instagram 交互 · {PHOTO_FILTERS.length} 款</span>
+                <span className="label mb-0">{t("create.editor.filters")}</span>
+                <span className="text-[11px] text-stone">
+                  {t("create.editor.filterCount", { count: PHOTO_FILTERS.length })}
+                </span>
               </div>
               <div className="hide-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
                 {PHOTO_FILTERS.map((filter) => (
@@ -302,7 +307,7 @@ export function PhotoEditor({
                     >
                       <img
                         src={selected.preview}
-                        alt={filter.name}
+                        alt={filterName(filter)}
                         className={cn("h-full w-full object-cover", filterClass(filter.id))}
                       />
                       {filter.overlay && (
@@ -318,7 +323,7 @@ export function PhotoEditor({
                         selected.filter === filter.id ? "font-medium text-ink-soft" : "text-stone",
                       )}
                     >
-                      {filter.name}
+                      {filterName(filter)}
                     </span>
                   </button>
                 ))}
@@ -345,7 +350,7 @@ export function PhotoEditor({
                   ) : (
                     <img
                       src={item.preview}
-                      alt={`第 ${index + 1} 张`}
+                      alt={t("create.editor.thumbAlt", { index: index + 1 })}
                       className={cn("h-full w-full object-cover", filterClass(item.filter))}
                     />
                   )}
@@ -364,7 +369,7 @@ export function PhotoEditor({
                   type="button"
                   onClick={() => inputRef.current?.click()}
                   className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-line text-stone transition hover:border-ink hover:text-ink-soft"
-                  aria-label="继续添加"
+                  aria-label={t("create.editor.addMore")}
                 >
                   <ImagePlus size={18} />
                 </button>
