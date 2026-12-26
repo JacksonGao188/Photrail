@@ -3,7 +3,7 @@
 [![CI](https://github.com/JacksonGao188/map-and-photo/actions/workflows/ci.yml/badge.svg)](https://github.com/JacksonGao188/map-and-photo/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-简体中文 | [English](README.md)
+简体中文 | [English](README.md) | [项目主页](https://jacksongao188.github.io/Photrail/)
 
 > 把走过的路，变成地图上的光。
 

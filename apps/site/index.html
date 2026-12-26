@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>影迹 Photrail · 把走过的路，变成地图上的光</title>
+    <meta
+      name="description"
+      content="影迹 Photrail 是一个以 AI 旅行攻略、路线规划与影像社交为核心的开源 Web 平台。"
+    />
+    <meta property="og:title" content="影迹 Photrail · 把走过的路，变成地图上的光" />
+    <meta
+      property="og:description"
+      content="AI 旅行攻略 + 路线规划 + 影像社交，自托管、可离线演示的开源旅行平台。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://jacksongao188.github.io/Photrail/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script>
+      // 首屏渲染前应用主题，避免闪烁
+      (function () {
+        try {
+          var theme = localStorage.getItem("photrail.site.theme");
+          if (theme !== "light" && theme !== "dark") {
+            theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          }
+          document.documentElement.dataset.theme = theme;
+        } catch (error) {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

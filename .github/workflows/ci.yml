@@ -38,6 +38,9 @@ jobs:
       - name: Build
         run: pnpm build:web
 
+      - name: Build site
+        run: pnpm build:site
+
   api:
     name: API (test, build)
     runs-on: ubuntu-latest
