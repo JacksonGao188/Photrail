@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, MapPin, Navigation, QrCode, Smartphone, X } from "lucide-react";
-import type { Waypoint } from "@trailog/shared";
+import type { Waypoint } from "@photrail/shared";
 import { AmapSendDialog } from "@/components/AmapSendDialog";
 import { MapView } from "@/components/MapView";
 import { useToast } from "@/components/Toast";

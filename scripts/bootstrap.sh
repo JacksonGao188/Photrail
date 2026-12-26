@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "==> 行迹 Trailog 环境初始化"
+echo "==> 影迹 Photrail 环境初始化"
 
 # 1. Go
 # shellcheck source=./go-env.sh
@@ -44,8 +44,8 @@ echo "→ 校验 Go 构建…"
 ( cd apps/api && go mod download && go build ./... )
 
 echo "→ 校验前端构建…"
-pnpm --filter @trailog/web build
+pnpm --filter @photrail/web build
 
 echo ""
 echo "✅ 初始化完成。运行 pnpm dev 启动应用。"
-echo "   演示账号 traveler@trailog.app / demo1234"
+echo "   演示账号 traveler@photrail.app / demo1234"

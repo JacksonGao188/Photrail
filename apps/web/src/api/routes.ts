@@ -1,4 +1,4 @@
-import type { Post, RoutePlan, RouteRequest } from "@trailog/shared";
+import type { Post, RoutePlan, RouteRequest } from "@photrail/shared";
 import { qs, request } from "@/api/client";
 
 export function planRoute(payload: RouteRequest) {

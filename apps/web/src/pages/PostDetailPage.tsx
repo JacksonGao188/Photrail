@@ -22,8 +22,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { Comment, ExifMeta } from "@trailog/shared";
-import { PHOTO_FILTERS, genderLabel } from "@trailog/shared";
+import type { Comment, ExifMeta } from "@photrail/shared";
+import { PHOTO_FILTERS, genderLabel } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { useConfirm } from "@/components/ConfirmDialog";

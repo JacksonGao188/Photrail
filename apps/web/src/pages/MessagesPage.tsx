@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, MessageCircle, Plus, Search, Trash2 } from "lucide-react";
-import type { Conversation } from "@trailog/shared";
+import type { Conversation } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { ChatThread } from "@/components/ChatThread";

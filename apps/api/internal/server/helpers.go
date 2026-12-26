@@ -7,8 +7,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"trailog/internal/auth"
-	"trailog/internal/model"
+	"photrail/internal/auth"
+	"photrail/internal/model"
 )
 
 const ctxUserID = "userID"

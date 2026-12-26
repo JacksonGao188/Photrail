@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import type { ChatPostSnapshot, Media, Post } from "@trailog/shared";
+import type { ChatPostSnapshot, Media, Post } from "@photrail/shared";
 import { PostVisual } from "@/components/PostVisual";
 import { Watermark } from "@/components/Watermark";
 import { chatPostHref } from "@/lib/chat";

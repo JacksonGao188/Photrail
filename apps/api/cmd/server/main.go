@@ -10,18 +10,18 @@ import (
 	"syscall"
 	"time"
 
-	"trailog/internal/ai"
-	"trailog/internal/cache"
-	"trailog/internal/config"
-	"trailog/internal/media"
-	"trailog/internal/seed"
-	"trailog/internal/server"
-	"trailog/internal/store"
+	"photrail/internal/ai"
+	"photrail/internal/cache"
+	"photrail/internal/config"
+	"photrail/internal/media"
+	"photrail/internal/seed"
+	"photrail/internal/server"
+	"photrail/internal/store"
 )
 
 func main() {
 	log.SetFlags(log.LstdFlags | log.Lmsgprefix)
-	log.SetPrefix("[trailog] ")
+	log.SetPrefix("[photrail] ")
 	cfg := config.Load()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

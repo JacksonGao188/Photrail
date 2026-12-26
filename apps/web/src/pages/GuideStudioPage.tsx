@@ -14,8 +14,8 @@ import {
   RefreshCw,
   Save,
 } from "lucide-react";
-import type { Guide, GuideRequest, Pace } from "@trailog/shared";
-import { CITY_OPTIONS, INTEREST_OPTIONS, PACE_OPTIONS, TRAVELER_TYPES } from "@trailog/shared";
+import type { Guide, GuideRequest, Pace } from "@photrail/shared";
+import { CITY_OPTIONS, INTEREST_OPTIONS, PACE_OPTIONS, TRAVELER_TYPES } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { MapView } from "@/components/MapView";
 import { GuideArtwork, getGuidePoints } from "@/components/PostVisual";
@@ -299,7 +299,7 @@ export function GuideStudioPage() {
         <aside className="space-y-4 lg:sticky lg:top-6">
           <div className="surface overflow-hidden">
             <SmartImage
-              src="https://picsum.photos/seed/trailog-hangzhou-tea/800/560"
+              src="https://picsum.photos/seed/photrail-hangzhou-tea/800/560"
               alt="旅行灵感"
               seed="ai-aside"
               className="aspect-[4/3]"

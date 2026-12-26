@@ -1,4 +1,4 @@
-import type { Gender, Me } from "@trailog/shared";
+import type { Gender, Me } from "@photrail/shared";
 import { request } from "@/api/client";
 
 export interface AuthResult {

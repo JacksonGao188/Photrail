@@ -11,7 +11,7 @@ import {
   TrainFront,
   type LucideIcon,
 } from "lucide-react";
-import type { TravelMode, Waypoint } from "@trailog/shared";
+import type { TravelMode, Waypoint } from "@photrail/shared";
 
 export interface ModeMeta {
   id: TravelMode;
@@ -66,7 +66,7 @@ export function amapNavigationUrl(point: Waypoint, mode?: string, city?: string)
     `to=${encodedTo(`${point.lng},${point.lat},${point.name}`)}`,
     `mode=${navMode}`,
     "policy=1",
-    "src=trailog",
+    "src=photrail",
     "coordinate=gaode",
     "callnative=1",
   ];
@@ -78,7 +78,7 @@ export function amapNavigationUrl(point: Waypoint, mode?: string, city?: string)
 export function amapMarkerUrl(point: Waypoint): string {
   return `https://uri.amap.com/marker?position=${point.lng},${point.lat}&name=${encodeURIComponent(
     point.name,
-  )}&src=trailog&coordinate=gaode&callnative=1`;
+  )}&src=photrail&coordinate=gaode&callnative=1`;
 }
 
 export async function copyText(text: string): Promise<void> {

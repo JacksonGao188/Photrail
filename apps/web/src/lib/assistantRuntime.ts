@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { AIAssistantMessage, AIAssistantTask } from "@trailog/shared";
+import type { AIAssistantMessage, AIAssistantTask } from "@photrail/shared";
 import * as api from "@/api";
 import { chatSocket } from "@/lib/chatSocket";
 

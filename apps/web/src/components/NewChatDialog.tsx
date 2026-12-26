@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Search, X } from "lucide-react";
-import { genderLabel, type Conversation } from "@trailog/shared";
+import { genderLabel, type Conversation } from "@photrail/shared";
 import { Avatar } from "@/components/Avatar";
 import { useToast } from "@/components/Toast";
 import * as api from "@/api";

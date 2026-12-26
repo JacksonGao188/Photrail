@@ -1,7 +1,7 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { ChevronLeft, ChevronRight, Loader2, Pencil, Play, Trash2 } from "lucide-react";
-import { formatDistance, formatDuration } from "@trailog/shared";
-import type { GuideContent, Media, Post } from "@trailog/shared";
+import { formatDistance, formatDuration } from "@photrail/shared";
+import type { GuideContent, Media, Post } from "@photrail/shared";
 import { CoverOverlay, TextCoverArtwork, isCoverTemplate } from "@/components/CoverTemplate";
 import { LivePhotoView } from "@/components/LivePhotoView";
 import { SmartImage } from "@/components/SmartImage";

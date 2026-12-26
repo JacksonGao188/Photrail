@@ -4,7 +4,7 @@ import type {
   AIAssistantSettings,
   AIAssistantSharedConversation,
   AIAssistantTask,
-} from "@trailog/shared";
+} from "@photrail/shared";
 import { request } from "@/api/client";
 
 /** POST /ai/assistant/chat 现在只入队，立即返回任务与会话。 */

@@ -9,7 +9,7 @@ import {
   type CameraBrandMark as CameraBrandMarkStyle,
   type ExifMeta,
   type WatermarkLayout,
-} from "@trailog/shared";
+} from "@photrail/shared";
 import { cn } from "@/lib/utils";
 
 /** 底片明暗：深色照片用模版的 ink，浅色照片用 inkOnLight（设置页预览可切换） */
@@ -46,7 +46,7 @@ interface WatermarkProps {
 }
 
 /** 品牌名只出现在水印里一处，改文案时只改这里 */
-const BRAND = "TRAILOG";
+const BRAND = "PHOTRAIL";
 
 /**
  * 把 #RRGGBB 按透明度压下来：徕卡 / 哈苏的低对比全靠透明度和留白，

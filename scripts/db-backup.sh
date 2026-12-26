@@ -10,9 +10,9 @@ source "$SCRIPT_DIR/docker-env.sh"
 
 ensure_docker
 
-PG_USER="${POSTGRES_USER:-trailog}"
-PG_DB="${POSTGRES_DB:-trailog}"
-CONTAINER="trailog-postgres"
+PG_USER="${POSTGRES_USER:-photrail}"
+PG_DB="${POSTGRES_DB:-photrail}"
+CONTAINER="photrail-postgres"
 KEEP="${1:-${BACKUP_KEEP:-14}}"
 BACKUP_DIR="${BACKUP_DIR:-$ROOT_DIR/backups}"
 
@@ -30,7 +30,7 @@ fi
 
 mkdir -p "$BACKUP_DIR"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-TARGET="$BACKUP_DIR/trailog-$STAMP.sql.gz"
+TARGET="$BACKUP_DIR/photrail-$STAMP.sql.gz"
 
 echo "→ 正在备份数据库 ${PG_DB}…"
 "$DOCKER" exec "$CONTAINER" pg_dump -U "$PG_USER" -d "$PG_DB" --no-owner --no-privileges |
@@ -46,7 +46,7 @@ fi
 echo "✓ 已备份：${TARGET}（$(du -h "$TARGET" | cut -f1)）"
 
 # 只保留最近 N 份。
-ls -1t "$BACKUP_DIR"/trailog-*.sql.gz 2>/dev/null | tail -n +$((KEEP + 1)) |
+ls -1t "$BACKUP_DIR"/photrail-*.sql.gz 2>/dev/null | tail -n +$((KEEP + 1)) |
   while IFS= read -r old; do
     rm -f "$old"
     echo "  已清理旧备份：$(basename "$old")"

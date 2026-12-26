@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"trailog/internal/model"
+	"photrail/internal/model"
 )
 
 const earthRadius = 6371000.0

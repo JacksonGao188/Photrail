@@ -15,8 +15,8 @@ import {
   UserPlus,
   UserCheck,
 } from "lucide-react";
-import type { Guide, Post } from "@trailog/shared";
-import { findWatermarkTemplate, genderLabel } from "@trailog/shared";
+import type { Guide, Post } from "@photrail/shared";
+import { findWatermarkTemplate, genderLabel } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -501,7 +501,7 @@ export function ProfilePage() {
       </div>
 
       <p className="mt-12 text-center text-[10px] tracking-[0.04em] text-stone">
-        Trailog · 把走过的路变成地图上的光
+        Photrail · 把走过的路变成地图上的光
       </p>
 
       <EditPostDialog

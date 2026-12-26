@@ -1,5 +1,5 @@
 {
-  "name": "@trailog/web",
+  "name": "@photrail/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
   "dependencies": {
     "@amap/amap-jsapi-loader": "^1.0.1",
     "@tanstack/react-query": "^5.62.0",
-    "@trailog/shared": "workspace:*",
+    "@photrail/shared": "workspace:*",
     "clsx": "^2.1.1",
     "exifr": "^7.1.3",
     "heic2any": "^0.0.4",

@@ -8,7 +8,7 @@ import {
   Wifi,
   XCircle,
 } from "lucide-react";
-import type { AIAssistantProvider, AIAssistantSettings } from "@trailog/shared";
+import type { AIAssistantProvider, AIAssistantSettings } from "@photrail/shared";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
 import { cn } from "@/lib/utils";

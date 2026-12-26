@@ -8,7 +8,7 @@ import {
   isCameraBrand,
   type CameraBrand,
   type ExifMeta,
-} from "@trailog/shared";
+} from "@photrail/shared";
 import { Watermark } from "./Watermark";
 
 /**

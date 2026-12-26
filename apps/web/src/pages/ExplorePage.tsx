@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import type { CitySummary, POI } from "@trailog/shared";
+import type { CitySummary, POI } from "@photrail/shared";
 import { ArrowUpRight, MapPin, Search, Star } from "lucide-react";
 import { MapView } from "@/components/MapView";
 import { PostTile } from "@/components/PostGrid";

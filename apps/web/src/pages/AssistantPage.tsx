@@ -26,7 +26,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { AIAssistantConversation } from "@trailog/shared";
+import type { AIAssistantConversation } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { AIAssistantSettingsForm } from "@/components/AIAssistantSettings";
 import { AssistantMessageRow } from "@/components/AssistantMessage";
@@ -420,7 +420,7 @@ export function AssistantPage() {
               先接入<span className="text-ink-soft">你自己的 AI</span>
             </h1>
             <p className="mx-auto mt-3 max-w-md text-[13px] leading-relaxed text-stone">
-              行迹不提供公共 API Key。配置你自己的模型服务后，AI 助手才能读取数据、
+              影迹不提供公共 API Key。配置你自己的模型服务后，AI 助手才能读取数据、
               生成报表并执行站内操作。
             </p>
           </div>
@@ -1407,7 +1407,7 @@ function Welcome({ onPick }: { onPick: (prompt: string) => void }) {
           <Bot size={30} strokeWidth={1.5} />
         </span>
         <h1 className="display mt-6 text-[26px] font-medium tracking-tight sm:text-[30px]">
-          你好，我是<span className="text-ink-soft">行迹 AI 助手</span>
+          你好，我是<span className="text-ink-soft">影迹 AI 助手</span>
         </h1>
         <p className="mx-auto mt-3 max-w-lg text-[13.5px] leading-relaxed text-stone">
           你可以直接用自然语言让我查询数据、生成报表、发布动态或发送私信。

@@ -13,7 +13,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"trailog/internal/model"
+	"photrail/internal/model"
 )
 
 type guideRequest struct {

@@ -1,4 +1,4 @@
-module trailog
+module photrail
 
 go 1.26.0
 

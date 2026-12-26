@@ -15,7 +15,7 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"],
-      "@trailog/shared": ["../../packages/shared/src/index.ts"]
+      "@photrail/shared": ["../../packages/shared/src/index.ts"]
     },
     "types": ["vite/client", "node"]
   },

@@ -11,9 +11,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"trailog/internal/ai"
-	"trailog/internal/model"
-	"trailog/internal/secure"
+	"photrail/internal/ai"
+	"photrail/internal/model"
+	"photrail/internal/secure"
 )
 
 var errAINotConfigured = errors.New("ai not configured")

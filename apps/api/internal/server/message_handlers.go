@@ -10,10 +10,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"trailog/internal/auth"
-	"trailog/internal/model"
-	"trailog/internal/realtime"
-	"trailog/internal/store"
+	"photrail/internal/auth"
+	"photrail/internal/model"
+	"photrail/internal/realtime"
+	"photrail/internal/store"
 )
 
 func truncateRunes(s string, max int) string {

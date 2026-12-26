@@ -412,7 +412,7 @@ export function CreatePage() {
               <TextArtwork
                 title={title}
                 content={content || "文字也有自己的形状。"}
-                seed={city || title.trim() || content.trim() || "trailog"}
+                seed={city || title.trim() || content.trim() || "photrail"}
                 template={textCover}
                 variant="wide"
                 className="aspect-[4/3]"

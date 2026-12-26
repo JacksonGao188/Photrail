@@ -10,7 +10,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link2, Loader2, Search, Send, X } from "lucide-react";
-import type { Conversation } from "@trailog/shared";
+import type { Conversation } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { SmartImage } from "@/components/SmartImage";

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, MapPin, Search, Sparkles, Star } from "lucide-react";
-import { CITY_OPTIONS } from "@trailog/shared";
+import { CITY_OPTIONS } from "@photrail/shared";
 import { PostGrid } from "@/components/PostGrid";
 import { SmartImage } from "@/components/SmartImage";
 import { cn } from "@/lib/utils";

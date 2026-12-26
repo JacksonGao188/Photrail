@@ -5,7 +5,7 @@ import {
   WATERMARK_TEMPLATES,
   cameraBrandLabel,
   isCameraBrand,
-} from "@trailog/shared";
+} from "@photrail/shared";
 
 /**
  * 根因排查用例：「本地 develop 水印不显示相机品牌 logo」。

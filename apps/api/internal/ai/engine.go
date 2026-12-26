@@ -11,7 +11,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 
-	"trailog/internal/model"
+	"photrail/internal/model"
 )
 
 type Engine struct {
@@ -89,7 +89,7 @@ func (e *Engine) generateWithClaude(ctx context.Context, req model.GuideRequest,
 	}
 	poiJSON, _ := json.MarshalIndent(briefs, "", " ")
 
-	system := `你是「行迹 Trailog」的资深中文旅行规划师。你的任务是为用户生成一份可直接照着走的行程攻略。
+	system := `你是「影迹 Photrail」的资深中文旅行规划师。你的任务是为用户生成一份可直接照着走的行程攻略。
 必须严格遵守：
 1. 只使用用户提供的景点清单中的真实景点，禁止虚构景点、坐标或营业信息。
 2. 同一天的景点必须在地理上顺路；按上午、午后、傍晚、夜晚的节奏安排。

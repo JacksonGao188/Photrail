@@ -77,7 +77,7 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
     if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
       setSharing(true);
       try {
-        await navigator.share({ files: [file], title: "我的旅行足迹 · 行迹" });
+        await navigator.share({ files: [file], title: "我的旅行足迹 · 影迹" });
       } catch {
         // 用户取消系统分享时不提示错误
       } finally {
@@ -109,7 +109,7 @@ export function FootprintPosterDialog({ data, onClose }: FootprintPosterDialogPr
               旅行足迹海报
             </p>
             <p className="mt-0.5 text-[11px] text-stone">
-              1080 × 1440 PNG · 含国家统计、行迹 logo 与品牌标识
+              1080 × 1440 PNG · 含国家统计、影迹 logo 与品牌标识
             </p>
           </div>
           <button

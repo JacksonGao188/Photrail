@@ -1,4 +1,4 @@
-import type { ChatMessage, Conversation, PublicUser } from "@trailog/shared";
+import type { ChatMessage, Conversation, PublicUser } from "@photrail/shared";
 import { API_BASE, getToken, qs, request } from "@/api/client";
 
 export interface SendMessageInput {

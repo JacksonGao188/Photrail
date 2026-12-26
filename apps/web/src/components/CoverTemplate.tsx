@@ -82,7 +82,7 @@ export function CoverOverlay({
         <div className="flex items-center gap-1.5">
           <span className={cn("h-px bg-white/60", compact ? "w-2" : large ? "w-6" : "w-4")} />
           <span className={cn("truncate font-medium uppercase tracking-[0.22em] text-white/70", metaSize)}>
-            {location || "TRAILOG"}
+            {location || "PHOTRAIL"}
           </span>
           {date && (
             <span className={cn("ml-auto shrink-0 font-medium tracking-[0.14em] text-white/45", metaSize)}>
@@ -166,7 +166,7 @@ export function CoverOverlay({
                 compact ? "text-[3px]" : large ? "text-[7px]" : "text-[5px]",
               )}
             >
-              {location || "TRAILOG"}
+              {location || "PHOTRAIL"}
               {date ? ` · ${date}` : ""}
             </p>
           </div>
@@ -178,7 +178,7 @@ export function CoverOverlay({
               )}
             >
               <span className={cn("display font-semibold leading-none", large ? "text-[14px]" : "text-[9px]")}>
-                行迹
+                影迹
               </span>
               <span
                 className={cn(
@@ -186,7 +186,7 @@ export function CoverOverlay({
                   large ? "text-[5px]" : "text-[3px]",
                 )}
               >
-                TRAILOG
+                PHOTRAIL
               </span>
             </span>
           )}
@@ -217,7 +217,7 @@ export function CoverOverlay({
               compact ? "text-[5px]" : large ? "text-[10px]" : "text-[7px]",
             )}
           >
-            TRAILOG
+            PHOTRAIL
           </span>
           <p
             className={cn(
@@ -322,7 +322,7 @@ export function CoverOverlay({
               compact ? "text-[11px]" : large ? "text-[42px]" : "text-[23px]",
             )}
           >
-            TRAILOG
+            PHOTRAIL
           </p>
           <span
             className={cn(
@@ -393,7 +393,7 @@ export function CoverOverlay({
                 compact ? "text-[3px]" : large ? "text-[6px]" : "text-[4px]",
               )}
             >
-              Trailog · Boarding
+              Photrail · Boarding
             </p>
             <p
               className={cn(
@@ -437,7 +437,7 @@ export function CoverOverlay({
                 )}
                 style={{ writingMode: "vertical-rl" }}
               >
-                行迹
+                影迹
               </span>
             )}
           </div>
@@ -487,7 +487,7 @@ export function CoverOverlay({
               compact ? "text-[3px]" : large ? "text-[6px]" : "text-[4px]",
             )}
           >
-            {location || "Trailog"}
+            {location || "Photrail"}
             {date ? ` · ${date}` : ""}
           </p>
         </div>
@@ -539,7 +539,7 @@ export function CoverOverlay({
             compact ? "text-[3px]" : large ? "text-[7px]" : "text-[5px]",
           )}
         >
-          {location || "Trailog"}
+          {location || "Photrail"}
           {date ? ` · ${date}` : ""}
         </span>
       </div>
@@ -592,7 +592,7 @@ export function CoverOverlay({
               compact ? "text-[2.5px]" : large ? "text-[6px]" : "text-[4px]",
             )}
           >
-            <span className="truncate">{location || "Trailog"}</span>
+            <span className="truncate">{location || "Photrail"}</span>
             {date && <span className="shrink-0">{date}</span>}
           </div>
         </div>
@@ -612,7 +612,7 @@ export function CoverOverlay({
     >
       <div className="flex items-center gap-1.5">
         <span className={cn("rounded-full bg-white/70", compact ? "h-[2px] w-[2px]" : "h-1 w-1")} />
-        <span className={cn("uppercase tracking-[0.32em] text-white/60", metaSize)}>Trailog</span>
+        <span className={cn("uppercase tracking-[0.32em] text-white/60", metaSize)}>Photrail</span>
       </div>
       <p
         className={cn(
@@ -716,7 +716,7 @@ export function TextCoverArtwork({
         <div className="relative flex items-center gap-1.5">
           <span className={cn("h-px bg-white/60", compact ? "w-2" : large ? "w-6" : "w-4")} />
           <span className={cn("truncate font-medium uppercase tracking-[0.22em] text-white/70", metaSize)}>
-            {location || "Trailog"}
+            {location || "Photrail"}
           </span>
           {date && <span className={cn("ml-auto shrink-0 text-white/45", metaSize)}>{date}</span>}
         </div>
@@ -767,7 +767,7 @@ export function TextCoverArtwork({
               </p>
             )}
             <p className={cn("mt-2 truncate uppercase tracking-[0.18em] text-black/40", compact ? "text-[2.5px]" : large ? "text-[6px]" : "text-[4px]")}>
-              {location || "Trailog"}
+              {location || "Photrail"}
               {date ? ` · ${date}` : ""}
             </p>
           </div>
@@ -779,9 +779,9 @@ export function TextCoverArtwork({
               large ? "h-16 w-16" : "h-10 w-10",
             )}
           >
-            <span className={cn("display font-semibold leading-none", large ? "text-[14px]" : "text-[9px]")}>行迹</span>
+            <span className={cn("display font-semibold leading-none", large ? "text-[14px]" : "text-[9px]")}>影迹</span>
             <span className={cn("mt-0.5 uppercase tracking-[0.16em] text-white/60", large ? "text-[5px]" : "text-[3px]")}>
-              TRAILOG
+              PHOTRAIL
             </span>
           </span>
         )}
@@ -795,7 +795,7 @@ export function TextCoverArtwork({
         <SprocketRow compact={compact} large={large} />
         <div className={cn("flex flex-1 flex-col justify-center", compact ? "px-1.5" : large ? "px-6" : "px-3")}>
           <span className={cn("display font-semibold tracking-[0.18em] text-[#ffd166]", compact ? "text-[3px]" : large ? "text-[9px]" : "text-[6px]")}>
-            TRAILOG · 35MM
+            PHOTRAIL · 35MM
           </span>
           <p className={cn("display mt-1.5 line-clamp-3 font-semibold leading-tight", compact ? "text-[9px]" : large ? "text-[27px]" : "text-[13px]")}>
             {display}
@@ -842,7 +842,7 @@ export function TextCoverArtwork({
         {background}
         <div className="relative flex items-end justify-between gap-2">
           <p className={cn("display font-black leading-none tracking-[-0.06em]", compact ? "text-[12px]" : large ? "text-[46px]" : "text-[25px]")}>
-            TRAILOG
+            PHOTRAIL
           </p>
           <span className={cn("mb-0.5 shrink-0 uppercase tracking-[0.2em] text-white/50", metaSize)}>Vol.01</span>
         </div>
@@ -863,7 +863,7 @@ export function TextCoverArtwork({
             {excerpt}
           </p>
         )}
-        <p className={cn("relative mt-auto uppercase tracking-[0.24em] text-white/35", metaSize, lift)}>Trailog · 行迹</p>
+        <p className={cn("relative mt-auto uppercase tracking-[0.24em] text-white/35", metaSize, lift)}>Photrail · 影迹</p>
       </div>
     );
   }
@@ -880,7 +880,7 @@ export function TextCoverArtwork({
         >
           <div className={cn(compact ? "px-2 py-1.5" : large ? "px-4 py-3.5" : "px-3 py-2.5")}>
             <p className={cn("truncate font-semibold uppercase tracking-[0.2em] text-black/40", compact ? "text-[2.5px]" : large ? "text-[6px]" : "text-[4px]")}>
-              Trailog · Boarding
+              Photrail · Boarding
             </p>
             <p className={cn("display mt-1 line-clamp-2 font-semibold leading-tight", compact ? "text-[7px]" : large ? "text-[16px]" : "text-[10px]")}>
               {display}
@@ -897,7 +897,7 @@ export function TextCoverArtwork({
           </div>
           <div className={cn("flex items-center justify-center border-t border-dashed border-white/40 bg-[#ece8df]", compact ? "h-1.5" : large ? "h-5" : "h-3")}>
             {!compact && (
-              <span className={cn("font-semibold tracking-[0.3em] text-[#171614]", large ? "text-[7px]" : "text-[4px]")}>行迹</span>
+              <span className={cn("font-semibold tracking-[0.3em] text-[#171614]", large ? "text-[7px]" : "text-[4px]")}>影迹</span>
             )}
           </div>
         </div>
@@ -925,7 +925,7 @@ export function TextCoverArtwork({
             </p>
           )}
           <p className={cn("mt-1.5 truncate uppercase tracking-[0.22em] text-black/40", compact ? "text-[2.5px]" : large ? "text-[6px]" : "text-[4px]")}>
-            {location || "Trailog"}
+            {location || "Photrail"}
             {date ? ` · ${date}` : ""}
           </p>
         </div>
@@ -950,7 +950,7 @@ export function TextCoverArtwork({
         )}
         <span className={cn("relative mt-2 h-px bg-white/40", compact ? "w-3" : large ? "w-8" : "w-5")} />
         <span className={cn("relative mt-1.5 uppercase tracking-[0.26em] text-white/50", metaSize)}>
-          {location || "Trailog"}
+          {location || "Photrail"}
           {date ? ` · ${date}` : ""}
         </span>
       </div>
@@ -966,7 +966,7 @@ export function TextCoverArtwork({
             compact ? "h-1 w-5" : large ? "h-3 w-12" : "h-2 w-8",
           )}
         />
-        <p className={cn("relative uppercase tracking-[0.24em] text-black/35", metaSize)}>Note · 行迹</p>
+        <p className={cn("relative uppercase tracking-[0.24em] text-black/35", metaSize)}>Note · 影迹</p>
         <p className={cn("display relative mt-2 line-clamp-3 font-semibold leading-snug", compact ? "text-[8px]" : large ? "text-[22px]" : "text-[12px]")}>
           {display}
         </p>
@@ -976,7 +976,7 @@ export function TextCoverArtwork({
           </p>
         )}
         <p className={cn("relative mt-auto truncate uppercase tracking-[0.18em] text-black/40", metaSize, lift)}>
-          {location || "Trailog"}
+          {location || "Photrail"}
           {date ? ` · ${date}` : ""}
         </p>
       </div>
@@ -989,7 +989,7 @@ export function TextCoverArtwork({
       {background}
       <div className="relative flex items-center gap-1.5">
         <span className={cn("rounded-full bg-white/70", compact ? "h-[2px] w-[2px]" : "h-1 w-1")} />
-        <span className={cn("uppercase tracking-[0.32em] text-white/60", metaSize)}>Trailog</span>
+        <span className={cn("uppercase tracking-[0.32em] text-white/60", metaSize)}>Photrail</span>
       </div>
       <p className={cn("display relative mt-4 line-clamp-3 font-normal leading-snug text-white/95", compact ? "text-[9px]" : large ? "text-[26px]" : "text-[14px]", shadow)}>
         {display}
@@ -1115,7 +1115,7 @@ export function CoverTemplatePicker({
                     body={body}
                     city={city}
                     date={date}
-                    seed={seed || title || "trailog"}
+                    seed={seed || title || "photrail"}
                     compact
                   />
                 ) : (

@@ -11,13 +11,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"trailog/internal/ai"
-	"trailog/internal/cache"
-	"trailog/internal/config"
-	"trailog/internal/geo"
-	"trailog/internal/media"
-	"trailog/internal/realtime"
-	"trailog/internal/store"
+	"photrail/internal/ai"
+	"photrail/internal/cache"
+	"photrail/internal/config"
+	"photrail/internal/geo"
+	"photrail/internal/media"
+	"photrail/internal/realtime"
+	"photrail/internal/store"
 )
 
 type Server struct {

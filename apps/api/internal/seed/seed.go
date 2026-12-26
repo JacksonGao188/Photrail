@@ -11,13 +11,13 @@ import (
 
 	"github.com/google/uuid"
 
-	"trailog/internal/ai"
-	"trailog/internal/auth"
-	"trailog/internal/config"
-	"trailog/internal/geo"
-	"trailog/internal/media"
-	"trailog/internal/model"
-	"trailog/internal/store"
+	"photrail/internal/ai"
+	"photrail/internal/auth"
+	"photrail/internal/config"
+	"photrail/internal/geo"
+	"photrail/internal/media"
+	"photrail/internal/model"
+	"photrail/internal/store"
 )
 
 type demoUser struct {
@@ -36,9 +36,9 @@ type demoUser struct {
 }
 
 var demoUsers = []demoUser{
-	{"traveler@trailog.app", "traveler", "林知夏", "用相机收集城市的黄昏。杭州 / 厦门常驻。", "杭州", "classic", "female", "fujifilm", "logo"},
-	{"chenyu@trailog.app", "chenyu", "陈屿", "古建筑与胶片。走过 62 座城，最喜欢北京的秋天。", "北京", "film", "male", "sony", "logo-text"},
-	{"suye@trailog.app", "suye", "苏野", "茶馆、街角与慢火车。成都生活样本。", "成都", "badge", "female", "dji", "text"},
+	{"traveler@photrail.app", "traveler", "林知夏", "用相机收集城市的黄昏。杭州 / 厦门常驻。", "杭州", "classic", "female", "fujifilm", "logo"},
+	{"chenyu@photrail.app", "chenyu", "陈屿", "古建筑与胶片。走过 62 座城，最喜欢北京的秋天。", "北京", "film", "male", "sony", "logo-text"},
+	{"suye@photrail.app", "suye", "苏野", "茶馆、街角与慢火车。成都生活样本。", "成都", "badge", "female", "dji", "text"},
 }
 
 type mediaSeed struct {
@@ -186,7 +186,7 @@ func Run(ctx context.Context, st *store.Store, cfg config.Config, storage media.
 	// 外链图片镜像放到后台，避免网络慢时拖住服务启动。
 	go mirrorRemoteMedia(ctx, st, storage)
 
-	log.Printf("[seed] 演示数据就绪（账号 traveler@trailog.app / demo1234）")
+	log.Printf("[seed] 演示数据就绪（账号 traveler@photrail.app / demo1234）")
 	return nil
 }
 
@@ -294,7 +294,7 @@ func seedPOIs(ctx context.Context, st *store.Store) error {
 	// 新增的海外景点也能在重启后自动落库，同时不会重复插入。
 	inserted := 0
 	for _, p := range poiSeeds {
-		cover := fmt.Sprintf("https://picsum.photos/seed/trailog-%s/1200/1500", p.Slug)
+		cover := fmt.Sprintf("https://picsum.photos/seed/photrail-%s/1200/1500", p.Slug)
 		tag, err := st.Pool.Exec(ctx, `
 			INSERT INTO pois (id, name, city, district, category, lat, lng, description, cover_url,
 			                  rating, ticket_price, opening_hours, best_season, tags)
@@ -310,7 +310,7 @@ func seedPOIs(ctx context.Context, st *store.Store) error {
 
 	// 世界景点直接带上国家 / 省份，省去 cityRegions 的维护成本。
 	for _, p := range worldPOIs {
-		cover := fmt.Sprintf("https://picsum.photos/seed/trailog-%s/1200/1500", p.Slug)
+		cover := fmt.Sprintf("https://picsum.photos/seed/photrail-%s/1200/1500", p.Slug)
 		rating := 4.5 + float64(len([]rune(p.Name))%5)/10
 		tag, err := st.Pool.Exec(ctx, `
 			INSERT INTO pois (id, name, city, district, category, lat, lng, description, cover_url,
@@ -451,7 +451,7 @@ func seedPosts(ctx context.Context, st *store.Store, users map[string]*model.Use
 		for _, ms := range ps.Media {
 			media = append(media, model.Media{
 				Kind:  "image",
-				URL:   fmt.Sprintf("https://picsum.photos/seed/trailog-%s/1200/1500", ms.Slug),
+				URL:   fmt.Sprintf("https://picsum.photos/seed/photrail-%s/1200/1500", ms.Slug),
 				Width: 1200, Height: 1500,
 				Filter: ms.Filter,
 				Exif: map[string]any{

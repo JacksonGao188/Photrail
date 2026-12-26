@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"trailog/internal/geo"
-	"trailog/internal/model"
+	"photrail/internal/geo"
+	"photrail/internal/model"
 )
 
 var timeSlots = []string{"09:00", "12:30", "15:30", "18:30"}

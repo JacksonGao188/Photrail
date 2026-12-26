@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, Lock, LogOut, Palette, Save, ShieldCheck, Upload, Wand2 } from "lucide-react";
-import type { CameraBrand, CameraBrandMark, Gender, Me, WatermarkTemplate } from "@trailog/shared";
+import type { CameraBrand, CameraBrandMark, Gender, Me, WatermarkTemplate } from "@photrail/shared";
 import {
   CAMERA_BRAND_MARK_OPTIONS,
   CAMERA_BRAND_OPTIONS,
@@ -13,7 +13,7 @@ import {
   genderLabel,
   isCameraBrand,
   normalizeCameraBrandMark,
-} from "@trailog/shared";
+} from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { SmartImage } from "@/components/SmartImage";
@@ -24,7 +24,7 @@ import { convertHeicToJpeg, isHeicFile } from "@/lib/heic";
 import { cn, formatDate, squareAvatar } from "@/lib/utils";
 import * as api from "@/api";
 
-const SAMPLE = "https://picsum.photos/seed/trailog-watermark-sample/900/1120";
+const SAMPLE = "https://picsum.photos/seed/photrail-watermark-sample/900/1120";
 
 /** 预览底片的明暗档：照片偏暗用浅字，偏亮用深字，两档都能在设置页切到 */
 const TONE_OPTIONS: { id: WatermarkTone; label: string }[] = [

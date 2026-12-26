@@ -4,7 +4,7 @@ import type {
   ChatReplyRef,
   Conversation,
   MessageKind,
-} from "@trailog/shared";
+} from "@photrail/shared";
 
 export function conversationName(conversation: Conversation, viewerId?: string): string {
   if (conversation.otherUser?.displayName) return conversation.otherUser.displayName;

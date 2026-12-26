@@ -16,7 +16,8 @@
             light: "theme-light",
             dark: "dark",
           };
-          var saved = localStorage.getItem("trailog.theme");
+          var saved =
+            localStorage.getItem("photrail.theme") || localStorage.getItem("trailog.theme");
           // localStorage 的值不可信：只接受 light / dark / system，其余按「跟随系统」处理
           var mode = saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
           var theme =
@@ -38,8 +39,8 @@
       })();
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="description" content="行迹 Trailog — AI 旅行攻略、路线规划与影像社交平台" />
-    <title>行迹 Trailog · 把走过的路，变成地图上的光</title>
+    <meta name="description" content="影迹 Photrail — AI 旅行攻略、路线规划与影像社交平台" />
+    <title>影迹 Photrail · 把走过的路，变成地图上的光</title>
   </head>
   <body>
     <div id="root"></div>

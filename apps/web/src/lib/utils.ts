@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { PHOTO_FILTERS } from "@trailog/shared";
+import { PHOTO_FILTERS } from "@photrail/shared";
 import type { ClassValue } from "clsx";
 
 export function cn(...inputs: ClassValue[]) {

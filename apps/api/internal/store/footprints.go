@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"trailog/internal/model"
+	"photrail/internal/model"
 )
 
 // ListFootprints 返回用户所有带坐标的动态，按时间倒序。

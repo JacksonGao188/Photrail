@@ -1,4 +1,4 @@
-import type { FootprintPoint } from "@trailog/shared";
+import type { FootprintPoint } from "@photrail/shared";
 import QRCode from "qrcode";
 import {
   loadCountryShapes,
@@ -131,7 +131,7 @@ export async function renderFootprintPoster(data: FootprintPosterData): Promise<
   return {
     dataUrl: canvas.toDataURL("image/png"),
     blob,
-    fileName: `trailog-footprints-${safeName(data.username)}.png`,
+    fileName: `photrail-footprints-${safeName(data.username)}.png`,
   };
 }
 
@@ -176,11 +176,11 @@ function drawHeader(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null
   ctx.textAlign = "left";
   ctx.fillStyle = COLORS.text;
   ctx.font = font(700, 30);
-  ctx.fillText("行迹", PAD + 78, 106);
+  ctx.fillText("影迹", PAD + 78, 106);
 
   ctx.fillStyle = COLORS.faint;
   ctx.font = font(600, 10);
-  drawSpacedText(ctx, "TRAILOG", PAD + 79, 130, 4.5);
+  drawSpacedText(ctx, "PHOTRAIL", PAD + 79, 130, 4.5);
 
   ctx.textAlign = "right";
   ctx.fillStyle = COLORS.faint;
@@ -710,7 +710,7 @@ function drawFooter(ctx: CanvasRenderingContext2D, logo: HTMLImageElement | null
 
   ctx.fillStyle = COLORS.text;
   ctx.font = font(700, 17);
-  ctx.fillText("行迹 Trailog", PAD + 50, 1358);
+  ctx.fillText("影迹 Photrail", PAD + 50, 1358);
 
   ctx.fillStyle = COLORS.faint;
   ctx.font = font(500, 11);

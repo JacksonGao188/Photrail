@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"trailog/internal/model"
+	"photrail/internal/model"
 )
 
 func (s *Store) CreateRouteWithPost(ctx context.Context, userID string, r model.RoutePlan, visibility string) (*model.RoutePlan, *model.Post, error) {

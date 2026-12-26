@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Globe2, Loader2, Lock, Pencil, X } from "lucide-react";
-import { CITY_OPTIONS } from "@trailog/shared";
-import type { Post } from "@trailog/shared";
+import { CITY_OPTIONS } from "@photrail/shared";
+import type { Post } from "@photrail/shared";
 import { useToast } from "@/components/Toast";
 import { cn } from "@/lib/utils";
 import * as api from "@/api";

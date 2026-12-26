@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"trailog/internal/ai"
-	"trailog/internal/model"
-	"trailog/internal/realtime"
-	"trailog/internal/store"
+	"photrail/internal/ai"
+	"photrail/internal/model"
+	"photrail/internal/realtime"
+	"photrail/internal/store"
 )
 
 type toolbox struct {

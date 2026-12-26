@@ -8,8 +8,8 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
-import { THEMES, isThemeId } from "@trailog/shared";
-import type { ThemeId } from "@trailog/shared";
+import { THEMES, isThemeId } from "@photrail/shared";
+import type { ThemeId } from "@photrail/shared";
 
 export type Theme = ThemeId;
 
@@ -22,7 +22,9 @@ export const THEME_MODES: readonly { value: ThemeMode; label: string }[] = [
   { value: "system", label: "跟随系统" },
 ];
 
-const STORAGE_KEY = "trailog.theme";
+const STORAGE_KEY = "photrail.theme";
+/** 旧品牌名「行迹 Trailog」时期的存储键：读取时兼容并迁移到新键 */
+const LEGACY_STORAGE_KEY = "trailog.theme";
 
 /** 每个主题对应的浏览器地址栏 / 状态栏颜色 */
 export const THEME_COLORS: Record<Theme, string> = Object.fromEntries(
@@ -57,9 +59,16 @@ function systemTheme(): Theme {
 function readStoredMode(): ThemeMode {
   if (typeof window === "undefined") return "system";
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
+    const saved =
+      window.localStorage.getItem(STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (saved && isThemeMode(saved)) {
+      window.localStorage.setItem(STORAGE_KEY, saved);
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+      return saved;
+    }
     // 旧版本存下的粉色 / 蓝色 / 黄色等已下线主题统一回落到「跟随系统」
-    return isThemeMode(saved) ? saved : "system";
+    return "system";
   } catch {
     // 隐私模式下 localStorage 可能不可用
     return "system";
@@ -103,6 +112,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (!isThemeMode(next)) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       // 存储不可用时仅切换当前会话
     }

@@ -659,4 +659,4 @@ if (failed > 0) {
 
 console.log(`\n${SAMPLES.length} 张样张全部通过防空校验（非空 / SOI·EOI 完整 / 尺寸正确 / 像素数据非空）`);
 console.log(`样张目录：${path.relative(process.cwd(), OUT_DIR)}`);
-console.log("验证：pnpm --filter @trailog/api test  （go test 会逐张解码并断言 cameraBrand）");
+console.log("验证：pnpm --filter @photrail/api test  （go test 会逐张解码并断言 cameraBrand）");

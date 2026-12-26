@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { CitySummary } from "@trailog/shared";
+import type { CitySummary } from "@photrail/shared";
 import { ArrowRight, Compass, Loader2, Plus } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
@@ -235,7 +235,7 @@ export function FeedPage() {
               </div>
             ) : (
               <div className="rounded-xl border border-line bg-paper p-5">
-                <p className="text-sm font-medium">登录行迹，记录在路上</p>
+                <p className="text-sm font-medium">登录影迹，记录在路上</p>
                 <p className="mt-1.5 text-xs leading-relaxed text-stone">
                   生成 AI 攻略、保存路线，并把照片做成带水印的手记
                 </p>
@@ -319,7 +319,7 @@ export function FeedPage() {
                 <Link to="/ai" className="hover:text-ink">AI 攻略</Link>
                 <Link to="/create" className="hover:text-ink">发布</Link>
               </div>
-              <p>© 2026 行迹 TRAILOG</p>
+              <p>© 2026 影迹 PHOTRAIL</p>
             </div>
           </div>
         </aside>

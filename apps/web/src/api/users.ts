@@ -1,4 +1,4 @@
-import type { FootprintsResponse, Gender, Me, PublicUser, UserCounts } from "@trailog/shared";
+import type { FootprintsResponse, Gender, Me, PublicUser, UserCounts } from "@photrail/shared";
 import { request } from "@/api/client";
 
 export interface ProfilePatch {

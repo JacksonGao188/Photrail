@@ -12,7 +12,7 @@ import (
 
 // buildExifJPEG 生成一张带最小 EXIF（Make / Model / Software）的 JPEG，用于验证元数据读取。
 func buildExifJPEG(t *testing.T) []byte {
-	return buildExifJPEGWithMake(t, "Trailog")
+	return buildExifJPEGWithMake(t, "Photrail")
 }
 
 // buildExifJPEGWithMake 与 buildExifJPEG 相同，但 Make 可指定：用于验证品牌识别。
@@ -33,7 +33,7 @@ func buildExifJPEGWithMake(t *testing.T, makeVal string) []byte {
 	raw := buf.Bytes()
 
 	modelVal := []byte("X100V\x00")
-	softwareVal := []byte("Trailog Web\x00")
+	softwareVal := []byte("Photrail Web\x00")
 
 	withMake := makeVal != ""
 	entryCount := 2
@@ -100,13 +100,13 @@ func buildExifJPEGWithMake(t *testing.T, makeVal string) []byte {
 
 func TestExtractExifReadsCameraTags(t *testing.T) {
 	data := buildExifJPEG(t)
-	_ = os.WriteFile("/tmp/trailog-exif.jpg", data, 0o644)
+	_ = os.WriteFile("/tmp/photrail-exif.jpg", data, 0o644)
 
 	meta := ExtractExif(data)
-	if got, want := meta["camera"], "Trailog X100V"; got != want {
+	if got, want := meta["camera"], "Photrail X100V"; got != want {
 		t.Fatalf("camera = %v, want %q (meta: %v)", got, want, meta)
 	}
-	if got, want := meta["software"], "Trailog Web"; got != want {
+	if got, want := meta["software"], "Photrail Web"; got != want {
 		t.Fatalf("software = %v, want %q", got, want)
 	}
 

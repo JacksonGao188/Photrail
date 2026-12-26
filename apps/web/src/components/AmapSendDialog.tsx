@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Check, Copy, Loader2, Navigation, QrCode, Smartphone, X } from "lucide-react";
-import type { Waypoint } from "@trailog/shared";
+import type { Waypoint } from "@photrail/shared";
 import { amapNavigationUrl, copyText, waypointAddress } from "@/lib/route";
 import { useToast } from "@/components/Toast";
 

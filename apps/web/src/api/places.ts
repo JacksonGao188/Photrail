@@ -1,4 +1,4 @@
-import type { CitySummary, POI, Post, RegionCountry } from "@trailog/shared";
+import type { CitySummary, POI, Post, RegionCountry } from "@photrail/shared";
 import { qs, request } from "@/api/client";
 
 export function fetchCities() {

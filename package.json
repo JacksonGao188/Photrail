@@ -1,8 +1,8 @@
 {
-  "name": "trailog",
-  "version": "0.1.0",
+  "name": "photrail",
+  "version": "1.0.0",
   "private": true,
-  "description": "行迹 Trailog — AI 旅行攻略 × 路线规划 × 影像社交平台",
+  "description": "Photrail — AI travel guides + route planning + photo sharing",
   "packageManager": "pnpm@10.32.1",
   "engines": {
     "node": ">=20"
@@ -10,13 +10,13 @@
   "scripts": {
     "bootstrap": "./scripts/bootstrap.sh",
     "dev": "./scripts/dev.sh",
-    "dev:web": "pnpm --filter @trailog/web dev",
-    "dev:api": "pnpm --filter @trailog/api dev",
-    "build": "pnpm -r --filter @trailog/web --filter @trailog/api build",
-    "build:web": "pnpm --filter @trailog/web build",
-    "build:api": "pnpm --filter @trailog/api build",
-    "typecheck": "pnpm --filter @trailog/web typecheck",
-    "test": "pnpm --filter @trailog/web test",
+    "dev:web": "pnpm --filter @photrail/web dev",
+    "dev:api": "pnpm --filter @photrail/api dev",
+    "build": "pnpm -r --filter @photrail/web --filter @photrail/api build",
+    "build:web": "pnpm --filter @photrail/web build",
+    "build:api": "pnpm --filter @photrail/api build",
+    "typecheck": "pnpm --filter @photrail/web typecheck",
+    "test": "pnpm --filter @photrail/web test",
     "infra:up": "./scripts/infra-up.sh",
     "infra:down": "./scripts/infra-down.sh",
     "infra:reset": "./scripts/infra-down.sh --volumes && ./scripts/infra-up.sh",

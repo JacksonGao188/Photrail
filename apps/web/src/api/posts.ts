@@ -1,4 +1,4 @@
-import type { Comment, Page, Post } from "@trailog/shared";
+import type { Comment, Page, Post } from "@photrail/shared";
 import { qs, request } from "@/api/client";
 
 export interface PostQuery {

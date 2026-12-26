@@ -12,15 +12,15 @@ ensure_docker
 
 echo "→ 等待 PostgreSQL…"
 for _ in $(seq 1 30); do
-  if "$DOCKER" exec trailog-postgres pg_isready -U "${POSTGRES_USER:-trailog}" >/dev/null 2>&1; then
+  if "$DOCKER" exec photrail-postgres pg_isready -U "${POSTGRES_USER:-photrail}" >/dev/null 2>&1; then
     break
   fi
   sleep 1
 done
 
 echo "→ 景点 / 演示数据统计："
-"$DOCKER" exec -e PGPASSWORD="${POSTGRES_PASSWORD:-trailog_dev}" trailog-postgres \
-  psql -U "${POSTGRES_USER:-trailog}" -d "${POSTGRES_DB:-trailog}" -c \
+"$DOCKER" exec -e PGPASSWORD="${POSTGRES_PASSWORD:-photrail_dev}" photrail-postgres \
+  psql -U "${POSTGRES_USER:-photrail}" -d "${POSTGRES_DB:-photrail}" -c \
   "SELECT 'users' AS table, count(*) FROM users
    UNION ALL SELECT 'pois', count(*) FROM pois
    UNION ALL SELECT 'posts', count(*) FROM posts

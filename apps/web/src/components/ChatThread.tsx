@@ -19,7 +19,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { ChatMessage, Conversation } from "@trailog/shared";
+import type { ChatMessage, Conversation } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { ChatPostCard } from "@/components/ChatPostCard";

@@ -32,7 +32,7 @@ export function AuthPage() {
         toast("欢迎回来，继续出发吧");
       } else {
         await register({ email, password, username, displayName: displayName || username });
-        toast("账号已创建，开始记录你的行迹");
+        toast("账号已创建，开始记录你的影迹");
       }
       navigate(next, { replace: true });
     } catch (err) {
@@ -44,7 +44,7 @@ export function AuthPage() {
 
   function fillDemo() {
     setMode("login");
-    setEmail("traveler@trailog.app");
+    setEmail("traveler@photrail.app");
     setPassword("demo1234");
     setError("");
   }
@@ -55,7 +55,7 @@ export function AuthPage() {
       <div className="relative hidden h-[560px] lg:block">
         <div className="absolute left-0 top-4 h-[470px] w-[330px] overflow-hidden rounded-lg border border-line">
           <SmartImage
-            src="https://picsum.photos/seed/trailog-auth-xihu/650/820"
+            src="https://picsum.photos/seed/photrail-auth-xihu/650/820"
             alt="旅行照片"
             seed="auth-1"
             className="h-full w-full"
@@ -67,7 +67,7 @@ export function AuthPage() {
 
         <div className="absolute right-0 top-24 h-[280px] w-[210px] overflow-hidden rounded-lg border border-line">
           <SmartImage
-            src="https://picsum.photos/seed/trailog-auth-mountain/600/760"
+            src="https://picsum.photos/seed/photrail-auth-mountain/600/760"
             alt="山野照片"
             seed="auth-2"
             className="h-full w-full"
@@ -95,7 +95,7 @@ export function AuthPage() {
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink text-paper">
               <Footprints size={27} strokeWidth={1.8} />
             </span>
-            <p className="display mt-3 text-[28px] font-medium tracking-tight">行迹</p>
+            <p className="display mt-3 text-[28px] font-medium tracking-tight">影迹</p>
             <p className="mt-1 text-[12px] leading-relaxed text-stone">
               {mode === "login"
                 ? "登录后收藏旅记、关注旅行者，并选择照片水印。"
@@ -212,7 +212,7 @@ export function AuthPage() {
             className="w-full text-center text-[11px] leading-relaxed text-stone transition hover:text-ink"
           >
             没有账号？使用演示账号
-            <span className="font-semibold text-ink-soft"> traveler@trailog.app / demo1234</span>
+            <span className="font-semibold text-ink-soft"> traveler@photrail.app / demo1234</span>
           </button>
         </div>
 

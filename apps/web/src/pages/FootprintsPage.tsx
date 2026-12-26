@@ -16,7 +16,7 @@ import {
   Share2,
   TrendingUp,
 } from "lucide-react";
-import { genderLabel, type FootprintPoint } from "@trailog/shared";
+import { genderLabel, type FootprintPoint } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { FootprintMap, type FootprintCluster } from "@/components/FootprintMap";
@@ -191,7 +191,7 @@ export function FootprintsPage() {
     return (
       <div className="mx-auto max-w-lg px-5 py-24 text-center">
         <p className="display text-2xl font-medium">找不到这位旅行者</p>
-        <p className="mt-2 text-xs text-stone">也许用户名写错了，或者 TA 已经离开了行迹。</p>
+        <p className="mt-2 text-xs text-stone">也许用户名写错了，或者 TA 已经离开了影迹。</p>
         <Link to="/" className="btn-primary btn-sm mt-6">
           回到首页
         </Link>

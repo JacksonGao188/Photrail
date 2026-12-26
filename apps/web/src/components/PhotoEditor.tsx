@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Clapperboard, ImagePlus, Loader2, Play, Trash2, UploadCloud } from "lucide-react";
-import { PHOTO_FILTERS } from "@trailog/shared";
-import type { PublicUser } from "@trailog/shared";
+import { PHOTO_FILTERS } from "@photrail/shared";
+import type { PublicUser } from "@photrail/shared";
 import { LivePhotoView } from "@/components/LivePhotoView";
 import { Watermark } from "@/components/Watermark";
 import { isHeicFile, isLivePhotoVideo } from "@/lib/heic";

@@ -1,28 +1,28 @@
-name: trailog
+name: photrail
 
 services:
   postgres:
     image: postgres:16
-    container_name: trailog-postgres
+    container_name: photrail-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-trailog}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trailog_dev}
-      POSTGRES_DB: ${POSTGRES_DB:-trailog}
+      POSTGRES_USER: ${POSTGRES_USER:-photrail}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-photrail_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-photrail}
       TZ: Asia/Shanghai
     ports:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-trailog} -d ${POSTGRES_DB:-trailog}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-photrail} -d ${POSTGRES_DB:-photrail}"]
       interval: 3s
       timeout: 3s
       retries: 20
 
   redis:
     image: redis:7.2.7
-    container_name: trailog-redis
+    container_name: photrail-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:
@@ -40,12 +40,12 @@ services:
   minio:
     profiles: ["s3"]
     image: minio/minio:latest
-    container_name: trailog-minio
+    container_name: photrail-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-trailog}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-trailog_dev_secret}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-photrail}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-photrail_dev_secret}
     ports:
       - "9000:9000"
       - "9001:9001"

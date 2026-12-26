@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"trailog/internal/model"
+	"photrail/internal/model"
 )
 
 const poiColumns = `p.id, p.name, p.country, p.province, p.city, p.district, p.category, p.lat, p.lng, p.description,

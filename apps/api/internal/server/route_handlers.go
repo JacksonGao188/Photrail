@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"trailog/internal/geo"
-	"trailog/internal/model"
+	"photrail/internal/geo"
+	"photrail/internal/model"
 )
 
 type routeRequest struct {

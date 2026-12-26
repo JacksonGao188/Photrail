@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bookmark, Heart, MapPin, MessageCircle, Play, Send } from "lucide-react";
-import type { Post } from "@trailog/shared";
+import type { Post } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { Avatar } from "@/components/Avatar";
 import { PostVisual } from "@/components/PostVisual";

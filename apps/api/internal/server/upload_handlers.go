@@ -14,7 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"trailog/internal/media"
+	"photrail/internal/media"
 )
 
 const (

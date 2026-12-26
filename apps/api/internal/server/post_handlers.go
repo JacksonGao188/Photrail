@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"trailog/internal/model"
-	"trailog/internal/store"
+	"photrail/internal/model"
+	"photrail/internal/store"
 )
 
 func (s *Server) listPosts(c *gin.Context) {

@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"trailog/internal/model"
+	"photrail/internal/model"
 )
 
 func (s *Store) CreateGuideWithPost(ctx context.Context, userID string, g model.Guide, visibility string) (*model.Guide, *model.Post, error) {

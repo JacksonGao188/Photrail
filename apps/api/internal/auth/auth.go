@@ -27,7 +27,7 @@ func IssueToken(secret, userID string) (string, error) {
 		Subject:   userID,
 		IssuedAt:  jwt.NewNumericDate(now),
 		ExpiresAt: jwt.NewNumericDate(now.Add(7 * 24 * time.Hour)),
-		Issuer:    "trailog",
+		Issuer:    "photrail",
 	}}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return token.SignedString([]byte(secret))

@@ -11,10 +11,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 
-	"trailog/internal/ai"
-	"trailog/internal/assistant"
-	"trailog/internal/model"
-	"trailog/internal/realtime"
+	"photrail/internal/ai"
+	"photrail/internal/assistant"
+	"photrail/internal/model"
+	"photrail/internal/realtime"
 )
 
 /*
@@ -32,15 +32,15 @@ Redis 里只保存排队中/执行中的任务，任务结束后数据全部删�
 */
 
 const (
-	assistantQueueKey      = "trailog:ai:assistant:queue"
-	assistantProcessingKey = "trailog:ai:assistant:processing"
-	assistantTaskPrefix    = "trailog:ai:assistant:task:"
-	assistantActivePrefix  = "trailog:ai:assistant:active:"
-	assistantPendingPrefix = "trailog:ai:assistant:pending:"
-	assistantLeasePrefix   = "trailog:ai:assistant:lease:"
-	assistantRecoverPrefix = "trailog:ai:assistant:recover:"
+	assistantQueueKey      = "photrail:ai:assistant:queue"
+	assistantProcessingKey = "photrail:ai:assistant:processing"
+	assistantTaskPrefix    = "photrail:ai:assistant:task:"
+	assistantActivePrefix  = "photrail:ai:assistant:active:"
+	assistantPendingPrefix = "photrail:ai:assistant:pending:"
+	assistantLeasePrefix   = "photrail:ai:assistant:lease:"
+	assistantRecoverPrefix = "photrail:ai:assistant:recover:"
 	// 跨实例完成事件：每个 pod 订阅后推给本机 WebSocket 连接。
-	assistantEventsChannel = "trailog:ai:assistant:events"
+	assistantEventsChannel = "photrail:ai:assistant:events"
 
 	assistantTaskTTL = 24 * time.Hour
 	// 会话占用锁的 TTL 要覆盖「排队 + 执行」的最坏耗时。锁的作用是保证同一个

@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"trailog/internal/model"
+	"photrail/internal/model"
 )
 
 /* --------------------------- 用户模型配置 --------------------------- */

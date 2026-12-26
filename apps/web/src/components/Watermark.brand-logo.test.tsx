@@ -10,7 +10,7 @@ import {
   type CameraBrand,
   type CameraBrandMark,
   type ExifMeta,
-} from "@trailog/shared";
+} from "@photrail/shared";
 import { Watermark } from "./Watermark";
 
 // React 18 的 act 环境标记，避免并发渲染在断言前未提交

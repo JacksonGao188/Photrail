@@ -25,11 +25,11 @@ wait_healthy() {
   return 1
 }
 
-wait_healthy trailog-postgres
-wait_healthy trailog-redis
+wait_healthy photrail-postgres
+wait_healthy photrail-redis
 
 echo ""
 echo "基础设施已就绪："
-echo "  PostgreSQL  postgres://${POSTGRES_USER:-trailog}:${POSTGRES_PASSWORD:-trailog_dev}@localhost:5433/${POSTGRES_DB:-trailog}"
+echo "  PostgreSQL  postgres://${POSTGRES_USER:-photrail}:${POSTGRES_PASSWORD:-photrail_dev}@localhost:5433/${POSTGRES_DB:-photrail}"
 echo "  Redis       ${REDIS_URL:-redis://localhost:6380/0}"
 echo "  媒体存储    本地磁盘 apps/api/uploads（MinIO 可选：docker compose --profile s3 up -d）"

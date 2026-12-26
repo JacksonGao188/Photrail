@@ -220,9 +220,9 @@ function MapViewImpl({
     const container = containerRef.current;
     const handlePointClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
-      const marker = target?.closest?.("[data-trailog-point]") as HTMLElement | null;
+      const marker = target?.closest?.("[data-photrail-point]") as HTMLElement | null;
       if (!marker) return;
-      const index = Number(marker.dataset.trailogPoint);
+      const index = Number(marker.dataset.photrailPoint);
       if (Number.isInteger(index)) clickRef.current?.(index);
     };
     container?.addEventListener("click", handlePointClick);
@@ -261,7 +261,7 @@ function MapViewImpl({
           const marker = new AMap.Marker({
             position: [p.lng, p.lat],
             anchor: "bottom-center",
-            content: `<div data-trailog-point="${i}" style="display:flex;flex-direction:column;align-items:center;transform:translateY(2px);cursor:pointer">
+            content: `<div data-photrail-point="${i}" style="display:flex;flex-direction:column;align-items:center;transform:translateY(2px);cursor:pointer">
               <div style="width:26px;height:26px;border-radius:999px;background:${i === 0 ? "var(--map-accent)" : "var(--map-marker-fill)"};color:${i === 0 ? "var(--map-marker-text-on-accent)" : "var(--map-marker-text)"};display:flex;align-items:center;justify-content:center;font:500 12px/1 Inter,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25);border:2px solid var(--map-marker-border)">${i + 1}</div>
               <div style="margin-top:4px;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--map-label-bg);color:var(--map-label-text);padding:2px 8px;border-radius:999px;font:500 10px/1.5 Inter,sans-serif">${escapeHTML(p.label || "站点")}</div>
             </div>`,
@@ -404,7 +404,7 @@ function FallbackMap({
   }));
 
   const path = coords.map((c, i) => `${i === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(" ");
-  const seed = usable.map((p) => p.label).join("-") || "trailog-map";
+  const seed = usable.map((p) => p.label).join("-") || "photrail-map";
 
   return (
     <div

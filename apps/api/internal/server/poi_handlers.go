@@ -7,7 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"trailog/internal/store"
+	"photrail/internal/store"
 )
 
 func (s *Server) listPOIs(c *gin.Context) {

@@ -1,4 +1,4 @@
-import type { ChatMessage, Conversation } from "@trailog/shared";
+import type { ChatMessage, Conversation } from "@photrail/shared";
 import { chatSocketUrl, getToken } from "@/api";
 
 export type ChatEvent =

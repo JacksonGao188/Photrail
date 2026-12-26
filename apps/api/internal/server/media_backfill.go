@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"trailog/internal/media"
+	"photrail/internal/media"
 )
 
 type thumbTarget struct {

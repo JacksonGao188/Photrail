@@ -9,7 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"trailog/internal/model"
+	"photrail/internal/model"
 )
 
 // 性别落库只允许 male（男）/ female（女）与空串（未设置），

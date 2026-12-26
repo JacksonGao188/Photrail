@@ -15,7 +15,7 @@ CodeGraph 的文件监听器有约 1 秒延迟，且重命名/移动文件可能
 
 在完成所有代码编辑并（至少）编译通过后执行。如果编译还未通过，先修复编译错误：
 
-- 前端：`pnpm --filter @trailog/web typecheck` 或 `pnpm build:web`
+- 前端：`pnpm --filter @photrail/web typecheck` 或 `pnpm build:web`
 - 后端：`pnpm build:api`
 - 全部：`pnpm build`
 

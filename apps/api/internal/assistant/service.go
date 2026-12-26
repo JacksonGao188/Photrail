@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"trailog/internal/ai"
-	"trailog/internal/model"
-	"trailog/internal/realtime"
-	"trailog/internal/store"
+	"photrail/internal/ai"
+	"photrail/internal/model"
+	"photrail/internal/realtime"
+	"photrail/internal/store"
 )
 
 // Service 负责把「用户自己的模型 + 工具」编排成一次对话。
@@ -42,7 +42,7 @@ func (s *Service) Chat(ctx context.Context, user *model.User, history []ai.ChatM
 }
 
 func buildSystemPrompt(user *model.User) string {
-	return fmt.Sprintf(`你是「行迹 Trailog」站内的 AI 助手，一个可以直接操作数据的智能助理。
+	return fmt.Sprintf(`你是「影迹 Photrail」站内的 AI 助手，一个可以直接操作数据的智能助理。
 
 当前登录用户：%s（@%s）
 当前时间：%s

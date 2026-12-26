@@ -1,4 +1,4 @@
-import type { Guide, GuideRequest, Post } from "@trailog/shared";
+import type { Guide, GuideRequest, Post } from "@photrail/shared";
 import { qs, request } from "@/api/client";
 
 export function generateGuide(payload: GuideRequest) {

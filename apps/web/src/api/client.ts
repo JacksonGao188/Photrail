@@ -5,7 +5,9 @@
 export const API_BASE =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") || "/api";
 
-const TOKEN_KEY = "trailog.token";
+const TOKEN_KEY = "photrail.token";
+/** 旧品牌名「行迹 Trailog」时期的存储键：读取时兼容并迁移到新键 */
+const LEGACY_TOKEN_KEY = "trailog.token";
 
 export class ApiError extends Error {
   status: number;
@@ -20,12 +22,29 @@ export class ApiError extends Error {
 }
 
 export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+  try {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token) return token;
+    const legacy = localStorage.getItem(LEGACY_TOKEN_KEY);
+    if (legacy) {
+      localStorage.setItem(TOKEN_KEY, legacy);
+      localStorage.removeItem(LEGACY_TOKEN_KEY);
+      return legacy;
+    }
+  } catch {
+    // 隐私模式下 localStorage 不可用时忽略
+  }
+  return null;
 }
 
 export function setToken(token: string | null) {
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
+  try {
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+  } catch {
+    // 隐私模式下 localStorage 不可用时忽略
+  }
 }
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {

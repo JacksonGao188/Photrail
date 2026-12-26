@@ -11,8 +11,8 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 
-	"trailog/internal/geo"
-	"trailog/internal/model"
+	"photrail/internal/geo"
+	"photrail/internal/model"
 )
 
 var routeModes = map[string]bool{
@@ -64,7 +64,7 @@ func (e *Engine) planRouteWithClaude(ctx context.Context, req model.RouteAIReque
 	}
 	pointsJSON, _ := json.MarshalIndent(briefs, "", " ")
 
-	system := `你是「行迹 Trailog」的资深城市路线规划师。用户已经选好想去的地点，你只需要在这些真实地点之间做排序与交通建议。
+	system := `你是「影迹 Photrail」的资深城市路线规划师。用户已经选好想去的地点，你只需要在这些真实地点之间做排序与交通建议。
 必须严格遵守：
 1. 只能使用用户提供的地点，禁止增加、删除或改写地点名称。
 2. order 数组必须包含且只包含用户提供的所有地点名称，按你最推荐的游览顺序排列。

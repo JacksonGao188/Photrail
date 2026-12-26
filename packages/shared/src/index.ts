@@ -1,4 +1,4 @@
-// 行迹 Trailog — 前端 / 后端共享的类型与常量
+// 影迹 Photrail — 前端 / 后端共享的类型与常量
 
 export type PostType = "photo" | "video" | "text" | "guide";
 export type Visibility = "public" | "private";

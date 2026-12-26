@@ -17,7 +17,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import type { Media } from "@trailog/shared";
+import type { Media } from "@photrail/shared";
 import { cn, filterClass } from "@/lib/utils";
 
 /** 100% 为适应画布，允许进一步缩小到 50% */

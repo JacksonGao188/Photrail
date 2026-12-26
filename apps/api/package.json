@@ -1,10 +1,10 @@
 {
-  "name": "@trailog/api",
+  "name": "@photrail/api",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "../../scripts/go.sh run ./cmd/server",
-    "build": "../../scripts/go.sh build -o ../../bin/trailog-api ./cmd/server",
+    "build": "../../scripts/go.sh build -o ../../bin/photrail-api ./cmd/server",
     "test": "../../scripts/go.sh test ./..."
   }
 }

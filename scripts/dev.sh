@@ -41,16 +41,16 @@ API_PID=$!
 sleep 1
 
 echo "→ 启动 React Web (:5173)…"
-pnpm --filter @trailog/web dev &
+pnpm --filter @photrail/web dev &
 WEB_PID=$!
 
 echo ""
 echo "──────────────────────────────────────────"
-echo "  行迹 Trailog 正在运行"
+echo "  影迹 Photrail 正在运行"
 echo "  Web  http://localhost:5173"
 echo "  API  http://localhost:8080/api/health"
 echo "  数据库（Docker）PostgreSQL :5433 · Redis :6380 · 媒体：本地磁盘"
-echo "  演示账号  traveler@trailog.app / demo1234"
+echo "  演示账号  traveler@photrail.app / demo1234"
 echo "──────────────────────────────────────────"
 
 wait "$API_PID" "$WEB_PID"

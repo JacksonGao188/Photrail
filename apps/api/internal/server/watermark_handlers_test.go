@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"trailog/internal/media"
-	"trailog/internal/model"
+	"photrail/internal/media"
+	"photrail/internal/model"
 )
 
 // 设计模版总数与各系别套数（不含「不添加水印」）：新增模版时只改这三个常量，

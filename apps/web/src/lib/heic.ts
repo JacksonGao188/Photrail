@@ -3,7 +3,7 @@
  * heic2any / exifr 都按需加载，避免普通用户首屏下载 HEIC 解码器。
  */
 
-import { inferCameraBrand } from "@trailog/shared";
+import { inferCameraBrand } from "@photrail/shared";
 
 export function isHeicFile(file: File): boolean {
   return /\.(heic|heif)$/i.test(file.name) || /^image\/hei[cf]/i.test(file.type);

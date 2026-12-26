@@ -28,13 +28,13 @@ import type {
   RouteSuggestion,
   TravelMode,
   Waypoint,
-} from "@trailog/shared";
+} from "@photrail/shared";
 import {
   CITY_OPTIONS,
   ROUTE_PREFERENCES,
   formatDistance,
   formatDuration,
-} from "@trailog/shared";
+} from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { RouteArtwork } from "@/components/PostVisual";
 import { RouteMap } from "@/components/RouteMap";

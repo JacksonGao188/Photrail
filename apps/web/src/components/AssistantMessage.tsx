@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Database, Sparkles, Square, Volume2 } from "lucide-react";
-import type { AIAssistantMessage, AIAssistantToolCall } from "@trailog/shared";
+import type { AIAssistantMessage, AIAssistantToolCall } from "@photrail/shared";
 import { MarkdownText } from "@/components/MarkdownText";
 import { useSpeech } from "@/lib/speech";
 import { cn } from "@/lib/utils";

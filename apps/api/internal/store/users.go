@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"trailog/internal/model"
+	"photrail/internal/model"
 )
 
 const userColumns = `id, username, display_name, avatar_url, bio, gender, home_city, watermark_template, watermark_enabled, camera_brand, camera_brand_mark, follow_lists_public, footprints_public, created_at`

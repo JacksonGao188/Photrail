@@ -5,9 +5,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"trailog/internal/media"
-	"trailog/internal/model"
-	"trailog/internal/store"
+	"photrail/internal/media"
+	"photrail/internal/model"
+	"photrail/internal/store"
 )
 
 // defaultWatermarkID 是新用户与未知 / 历史脏值的兜底模版。

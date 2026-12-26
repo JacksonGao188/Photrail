@@ -3,7 +3,7 @@ import {
   CAMERA_BRAND_OPTIONS,
   type CameraBrand,
   inferCameraBrand,
-} from "@trailog/shared";
+} from "@photrail/shared";
 
 const BRANDS = CAMERA_BRAND_OPTIONS.filter((o) => o.id !== "").map((o) => o.id);
 

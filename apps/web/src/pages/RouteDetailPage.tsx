@@ -12,7 +12,7 @@ import {
   Wand2,
   Waypoints,
 } from "lucide-react";
-import { formatDistance, formatDuration } from "@trailog/shared";
+import { formatDistance, formatDuration } from "@photrail/shared";
 import { ContentActions } from "@/components/ContentActions";
 import { RouteMap } from "@/components/RouteMap";
 import { useToast } from "@/components/Toast";

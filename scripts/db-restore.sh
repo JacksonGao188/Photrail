@@ -11,9 +11,9 @@ source "$SCRIPT_DIR/docker-env.sh"
 
 ensure_docker
 
-PG_USER="${POSTGRES_USER:-trailog}"
-PG_DB="${POSTGRES_DB:-trailog}"
-CONTAINER="trailog-postgres"
+PG_USER="${POSTGRES_USER:-photrail}"
+PG_DB="${POSTGRES_DB:-photrail}"
+CONTAINER="photrail-postgres"
 FORCE=""
 FILE=""
 
@@ -33,7 +33,7 @@ for arg in "$@"; do
 done
 
 if [ -z "$FILE" ]; then
-  FILE="$(ls -1t "$ROOT_DIR"/backups/trailog-*.sql.gz 2>/dev/null | head -1 || true)"
+  FILE="$(ls -1t "$ROOT_DIR"/backups/photrail-*.sql.gz 2>/dev/null | head -1 || true)"
 fi
 if [ -z "$FILE" ] || [ ! -f "$FILE" ]; then
   echo "✗ 找不到备份文件。先运行 ./scripts/db-backup.sh，或传入文件路径。" >&2

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bookmark, Heart, MessageCircle, Share2 } from "lucide-react";
-import type { Post } from "@trailog/shared";
+import type { Post } from "@photrail/shared";
 import { useAuth } from "@/auth/AuthContext";
 import { useSharePost } from "@/components/SharePost";
 import { useToast } from "@/components/Toast";

@@ -67,7 +67,7 @@ function Wordmark({ compact = false }: { compact?: boolean }) {
       <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-paper">
         <Footprints size={16} strokeWidth={1.5} />
       </span>
-      {!compact && <span className="display text-[21px] font-medium">行迹</span>}
+      {!compact && <span className="display text-[21px] font-medium">影迹</span>}
     </span>
   );
 }
@@ -321,14 +321,14 @@ export function Layout({ children }: { children: ReactNode }) {
 
           <p className="px-3 pt-4 text-[11px] leading-relaxed text-stone">
             关于 · 帮助 · 隐私 · 条款
-            <br />© 2026 Trailog
+            <br />© 2026 Photrail
           </p>
         </div>
       </aside>
 
       {/* -------------------------- 移动端顶部栏 -------------------------- */}
       <header className="sticky top-0 z-50 flex h-14 items-center justify-between border-b border-line bg-paper/95 px-4 backdrop-blur lg:hidden">
-        <Link to="/" aria-label="行迹首页">
+        <Link to="/" aria-label="影迹首页">
           <Wordmark />
         </Link>
         <div className="flex items-center gap-1">
@@ -349,7 +349,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {!hideFooter && (
           <footer className="border-t border-line px-5 py-8">
             <div className="mx-auto flex w-full max-w-[975px] flex-col gap-3 text-[11px] text-stone sm:flex-row sm:items-center sm:justify-between">
-              <span>行迹 Trailog · AI 旅行攻略 × 路线规划 × 影像社交</span>
+              <span>影迹 Photrail · AI 旅行攻略 × 路线规划 × 影像社交</span>
               <div className="flex flex-wrap gap-x-4 gap-y-1">
                 <Link to="/ai" className="hover:text-ink">AI 攻略</Link>
                 <Link to="/routes" className="hover:text-ink">AI 路线</Link>

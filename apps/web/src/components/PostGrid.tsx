@@ -6,7 +6,7 @@ import {
   Route as RouteIcon,
   Sparkles,
 } from "lucide-react";
-import type { Post } from "@trailog/shared";
+import type { Post } from "@photrail/shared";
 import { postHref } from "@/components/PostCard";
 import {
   getRoutePoints,

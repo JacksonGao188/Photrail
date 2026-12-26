@@ -5,7 +5,7 @@ import type {
   UserWatermarkConfig,
   WatermarkConfig,
   WatermarkTemplate,
-} from "@trailog/shared";
+} from "@photrail/shared";
 import { request } from "@/api/client";
 
 /** 后端下发的品牌位样式选项（与 packages/shared 的 CAMERA_BRAND_MARK_OPTIONS 同源） */
